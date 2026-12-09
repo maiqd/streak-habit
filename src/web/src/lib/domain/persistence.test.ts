@@ -56,8 +56,23 @@ describe('persistence', () => {
     expect(m.get('streak.doc.corrupt.' + now.toISOString())).toBe('bad2')
   })
   it('backup write that throws still returns corrupt', () => {
-    const { s } = mem({ [STORAGE_KEY]: 'bad' }, { setThrows: () => true })
+    const { s, m } = mem({ [STORAGE_KEY]: 'bad' }, { setThrows: () => true })
     expect(loadDoc(s, now)).toEqual({ doc: newDoc(now), error: 'corrupt' })
+    expect(m.get(STORAGE_KEY)).toBe('bad')
+  })
+  it.each(['{"schemaVersion":1,"subjects":[null],"entries":[]}', '{"schemaVersion":1,"subjects":[],"entries":[1]}'])(
+    'non-object row is corrupt, backed up, original intact: %s',
+    (raw) => {
+      const { s, m } = mem({ [STORAGE_KEY]: raw })
+      expect(loadDoc(s, now)).toEqual({ doc: newDoc(now), error: 'corrupt' })
+      expect(m.get(BACKUP_KEY)).toBe(raw)
+      expect(m.get(STORAGE_KEY)).toBe(raw)
+    },
+  )
+  it.each(['null', '[]'])('stored %s is corrupt', (raw) => {
+    const { s, m } = mem({ [STORAGE_KEY]: raw })
+    expect(loadDoc(s, now).error).toBe('corrupt')
+    expect(m.get(BACKUP_KEY)).toBe(raw)
   })
   it('schemaVersion 2: newer-version, stored text untouched', () => {
     const raw = JSON.stringify({ schemaVersion: 2, subjects: [], entries: [] })

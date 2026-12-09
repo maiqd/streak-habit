@@ -6,9 +6,15 @@ export const BACKUP_KEY = 'streak.doc.corrupt'
 export type LoadError = 'corrupt' | 'unavailable' | 'newer-version'
 
 // Minimal shape check; full import validation lives elsewhere.
+const isRow = (r: unknown) => typeof r === 'object' && r !== null && !Array.isArray(r)
 const isDocShape = (v: unknown): v is StreakDoc => {
   const d = v as Record<string, unknown> | null
-  return typeof d === 'object' && d !== null && Number.isInteger(d.schemaVersion) && Array.isArray(d.subjects) && Array.isArray(d.entries)
+  return (
+    isRow(d) &&
+    Number.isInteger(d!.schemaVersion) &&
+    Array.isArray(d!.subjects) && d!.subjects.every(isRow) &&
+    Array.isArray(d!.entries) && d!.entries.every(isRow)
+  )
 }
 
 // Never overwrites STORAGE_KEY or an existing backup; backup failure is swallowed.
