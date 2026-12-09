@@ -263,7 +263,7 @@ export const router: { readonly path: '/login' | '/'; go(path: '/login' | '/'): 
 export interface ViewProps {
   vm: ViewModel
   actions: {
-    toggleToday(id: string): void; setAmount(id: string, value: number): void; undo(): void
+    toggleToday(id: string): void; openAmount(id: string): void; edit(id: string): void; legend(): void; undo(): void
     openHabit(id: string): void; spendFire(id: string, date: LocalDate): void; add(): void
   }
   openId: string | null
