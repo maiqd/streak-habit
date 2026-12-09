@@ -86,7 +86,8 @@ Reminders are core to the product's value ("don't forget today"), but browsers d
 Implement reminders via Web Push:
 - Generate one VAPID keypair for the app; the public key ships to the client, the private key stays server-side.
 - The client subscribes via `pushManager.subscribe(...)` after an explicit, contextual permission prompt (not on cold app load), and sends the resulting subscription to the backend.
-- A server-side scheduled job checks, per user, whether they've logged today; if not and it's near their reminder time, it sends an encrypted push via a library (e.g. `web-push`/`pywebpush`) using the stored subscription and the VAPID private key.
+- A server-side scheduled job checks, per user, whether they've logged today; if not and it's near their reminder time, it sends an encrypted push via a .NET Web Push library (e.g. the `WebPush` or `Lib.Net.Http.WebPush` NuGet package) using the stored subscription and the VAPID private key. "Near their reminder time" uses `AspNetUsers.TimeZoneId`/`ReminderTime`.
+- Every subscribed device of the user receives the reminder (no "primary device"). Notifications use a shared `tag` so duplicates collapse, and the job skips the user entirely once any device has logged today.
 - The service worker implements `push` (show notification) and `notificationclick` (focus/open the app) event handlers.
 - The service worker also handles `pushsubscriptionchange` to re-subscribe and re-register with the backend when a subscription rotates.
 
@@ -110,12 +111,12 @@ Deployment target is a single existing VPS. The goal is to expose the app over H
 **Decision**
 Deploy via Docker Compose with roughly this shape:
 - A reverse proxy (Caddy) handling automatic HTTPS (Let's Encrypt) and routing.
-- One backend API container (Node/Fastify or Python/FastAPI — implementation choice, not yet finalized) serving `/sync`, auth, and push-subscription endpoints, and the scheduled reminder job.
-- SQLite database file on a mounted volume, replicated off-box via Litestream.
+- One backend API container (ASP.NET Core / .NET 10, per ADR-0006 and ADR-0009) serving `/sync`, auth, and push-subscription endpoints, and the scheduled reminder job.
+- SQLite database file on a mounted volume, replicated off-box by a **Litestream sidecar container** sharing that volume (its object-storage credentials live in `.env`, ADR-0008).
 - Static SPA assets served either directly by Caddy or by the backend container.
 
 **Consequences**
-- Minimal moving parts: one proxy container, one app container, one volume.
+- Minimal moving parts: one proxy container, one app container, one Litestream sidecar, one volume.
 - Automatic certificate renewal with very little config, satisfying the HTTPS requirement PWAs need for installability and Web Push.
 - Single point of failure (one VPS, one backend instance) is accepted given current scale; revisit if uptime requirements or load increase.
 
@@ -191,6 +192,7 @@ The app has several secrets to protect: the DB connection string, Google OAuth c
 **Decision**
 - Store secrets in a `.env` file, permissioned `chmod 600`, excluded from version control, and referenced by `docker-compose.yml` via `env_file`.
 - Persist ASP.NET Core Identity's Data Protection key ring to a mounted volume (`PersistKeysToFileSystem`) and protect it at rest with a certificate (`.ProtectKeysWithCertificate(...)`), rather than leaving it as in-memory (the default) or unprotected on disk. This is treated as a required fix, not optional hardening: without it, every container restart/redeploy invalidates all Data Protection–encrypted state, silently logging out every user and breaking any in-flight passkey registration.
+- The protecting certificate is a file on a separate read-only mount (not the key-ring volume), with its password in `.env`. This protects the key ring against volume-only leaks (backups, Litestream replicas), not against compromise of the host itself.
 - Revisit this decision (see Alternatives Considered) if the operational context changes — e.g. multiple collaborators needing independent access to the same secrets, or a need for rotation history/audit trail.
 
 **Consequences**
@@ -214,13 +216,13 @@ Source control is GitHub; the VPS is an Oracle Cloud **Ampere A1 (ARM64)** insta
 
 **Decision**
 - **CI** (every push/PR): run `dotnet build && dotnet test` for the API and `npm ci && npm run build` for the Svelte frontend (ADR-0007), on standard hosted runners. This gates merges but does not touch the VPS.
-- **CD** (on push to `main` only):
-  1. Build the Docker image via `docker buildx`, targeting **`linux/arm64` only** (not multi-platform), since the VPS is confirmed single-architecture and building only the needed platform avoids paying multi-arch build time for a target that's never deployed. Cross-compilation is done via `docker/setup-qemu-action` on the standard x86_64 hosted runner.
+- **CD** (on push to `master` only — the repo's default branch):
+  1. Build the Docker image via `docker buildx`, targeting **`linux/arm64` only** (not multi-platform), since the VPS is confirmed single-architecture and building only the needed platform avoids paying multi-arch build time for a target that's never deployed. The build job runs on GitHub's native ARM runner (`ubuntu-24.04-arm`), so no QEMU emulation is needed. (Revisit if the repo is private and ARM runners aren't included in the plan.)
   2. Push the image to **GitHub Container Registry (ghcr.io)**, tagged with both the git SHA and `latest` — the SHA tag is what actually gets deployed and referenced for rollback; `latest` is kept only as a convenience pointer.
   3. SSH into the VPS (credentials from GitHub Actions repo secrets, distinct from the app's own `.env` secrets in ADR-0008) and run `docker compose pull && docker compose up -d --remove-orphans`, with the VPS's `docker-compose.yml`/`.env` referencing the image by the newly built SHA tag.
 - Database migrations run via `db.Database.Migrate()` at API startup rather than as a separate pipeline step — safe here specifically because there is exactly one backend instance and SQLite (ADR-0003), so there's no multi-instance migration race to guard against.
 - Add a plain `/healthz` endpoint and a Docker `HEALTHCHECK` directive so a deploy's success can be verified by the container actually reporting healthy, not just by the SSH command exiting zero.
-- The deploy job is restricted to the `main` branch only (never PRs, never forks) — this is what makes SSH-from-hosted-runner safe: a PR from an untrusted fork never gets a chance to run the deploy job or see its secrets.
+- The deploy job is restricted to the `master` branch only (never PRs, never forks) — this is what makes SSH-from-hosted-runner safe: a PR from an untrusted fork never gets a chance to run the deploy job or see its secrets.
 
 **Consequences**
 - Every deploy is a single `docker compose pull && up -d` on the VPS — a few seconds of downtime during container restart, which is accepted as fine for a personal/small-user app; no blue-green/zero-downtime complexity is introduced for this.
@@ -230,7 +232,7 @@ Source control is GitHub; the VPS is an Oracle Cloud **Ampere A1 (ARM64)** insta
 
 **Alternatives Considered**
 - **Multi-platform build (`linux/amd64,linux/arm64`):** rejected for now — doubles build time for a platform that is never actually deployed, given the VPS architecture is confirmed and fixed. Revisit only if a second, x86 deployment target is ever added.
-- **Self-hosted GitHub Actions runner on the VPS itself:** rejected — while it would sidestep the ARM cross-compilation question entirely (build natively on the target architecture), it means PR-triggered workflows could execute on the production VPS itself, which is a materially worse security posture than SSH-deploying from a hosted runner restricted to `main`.
+- **Self-hosted GitHub Actions runner on the VPS itself:** rejected — while it would sidestep the ARM cross-compilation question entirely (build natively on the target architecture), it means PR-triggered workflows could execute on the production VPS itself, which is a materially worse security posture than SSH-deploying from a hosted runner restricted to `master`.
 - **A dedicated CD tool (e.g. ArgoCD, Coolify, or a PaaS-style deploy target):** rejected — solves problems (multi-service orchestration, GitOps reconciliation) this single-container-on-a-single-VPS deployment doesn't have; GitHub Actions + SSH is already sufficient and keeps everything in one place alongside the code.
 
 ---
@@ -273,7 +275,7 @@ The app is already an SPA (ADR-0001) built with Svelte + Vite (ADR-0007), target
 **Decision**
 - Continue building as a PWA, not a native or cross-platform native app (React Native/Flutter), for the current goal set (personal/small-group daily tracker, not App Store discovery).
 - To close part of the "one-tap, home-screen-level convenience" gap left by the lack of real iOS widgets, implement:
-  1. A lightweight `/quick/:subjectId` route (and a variant accepting a value for quantity-type subjects) that performs the check-in immediately on load and shows a minimal confirmation screen — no navigation into the full app required. Served fast via the service worker cache so it feels instant even on a cold open. Relies on iOS sharing cookie/session storage between Safari and the installed PWA for the same origin, so no separate auth flow is needed.
+  1. A lightweight `/quick/:subjectId` route (and a variant accepting a value for quantity-type subjects) that performs the check-in immediately on load and shows a minimal confirmation screen — no navigation into the full app required. Served fast via the service worker cache so it feels instant even on a cold open. The route is idempotent: it sets today to done (never toggles), shows a confirmation with an Undo action, and only acts when the page is visible and an authenticated session exists, so prefetch, link previews and refreshes can't flip state. **Unverified assumption:** iOS likely isolates storage between Safari and the installed PWA, so the design assumes no shared session. The shortcut must open the installed PWA (which holds its own long-lived session), and this has to be tested on a real device before the feature is relied on. If Shortcuts can't open the installed app, fall back to a per-subject API token (a separate ADR).
   2. Document/guide users to create one iOS **Shortcuts app** shortcut per frequently-tracked subject, each pointing at its `/quick/:subjectId` URL, addable to the home screen with its own icon and name — the closest available approximation to a per-habit widget without native code.
   3. Optionally attach a Siri phrase to each Shortcut (voice check-in) and/or bind one to the **Action Button** on supported iPhones.
   4. Use the **Badging API** (`navigator.setAppBadge()`), which iOS Safari does support for installed PWAs, to show a glanceable "N subjects still need logging today" count on the installed app icon — set from the service worker on push delivery, or when the app is foregrounded.
@@ -288,3 +290,30 @@ The app is already an SPA (ADR-0001) built with Svelte + Vite (ADR-0007), target
 - **Building a native or cross-platform native app now:** rejected — no current goal (App Store distribution, dynamic widgets) justifies the cost of two additional codebases and CI/CD pipelines beyond what ADR-0009 already covers, for capability gaps that don't affect the app's core daily-check-in use case.
 - **Wrapping with Capacitor now, solely to get static widget/shortcut capability:** rejected for now — introduces a native build/signing/provisioning pipeline for a capability the Shortcuts-app approach already approximates closely enough, without that overhead. Revisit if the gap becomes a real product pain point rather than a nice-to-have.
 
+
+---
+
+## ADR-0012: Sync data model — tombstones, derived fires, client-local days, SQLite numerics
+
+**Status:** Accepted
+
+**Context**
+ADR-0002's blob sync with per-row last-write-wins had four gaps: deletes could be undone by a stale device, fire counts were stored and could drift between devices, "today" had no owner, and `SCHEMA.md` used SQL Server types and `decimal` against a SQLite database (ADR-0003).
+
+**Decision**
+- **Deletes are soft.** `Subjects` and `Entries` carry a nullable `DeletedAt`. A delete is an upsert with a newer `UpdatedAt` and `DeletedAt` set, so it merges like any other change. Deleting a subject tombstones its entries too. Tombstones older than 90 days are purged by a server job. Reads filter `DeletedAt IS NULL`.
+- **Fires are derived, not stored.** Fires, milestones and best streak are a deterministic function of a subject's entries (one fire earned per 5-day streak, minus entries with `IsFireFilled`, capped at 3). The `Fires`, `LastMilestone` and `LongestStreak` columns are removed. The same function runs on client and server, and its rules are covered by shared test vectors.
+- **The client decides the calendar day.** `Entries.Date` is the local date on the device that wrote it. The server uses `AspNetUsers.TimeZoneId` only for reminders and refreshes it on each sync. Travelling across timezones can produce a duplicated or skipped day, which is accepted.
+- **Numerics are doubles.** `Value` and `Goal` are stored as `REAL`, rounded to 2 decimal places on write, and the goal comparison uses that rounding. EF maps them as `double`, not `decimal`, so SQLite can sort and aggregate them.
+- **Export/import goes through sync.** Imported rows get a fresh `UpdatedAt` and merge via `POST /sync` with `baseVersion`, after a preview-and-confirm step.
+
+**Consequences**
+- Deletes and clears merge correctly with no new payload shape, at the cost of a `DeletedAt` filter on queries and a purge job. A device offline for more than 90 days can resurrect deleted rows.
+- No fire drift between devices. Editing past days can reduce earned fires or best streak, and that is accepted.
+- Equality on doubles is avoided everywhere by rounding, and imported data can overwrite newer server rows only after the user confirms.
+
+**Alternatives Considered**
+- Explicit `deletedIds` in the sync payload, or server-wins deletes: rejected, as they need a separate server-side delete log or lose legitimate offline edits.
+- Stored fire counter, or online-only fire spending: rejected for drift and for breaking offline-first.
+- Server-derived day from `TimeZoneId`, or UTC days: rejected as wrong for offline clients and for most users' day boundary.
+- Integer hundredths or `decimal` text converters for numerics: rejected for plumbing cost and for client-side evaluation of sort and sum.

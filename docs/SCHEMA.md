@@ -1,8 +1,11 @@
 # Database Schema — Streak (ASP.NET Core + EF Core + ASP.NET Core Identity)
 
-**Last updated:** 2026-09-06
+**Last updated:** 2026-12-09
 
 ## 1. Conventions
+
+- **SQLite types.** The column types below are written SQL Server–style for readability. On SQLite (ADR-0003) they map as: `nvarchar`/`string` → `TEXT`, `uniqueidentifier` → `TEXT`, `datetime2`/`date`/`time` → `TEXT` (ISO 8601), `bit`/`tinyint`/`int`/`bigint` → `INTEGER`, and `decimal(10,2)` → `REAL`, rounded to 2 dp on write (ADR-0012). Map these as `double` in EF Core, not `decimal`.
+- **Soft deletes.** `Subjects` and `Entries` have a nullable `DeletedAt` (ADR-0012); every read filters `DeletedAt IS NULL`.
 
 - **Identity tables** (`AspNetUsers`, `AspNetRoles`, `AspNetUserClaims`, `AspNetUserLogins`, `AspNetUserTokens`, `AspNetRoleClaims`, `AspNetUserRoles`) are the default EF Core Identity scaffold — reused as-is, not reinvented. `ApplicationUser : IdentityUser` is extended with a small number of app-specific columns (see §2.1) rather than creating a separate "profile" table, since the 1:1 relationship needs nothing more than a few extra columns.
 - Identity's primary keys are `string` (a GUID stored as text), per the default `IdentityUser` template. All custom tables use `Guid` (`uniqueidentifier` in SQL Server, `TEXT` in SQLite) primary keys, and foreign keys to Identity users are `string` to match `AspNetUsers.Id` exactly.
@@ -19,7 +22,7 @@ App-specific additions on `ApplicationUser`:
 
 | Column | Type | Notes |
 |---|---|---|
-| `TimeZoneId` | `nvarchar(64)`, nullable | IANA timezone id; used to decide the user's local "day boundary" (see PRD §9, timezone handling). |
+| `TimeZoneId` | `nvarchar(64)`, nullable | IANA timezone id; used to decide the user's local "day boundary" (see PRD §9, Day boundary). |
 | `RemindersEnabled` | `bit`, default `0` | Whether the user has opted into push reminders. |
 | `ReminderTime` | `time`, nullable | Local time-of-day to check "did they log today" and send a reminder if not. |
 | `CreatedAt` | `datetime2` | Account creation timestamp. |
@@ -47,11 +50,11 @@ Unmodified Identity defaults, reused directly:
 | `Unit` | `nvarchar(12)`, nullable | Only meaningful when `Type = Quantity`. |
 | `Goal` | `decimal(10,2)`, nullable | Daily goal; a day only counts toward the streak once `Value >= Goal`, if set. |
 | `SortOrder` | `int` | User-controlled ordering (reorder feature). |
-| `Fires` | `tinyint` | 0–3, current banked fires. Server-authoritative mirror of the client's fire state. |
-| `LastMilestone` | `int` | Last streak-length multiple-of-5 at which a fire was awarded; prevents re-awarding on recompute. |
-| `LongestStreak` | `int` | Best-ever streak, retained across resets. |
 | `CreatedAt` | `datetime2` | |
 | `UpdatedAt` | `datetime2` | Used for sync reconciliation (ADR-0002). |
+| `DeletedAt` | `datetime2`, nullable | Tombstone; set on delete (ADR-0012). Purged after 90 days. |
+
+Fires, milestones and best streak are not stored: they are derived from `Entries` (ADR-0012).
 
 **Indexes:** `IX_Subjects_UserId`; `IX_Subjects_UserId_SortOrder` (composite, supports ordered list retrieval).
 
@@ -62,12 +65,13 @@ One row per subject per logged (or fire-filled) day.
 | Column | Type | Notes |
 |---|---|---|
 | `Id` | `uniqueidentifier` PK | |
-| `SubjectId` | `uniqueidentifier` FK → `Subjects.Id` | `ON DELETE CASCADE` — deleting a subject removes its history (per PRD §7.1). |
+| `SubjectId` | `uniqueidentifier` FK → `Subjects.Id` | `ON DELETE CASCADE` for the eventual hard purge; a user-initiated delete tombstones the subject and its entries instead (per PRD §7.1, ADR-0012). |
 | `Date` | `date` | The calendar day this entry represents (in the subject owner's timezone). |
 | `Value` | `decimal(10,2)`, nullable | `1` for a completed check-type day; the logged number for quantity types. `NULL` when `IsFireFilled = true` and no real value was logged. |
 | `IsFireFilled` | `bit`, default `0` | `true` if this day was covered by spending a fire rather than a real log. |
 | `CreatedAt` | `datetime2` | |
 | `UpdatedAt` | `datetime2` | Sync reconciliation. |
+| `DeletedAt` | `datetime2`, nullable | Tombstone for a cleared entry (ADR-0012). |
 
 **Constraints:** unique index `UX_Entries_SubjectId_Date` on (`SubjectId`, `Date`) — one entry per subject per day.
 **Indexes:** `IX_Entries_SubjectId_Date` (supports the range queries the grid needs, e.g. "last 60 days for this subject").
@@ -122,6 +126,6 @@ A third-party library (`Fido2NetLib`) remains available for apps needing full ge
 
 ## 4. Notes on sync (ADR-0002) and fire logic
 
-- The server treats `Subjects` and `Entries` as the source of truth; `Fires`, `LastMilestone`, and `LongestStreak` are recomputed and persisted server-side whenever entries change (mirroring the same client-side logic already implemented in the PWA), so a fresh device pull always gets correct, authoritative values rather than trusting the client's math.
-- `POST /sync` should accept the full local state (subjects + entries, each with `UpdatedAt`) plus a `baseVersion` integer, upsert rows where the incoming `UpdatedAt` is newer, and return the merged, authoritative state — including any server-recomputed `Fires`/`LongestStreak` values — so the client can reconcile in one round trip.
+- The server treats `Subjects` and `Entries` as the source of truth. Fires and streaks are derived from entries by the same deterministic function on client and server (ADR-0012), so nothing derived is stored or trusted from the client.
+- `POST /sync` should accept the full local state (subjects + entries, each with `UpdatedAt`) plus a `baseVersion` integer, upsert rows (including tombstones) where the incoming `UpdatedAt` is newer, refresh `TimeZoneId`, and return the merged, authoritative state so the client can reconcile in one round trip.
 - **Concurrency check implementation:** do the compare-and-increment of `AspNetUsers.SyncVersion` as a single atomic statement rather than a separate read-then-write (which would itself have a race window), e.g. `UPDATE AspNetUsers SET SyncVersion = SyncVersion + 1 WHERE Id = @userId AND SyncVersion = @baseVersion`. Zero rows affected means the base version was stale — return `409 Conflict` without touching `Subjects`/`Entries` at all; one row affected means the write proceeds (within the same transaction) and the new `SyncVersion` is returned to the client for its next sync.

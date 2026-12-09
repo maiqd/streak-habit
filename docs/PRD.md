@@ -2,7 +2,7 @@
 
 **Status:** Draft
 **Owner:** (you)
-**Last updated:** 2026-09-06
+**Last updated:** 2026-12-09
 
 ## 1. Summary
 
@@ -48,13 +48,14 @@ Primarily a single user (or a small handful of people, each with their own priva
 - Users can create a subject with a name and a type (`check` or `quantity`).
 - Quantity subjects have an optional unit label (e.g. "hrs", "steps") and an optional daily goal.
 - Users can edit a subject's name, unit, and goal after creation. Type is not editable after creation.
-- Users can delete a subject (with confirmation), which removes all its history.
+- Users can delete a subject (with confirmation), which removes all its history on every device (soft-deleted and synced, ADR-0012).
 - Users can reorder subjects (move up/down).
 
 ### 7.2 Daily logging
 - Check subjects: single tap marks today done/undone.
 - Quantity subjects: tapping opens a numeric input for today's value; existing values can be edited or cleared.
 - Any past day (not just today) can be logged or edited directly.
+- A `/quick/:subjectId` route (with a value variant for quantity subjects) sets today done immediately and shows a confirmation with Undo. It never toggles, so reloads are safe (ADR-0011).
 
 ### 7.3 Streak & grid
 - Each subject displays a GitHub-style contribution grid (default: last 7 days compact view, expandable to a scrollable ~20-week history).
@@ -63,7 +64,7 @@ Primarily a single user (or a small handful of people, each with their own priva
 - A day counts toward the streak if: a check subject was marked done, a quantity subject's value is greater than 0 (or ≥ goal, if a goal is set), or the day was covered by a fire.
 
 ### 7.4 Fires
-- Every full 5-day streak banks 1 fire, up to a maximum of 3 per subject.
+- Every full 5-day streak banks 1 fire, up to a maximum of 3 per subject. Fires are derived from the entry history rather than stored, so editing past days can change the count (ADR-0012).
 - A missed (empty) past day can be covered by spending 1 fire, marking it visually distinct (flame icon) from a real log entry.
 - The first time a user ever earns a fire, a one-time explanatory sheet is shown (not repeated). Subsequent fire-earns show a brief toast only.
 
@@ -83,19 +84,25 @@ Primarily a single user (or a small handful of people, each with their own priva
 - Users can opt in to a daily reminder if they haven't logged a subject by a given time.
 - Reminders are delivered via Web Push so they work even when the app is closed, on supported platforms.
 - Users can disable reminders at any time.
+- Every subscribed device of the user gets the reminder; notifications collapse via a shared tag and stop once any device has logged today (ADR-0004).
+- The installed app icon shows a badge with the number of subjects still to log today, where the platform supports it (ADR-0011).
 
 ## 8. Non-Functional Requirements
 
-- **Performance:** No heavy frameworks or client-side libraries; the app must render and respond instantly on a mid-range mobile browser.
+- **Performance:** A small client footprint (Svelte + Vite per ADR-0007, no heavy UI frameworks); the app must render and respond instantly on a mid-range mobile browser.
 - **Offline-first:** Core logging functionality must work with no network connection.
 - **Installability:** Must meet PWA installability criteria (manifest, service worker, HTTPS) on both Android and iOS.
 - **Privacy:** Each user's data is private to their account; no data is shared between accounts.
-- **Data portability:** Users can export their full data as JSON, and import it back.
+- **Data portability:** Users can export their full data as JSON, and import it back. Import shows a preview, then merges through the normal sync path (ADR-0012).
 
 ## 9. Platform Constraints (known, accepted)
 
 - iOS only supports Web Push for PWAs installed to the home screen (iOS 16.4+); it does not work in a regular Safari tab. This will be communicated in-app.
 - SQLite (the chosen database, see ADR) does not support multiple concurrently-writing app server replicas; this is acceptable at current expected scale (single VPS, single backend instance).
+
+### Day boundary
+
+The device decides the calendar day: each entry's date is the local date where it was logged. The server stores `TimeZoneId` (refreshed on each sync) only to time reminders. Crossing timezones can duplicate or skip a day, which is accepted (ADR-0012).
 
 ## 10. Success Metrics (directional, not instrumented yet)
 
@@ -108,10 +115,9 @@ Primarily a single user (or a small handful of people, each with their own priva
 - Should quantity-subject daily goals be editable retroactively in a way that recalculates past streaks, or only apply going forward?
 - Should there be a limit on the number of subjects per user, given grid rendering cost?
 - Do we need a "pause" state for a subject (e.g. traveling, injured) that doesn't break a streak but also doesn't require fires?
-- Multi-device push: if a user is logged in on two devices, do both receive every reminder, or only one "primary" device?
 
 ## 12. Future Considerations (explicitly out of scope now)
 
 - Multi-device real-time sync/collaboration.
-- Home-screen widgets for one-tap logging.
+- True home-screen widgets (the `/quick` route and badge in ADR-0011 are the interim substitute).
 - Weekly/monthly summary views beyond the contribution grid.
