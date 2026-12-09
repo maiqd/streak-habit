@@ -53,6 +53,26 @@ describe('import', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Confirm import' }))
     expect(store.doc.subjects).toHaveLength(1)
   })
+  it('Cancel after a valid pick applies nothing', async () => {
+    const store = setup()
+    const input = screen.getByLabelText('Import from file')
+    await upload(input, JSON.stringify(withSubject()))
+    await fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }))
+    expect(store.doc.subjects).toHaveLength(0)
+    expect(screen.queryByRole('button', { name: 'Confirm import' })).toBeNull()
+  })
+  it('refuses to apply when the doc changed after the pick', async () => {
+    const store = setup()
+    const incoming = withSubject()
+    await upload(screen.getByLabelText('Import from file'), JSON.stringify(incoming))
+    await screen.findByRole('button', { name: 'Confirm import' })
+    // the same subject now exists locally, so the previewed "1 added" is stale
+    store.dispatch((d) => ({ ...d, subjects: incoming.subjects }))
+    const changed = store.doc
+    await fireEvent.click(screen.getByRole('button', { name: 'Confirm import' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Your data changed since you picked the file. Pick it again.')
+    expect(store.doc).toBe(changed)
+  })
   it('is blocked while loadError is set, and says why', async () => {
     const store = createStore(mem({ [STORAGE_KEY]: 'nope' }), () => NOW)
     render(Settings, { store, storage })
@@ -67,10 +87,12 @@ describe('export', () => {
     vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: create, revokeObjectURL: revoke }))
     let name = ''
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) { name = this.download })
-    vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(NOW)
+    vi.useFakeTimers()
     const store = setup()
     await fireEvent.click(screen.getByRole('button', { name: 'Export data' }))
     expect(name).toBe(exportFilename(NOW))
+    expect(revoke).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(1000)
     expect(revoke).toHaveBeenCalledWith('blob:x')
     expect(store.doc.lastExportedAt).toBe(NOW.toISOString())
   })
@@ -109,6 +131,14 @@ describe('themes', () => {
     await url('https://example.com/t.json')
     await fireEvent.click(screen.getByRole('button', { name: 'Install from URL' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not download the theme.')
+  })
+  it('a non-OK response shows the download error and installs nothing', async () => {
+    setup()
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify(pack()), { status: 404 })))
+    await url('https://example.com/t.json')
+    await fireEvent.click(screen.getByRole('button', { name: 'Install from URL' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not download the theme.')
+    expect(screen.queryByRole('button', { name: 'Use Mine' })).toBeNull()
   })
   it('rejects http: before fetching', async () => {
     setup()

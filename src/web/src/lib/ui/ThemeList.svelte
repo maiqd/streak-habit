@@ -85,7 +85,7 @@
   <button onclick={fromUrl}>Install from URL</button>
 </div>
 {#if errors.length}
-  <div role="alert"><ul>{#each errors as e (e)}<li>{e}</li>{/each}</ul></div>
+  <div role="alert"><ul>{#each errors as e, i (i)}<li>{e}</li>{/each}</ul></div>
 {/if}
 
 <style>

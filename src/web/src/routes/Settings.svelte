@@ -9,7 +9,7 @@
 
   let { store, storage = localStorage }: { store: ReturnType<typeof createStore>; storage?: Storage } = $props()
   let error = $state('')
-  let pending = $state<{ doc: StreakDoc; preview: MergePreview } | null>(null)
+  let pending = $state<{ doc: StreakDoc; preview: MergePreview; now: Date } | null>(null)
   let legend = $state(false)
 
   async function pick(e: Event) {
@@ -21,13 +21,19 @@
     if (!f) return
     const r = parseImport(await f.text())
     if (!r.ok) { error = r.error; return }
-    pending = { doc: r.doc, preview: previewMerge(store.doc, r.doc, new Date()) }
+    const now = store.now
+    pending = { doc: r.doc, now, preview: previewMerge(store.doc, r.doc, now) }
   }
   function confirm() {
     if (!pending) return
-    const incoming = pending.doc
-    store.dispatch((d, n) => mergeDocs(d, incoming, n))
+    const { doc: incoming, now, preview } = pending
     pending = null
+    // The doc may have changed since the file was picked; apply only what the user saw.
+    if (JSON.stringify(previewMerge(store.doc, incoming, now)) !== JSON.stringify(preview)) {
+      error = 'Your data changed since you picked the file. Pick it again.'
+      return
+    }
+    store.dispatch((d) => mergeDocs(d, incoming, now))
   }
 </script>
 
