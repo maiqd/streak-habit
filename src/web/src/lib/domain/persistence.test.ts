@@ -55,9 +55,9 @@ describe('persistence', () => {
     expect(m.get(BACKUP_KEY)).toBe('bad1')
     expect(m.get('streak.doc.corrupt.' + now.toISOString())).toBe('bad2')
   })
-  it('backup write that throws still returns corrupt', () => {
+  it('backup write that throws still returns corrupt and reports the backup failed', () => {
     const { s, m } = mem({ [STORAGE_KEY]: 'bad' }, { setThrows: () => true })
-    expect(loadDoc(s, now)).toEqual({ doc: newDoc(now), error: 'corrupt' })
+    expect(loadDoc(s, now)).toEqual({ doc: newDoc(now), error: 'corrupt', backupFailed: true })
     expect(m.get(STORAGE_KEY)).toBe('bad')
   })
   it.each(['{"schemaVersion":1,"subjects":[null],"entries":[]}', '{"schemaVersion":1,"subjects":[],"entries":[1]}'])(

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/svelte'
+import { fireEvent, render, screen, within } from '@testing-library/svelte'
 import { describe, expect, it } from 'vitest'
 import { STORAGE_KEY } from '../lib/domain/persistence'
 import { createStore } from '../lib/store.svelte'
@@ -31,5 +31,17 @@ describe('Home', () => {
     expect(screen.getByRole('alert')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Start fresh' })).toBeNull()
     s2.dispose()
+  })
+  it('corrupt data that could not be backed up: no backup claim, no Start fresh', () => {
+    const storage = mem({ [STORAGE_KEY]: 'nope' })
+    const setItem = storage.setItem
+    storage.setItem = (k, v) => { if (k !== STORAGE_KEY) throw new Error('quota'); setItem(k, v) }
+    const store = createStore(storage, () => new Date())
+    const { container } = render(Home, { store })
+    const alert = within(container).getByRole('alert')
+    expect(alert).toHaveTextContent('could not be read')
+    expect(alert).not.toHaveTextContent('kept as a backup')
+    expect(within(container).queryByRole('button', { name: 'Start fresh' })).toBeNull()
+    store.dispose()
   })
 })

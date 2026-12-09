@@ -107,6 +107,17 @@ describe('store', () => {
     expect(storage.getItem(BACKUP_KEY)).toBe('{oops')
     expect(storage.getItem(STORAGE_KEY)).toBe('{oops')
   })
+  it('startFresh does nothing when the corrupt data could not be backed up', () => {
+    const storage = mem({ [STORAGE_KEY]: '{oops' })
+    const setItem = storage.setItem
+    storage.setItem = (k, v) => { if (k.startsWith(BACKUP_KEY)) throw new Error('quota'); setItem(k, v) }
+    const s = make(storage, () => new Date(2026, 11, 9, 10))
+    expect(s.loadError).toBe('corrupt')
+    expect(s.backupFailed).toBe(true)
+    s.startFresh()
+    expect(s.loadError).toBe('corrupt')
+    expect(storage.getItem(STORAGE_KEY)).toBe('{oops')
+  })
   it('failed save sets unavailable and blocks further saves', () => {
     const storage = mem()
     const set = vi.fn(() => { throw new Error('quota') })

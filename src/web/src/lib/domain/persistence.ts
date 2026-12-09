@@ -17,17 +17,18 @@ const isDocShape = (v: unknown): v is StreakDoc => {
   )
 }
 
-// Never overwrites STORAGE_KEY or an existing backup; backup failure is swallowed.
-function backup(storage: Storage, raw: string, now: Date) {
+// Never overwrites STORAGE_KEY or an existing backup; returns false when the backup was not written.
+function backup(storage: Storage, raw: string, now: Date): boolean {
   try {
     const key = storage.getItem(BACKUP_KEY) == null ? BACKUP_KEY : 'streak.doc.corrupt.' + now.toISOString()
     storage.setItem(key, raw)
+    return true
   } catch {
-    // best effort
+    return false
   }
 }
 
-export function loadDoc(storage: Storage, now: Date): { doc: StreakDoc; error?: LoadError } {
+export function loadDoc(storage: Storage, now: Date): { doc: StreakDoc; error?: LoadError; backupFailed?: true } {
   let raw: string | null
   try {
     raw = storage.getItem(STORAGE_KEY)
@@ -42,7 +43,7 @@ export function loadDoc(storage: Storage, now: Date): { doc: StreakDoc; error?: 
     parsed = undefined
   }
   if (!isDocShape(parsed) || (parsed.schemaVersion as number) < 1) {
-    backup(storage, raw, now)
+    if (!backup(storage, raw, now)) return { doc: newDoc(now), error: 'corrupt', backupFailed: true }
     return { doc: newDoc(now), error: 'corrupt' }
   }
   if ((parsed.schemaVersion as number) > 1) return { doc: newDoc(now), error: 'newer-version' }

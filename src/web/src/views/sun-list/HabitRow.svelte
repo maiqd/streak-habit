@@ -27,7 +27,7 @@
         {#each strip as d (d)}<i class={habit.state.status(d)}></i>{/each}
       </span>
     </div>
-    <span class="streak" aria-label="Streak {habit.state.streak}">{habit.state.streak}</span>
+    <span class="streak" role="img" aria-label="Streak {habit.state.streak}">{habit.state.streak}</span>
     <span class="fires" role="img" aria-label="{habit.state.fires} fires banked">
       {#each [0, 1, 2] as i (i)}<b class:lit={i < habit.state.fires}>{i < habit.state.fires ? '▲' : '△'}</b>{/each}
     </span>

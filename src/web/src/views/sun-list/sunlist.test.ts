@@ -27,6 +27,10 @@ describe('SunListView', () => {
     render(SunListView, { vm: makeVm(), actions: mkActions(), openId: null, toast: null })
     for (const n of ['Guitar practice, mark done', 'Read, mark done', 'Run, mark done']) expect(screen.getByRole('button', { name: n })).toBeInTheDocument()
   })
+  it('the streak count has an accessible name', () => {
+    render(SunListView, { vm: makeVm(), actions: mkActions(), openId: null, toast: null })
+    expect(screen.getAllByRole('img', { name: 'Streak 0' })).toHaveLength(3)
+  })
   it('tap calls toggleToday once; a given toast shows Undo that calls undo', async () => {
     const actions = mkActions()
     render(SunListView, { vm: makeVm(), actions, openId: null, toast: { text: 'Guitar practice done', canUndo: true } })

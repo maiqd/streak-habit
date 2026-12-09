@@ -96,6 +96,13 @@ describe('export', () => {
     expect(revoke).toHaveBeenCalledWith('blob:x')
     expect(store.doc.lastExportedAt).toBe(NOW.toISOString())
   })
+  it('is disabled while loadError is set', () => {
+    const store = createStore(mem({ [STORAGE_KEY]: JSON.stringify({ schemaVersion: 2, subjects: [], entries: [] }) }), () => NOW)
+    render(Settings, { store, storage })
+    expect(store.loadError).toBe('newer-version')
+    expect(screen.getByRole('button', { name: 'Export data' })).toBeDisabled()
+    store.dispose()
+  })
 })
 
 describe('themes', () => {

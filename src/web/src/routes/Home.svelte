@@ -74,8 +74,12 @@
 
 {#if store.loadError}
   <div class="banner" role="alert">
-    <p>{errorText[store.loadError]}</p>
-    {#if store.loadError === 'corrupt'}<button onclick={() => store.startFresh()}>Start fresh</button>{/if}
+    {#if store.loadError === 'corrupt' && store.backupFailed}
+      <p>Your saved data could not be read, and a backup copy could not be made. Nothing was deleted or changed.</p>
+    {:else}
+      <p>{errorText[store.loadError]}</p>
+      {#if store.loadError === 'corrupt'}<button onclick={() => store.startFresh()}>Start fresh</button>{/if}
+    {/if}
   </div>
 {/if}
 {#if !store.loadError && shouldShowNudge(store.doc, store.now)}

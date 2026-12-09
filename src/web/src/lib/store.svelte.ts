@@ -42,6 +42,8 @@ export function createStore(storage: Storage, clock: () => Date) {
     get doc() { return doc },
     get now() { return now },
     get loadError() { return loadError },
+    // STORAGE_KEY then holds the only copy of the corrupt data.
+    backupFailed: loaded.backupFailed === true,
     get vm() { return vm },
     get firstLaunch() { return !doc.subjects.some((s) => s.deletedAt == null) && !doc.onboardingSeen },
     dispatch(update: Update): UndoToken | undefined {
@@ -68,7 +70,7 @@ export function createStore(storage: Storage, clock: () => Date) {
     },
     // Only for corrupt data: the raw text stays under the backup key.
     startFresh() {
-      if (loadError !== 'corrupt') return
+      if (loadError !== 'corrupt' || loaded.backupFailed) return
       const fresh = newDoc(clock())
       if (!saveDoc(storage, fresh)) return // keep the banner: nothing was persisted
       doc = fresh

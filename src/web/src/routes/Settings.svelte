@@ -47,7 +47,7 @@
   <section>
     <h2>Export</h2>
     <p>Save all your habits to a file.</p>
-    <button class="primary" onclick={() => downloadExport(store)}>Export data</button>
+    <button class="primary" disabled={!!store.loadError} onclick={() => downloadExport(store)}>Export data</button>
   </section>
 
   <section>
