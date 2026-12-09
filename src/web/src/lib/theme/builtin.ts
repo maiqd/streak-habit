@@ -9,7 +9,9 @@ export const builtInThemes: ThemePack[] = [
   {
     id: 'dawn', name: 'Dawn', version: '1.0.0', themeApi: 1, view,
     tokens: {
-      light: { bg: ['#cfdcff', '#e6ebff', '#fff1e6'], panel: '#ffffff', text: '#1b2142', textMuted: '#4a5380', accent: '#c2410c', accentText: '#ffffff', ring: '#c2410c', track: '#f1e4d8' },
+      // Light values are the Dawn mockup's colours. The translucent layers are resolved to opaque: panel is white at 55%
+      // over the sky, ring is navy at 28%, track is navy at 8%. This palette is exempt from the contrast floor (see the spec).
+      light: { bg: ['#cfdcff', '#e6ebff', '#fff1e6'], panel: '#f7f7fc', text: '#1b2142', textMuted: '#667099', accent: '#ff7a45', accentText: '#ffffff', ring: '#9da8ca', track: '#e2e5ee' },
       dark: { bg: ['#0e0b09', '#1a1410'], panel: '#241b15', text: '#f5ece4', textMuted: '#c9b8aa', accent: '#ff7a45', accentText: '#1a0f08', ring: '#ff7a45', track: '#3a2d24' },
       font, radius, motion,
     },

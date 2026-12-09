@@ -9,6 +9,8 @@ export default defineConfig({
     VitePWA({
       registerType: 'prompt',
       includeAssets: ['favicon.svg', 'icon.svg', 'apple-touch-icon-180x180.png'],
+      // Precache the bundled font files so the app renders offline with the right type.
+      workbox: { globPatterns: ['**/*.{js,css,html,woff2}'] },
       manifest: {
         name: 'Streak',
         short_name: 'Streak',

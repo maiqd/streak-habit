@@ -1,5 +1,9 @@
 import { mount } from 'svelte'
 import './app.css'
+// Bundled (not Google Fonts) so the offline PWA renders the same type; latin subsets keep it small.
+import '@fontsource/instrument-sans/latin-400.css'
+import '@fontsource/instrument-sans/latin-600.css'
+import '@fontsource/instrument-serif/latin-400.css'
 import App from './App.svelte'
 import { router } from './lib/router.svelte'
 import { createStore } from './lib/store.svelte'

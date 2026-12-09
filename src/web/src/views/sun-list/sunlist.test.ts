@@ -47,6 +47,20 @@ describe('SunListView', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Earlier' }))
     expect(document.querySelectorAll('.cal .day-slot')).toHaveLength(28)
   })
+  it('tapping the open name hides its calendar, tapping again shows it, and another name opens that habit', async () => {
+    const vm = makeVm()
+    const actions = mkActions()
+    render(SunListView, { vm, actions, openId: vm.habits[0].subject.id, toast: null })
+    const name = screen.getByRole('button', { name: 'Guitar practice' })
+    await fireEvent.click(name)
+    expect(document.querySelector('.cal')).toBeNull()
+    expect(name).toHaveAttribute('aria-expanded', 'false')
+    await fireEvent.click(name)
+    expect(document.querySelectorAll('.cal .day-slot')).toHaveLength(21)
+    expect(actions.openHabit).not.toHaveBeenCalled()
+    await fireEvent.click(screen.getByRole('button', { name: 'Read' }))
+    expect(actions.openHabit).toHaveBeenCalledWith(vm.habits[1].subject.id)
+  })
 })
 
 describe('TapCircle', () => {
