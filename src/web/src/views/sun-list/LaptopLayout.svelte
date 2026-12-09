@@ -25,8 +25,8 @@
 
 <style>
   .detail { min-width: 0; background: var(--panel); border-radius: var(--radius-panel); padding: 24px; display: flex; flex-direction: column; gap: 24px; }
-  h2 { font-family: var(--font-display); font-size: 32px; font-weight: 400; margin: 0; }
-  .week { display: grid; grid-template-columns: repeat(7, 1fr); justify-items: center; gap: 8px; }
+  h2 { font-family: var(--font-display); font-size: 32px; font-weight: 400; margin: 0; overflow-wrap: anywhere; }
+  .week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); justify-items: center; gap: 8px; }
   .big { min-height: 56px; display: grid; place-items: center; }
   .big :global(.dc) { width: 48px; height: 48px; }
 </style>

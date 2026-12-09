@@ -42,7 +42,7 @@
   .row { list-style: none; background: var(--panel); border-radius: var(--radius-panel); padding: 12px; display: flex; flex-direction: column; gap: 8px; }
   .head { display: flex; align-items: center; gap: 12px; }
   .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-  .name { min-height: 44px; text-align: left; background: transparent; border: 0; padding: 0; color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+  .name { min-height: 44px; text-align: left; background: transparent; border: 0; padding: 0; color: var(--text); font: inherit; font-weight: 600; cursor: pointer; overflow-wrap: anywhere; }
   .amount { align-self: flex-start; min-height: 44px; padding: 0; background: transparent; border: 0; color: var(--text-muted); font: inherit; font-size: 14px; text-decoration: underline dotted; cursor: pointer; }
   .more { min-width: 44px; min-height: 44px; background: transparent; border: 0; color: var(--text); font-size: 20px; cursor: pointer; }
   .strip { display: flex; gap: 3px; }
