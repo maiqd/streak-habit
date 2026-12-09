@@ -70,11 +70,41 @@ describe('registry', () => {
     expect(contrastIssues(builtInThemes[0].tokens.light)).toEqual([])
     expect(contrastIssues(builtInThemes[0].tokens.dark)).toEqual([])
   })
-  it('High contrast text pairs are >= 7:1', () => {
+  it('High contrast text, textMuted and accent pairs are >= 7:1', () => {
     for (const m of ['light', 'dark'] as const) {
       const c = builtInThemes[1].tokens[m]
-      for (const bg of [...c.bg, c.panel]) expect(contrastRatio(c.text, bg)).toBeGreaterThanOrEqual(7)
+      for (const bg of [...c.bg, c.panel])
+        for (const fg of [c.text, c.textMuted, c.accent]) expect(contrastRatio(fg, bg)).toBeGreaterThanOrEqual(7)
     }
+  })
+})
+
+describe('hardening', () => {
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg"><circle r="1"/></svg>'
+  it('stores the sanitised asset, not the raw input (R46)', () => {
+    const raw = `  ${svg}`
+    const r = install(s, pack({ assets: { sun: raw } }))
+    expect(r.ok).toBe(true)
+    const stored = JSON.parse(s.getItem('streak.themes')!)[0].assets.sun
+    expect(stored).toBe(new XMLSerializer().serializeToString(new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement))
+    expect(stored).not.toBe(raw)
+  })
+  it('ignores null and invalid stored entries (R47)', () => {
+    install(s, pack())
+    const list = JSON.parse(s.getItem('streak.themes')!)
+    s.setItem('streak.themes', JSON.stringify([null, { id: 'bad' }, ...list]))
+    setActiveTheme(s, 'bad')
+    expect(getActiveTheme(s).id).toBe('dawn')
+    uninstallTheme(s, 'mine')
+    expect(listThemes(s).map((p) => p.id)).toEqual(['dawn', 'high-contrast'])
+  })
+  it('rejects a numeric asset (R51)', () => {
+    expect(install(s, pack({ assets: { sun: 5 } })).ok).toBe(false)
+  })
+  it('returns ok:false when storage throws (R52)', () => {
+    const bad = mem(); bad.setItem = () => { throw new Error('quota') }
+    const r = install(bad, pack())
+    expect(r).toEqual({ ok: false, errors: ['could not save theme'] })
   })
 })
 
@@ -92,10 +122,21 @@ describe('themeVars / applyTheme', () => {
     const v = themeVars(p, 'light')
     expect(v['--bg-0']).toBe('#ffffff'); expect(v['--bg-1']).toBeUndefined()
   })
+  it('applyTheme leaves no stale --bg-N (R48)', () => {
+    const root = document.createElement('div')
+    applyTheme(root, builtInThemes[0], 'dark', s)
+    const one = pack(); one.tokens.light.bg = ['#ffffff']; one.tokens.dark.bg = ['#000000']
+    applyTheme(root, one, 'dark', s)
+    expect(root.style.getPropertyValue('--bg-0')).toBe('#000000')
+    expect(root.style.getPropertyValue('--bg-1')).toBe('')
+    expect(root.style.getPropertyValue('--bg-2')).toBe('')
+  })
   it('applyTheme sets style vars and stores the map', () => {
     const root = document.createElement('div')
     applyTheme(root, builtInThemes[1], 'dark', s)
     expect(root.style.getPropertyValue('--accent')).toBe(builtInThemes[1].tokens.dark.accent)
-    expect(JSON.parse(s.getItem('streak.theme.vars')!)['--accent']).toBe(builtInThemes[1].tokens.dark.accent)
+    const stored = JSON.parse(s.getItem('streak.theme.vars')!)
+    expect(stored.dark['--accent']).toBe(builtInThemes[1].tokens.dark.accent)
+    expect(stored.light['--accent']).toBe(builtInThemes[1].tokens.light.accent)
   })
 })

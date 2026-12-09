@@ -6,11 +6,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Streak</title>
     <script>
-      // Replay the saved theme vars (one map, for the scheme last applied) before first paint. Never throws.
-      try {
-        var v = JSON.parse(localStorage.getItem('streak.theme.vars') || 'null')
-        if (v) for (var k in v) document.documentElement.style.setProperty(k, v[k])
-      } catch (e) {}
+      // Replay saved theme vars before first paint (maps are {light, dark}). Never throws.
+      (function () {
+        try {
+          var m = JSON.parse(localStorage.getItem('streak.theme.vars') || 'null')
+          var v = m && m[matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light']
+          for (var k in v) document.documentElement.style.setProperty(k, v[k])
+        } catch (e) {}
+      })()
     </script>
   </head>
   <body>

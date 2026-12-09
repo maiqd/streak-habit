@@ -10,7 +10,7 @@ const isBuiltIn = (id: string) => builtInThemes.some((p) => p.id === id)
 function installed(storage: Storage): ThemePack[] {
   try {
     const v = JSON.parse(storage.getItem(THEMES) ?? '[]')
-    return Array.isArray(v) ? v : []
+    return Array.isArray(v) ? v.filter((p) => p && parseThemePack(JSON.stringify(p)).ok) : []
   } catch { return [] }
 }
 
@@ -22,10 +22,21 @@ export function installTheme(storage: Storage, text: string): { ok: true; pack: 
   const fail = (...errors: string[]) => ({ ok: false as const, errors })
   if (isBuiltIn(r.pack.id)) return fail(`id '${r.pack.id}' is reserved by a built-in theme`)
   // parseThemePack does not look at assets, so this is the only place they are checked.
-  const bad = Object.entries(r.pack.assets ?? {}).filter(([, svg]) => typeof svg !== 'string' || sanitizeSvg(svg) === null)
-  if (bad.length) return fail(...bad.map(([k]) => `assets.${k} is not a safe SVG`))
-  storage.setItem(THEMES, JSON.stringify([...installed(storage).filter((p) => p.id !== r.pack.id), r.pack]))
-  return r
+  const raw: unknown = r.pack.assets ?? {}
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return fail('assets must be an object')
+  const clean: Record<string, string> = {}
+  const bad: string[] = []
+  for (const [k, svg] of Object.entries(raw)) {
+    const out = typeof svg === 'string' ? sanitizeSvg(svg) : null
+    if (out === null) bad.push(`assets.${k} is not a safe SVG`)
+    else clean[k] = out
+  }
+  if (bad.length) return fail(...bad)
+  const pack = r.pack.assets ? { ...r.pack, assets: clean } : r.pack
+  try {
+    storage.setItem(THEMES, JSON.stringify([...installed(storage).filter((p) => p.id !== pack.id), pack]))
+  } catch { return fail('could not save theme') }
+  return { ok: true, pack }
 }
 
 export function uninstallTheme(storage: Storage, id: string): void {

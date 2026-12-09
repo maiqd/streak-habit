@@ -14,9 +14,12 @@ export function themeVars(pack: ThemePack, scheme: 'light' | 'dark'): Record<str
   return v
 }
 
-// The stored map is for this scheme only; index.html replays it before first paint.
+// Both scheme maps are stored so index.html can pick one with matchMedia before first paint.
+const BG_KEYS = ['--bg-0', '--bg-1', '--bg-2']
+
 export function applyTheme(root: HTMLElement, pack: ThemePack, scheme: 'light' | 'dark', storage: Storage): void {
   const v = themeVars(pack, scheme)
+  for (const k of BG_KEYS) root.style.removeProperty(k)
   for (const [k, val] of Object.entries(v)) root.style.setProperty(k, val)
-  storage.setItem('streak.theme.vars', JSON.stringify(v))
+  storage.setItem('streak.theme.vars', JSON.stringify({ light: themeVars(pack, 'light'), dark: themeVars(pack, 'dark') }))
 }

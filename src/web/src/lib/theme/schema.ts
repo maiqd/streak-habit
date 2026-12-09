@@ -2,7 +2,7 @@ import { contrastIssues, HEX } from './contrast'
 import type { ThemeColors, ThemePack } from './types'
 
 const MAX_BYTES = 200000
-const BAD_FONT = /url\(|@import|[;{}<>]/
+const BAD_CSS = /url\(|@import|[;{}<>]/
 const COLOR_KEYS = ['panel', 'text', 'textMuted', 'accent', 'accentText', 'ring', 'track'] as const
 
 const isObj = (v: unknown): v is Record<string, any> => typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -32,8 +32,8 @@ export function parseThemePack(text: string): { ok: true; pack: ThemePack } | { 
   const modes = (['light', 'dark'] as const).map((m) => ({ m, errs: colorErrors(m, t[m]) }))
   for (const { errs } of modes) errors.push(...errs)
   for (const f of ['body', 'display'])
-    if (!isObj(t.font) || typeof t.font[f] !== 'string' || BAD_FONT.test(t.font[f])) errors.push(`tokens.font.${f} must be a plain font stack`)
-  for (const r of ['circle', 'panel']) if (!isObj(t.radius) || typeof t.radius[r] !== 'string' || BAD_FONT.test(t.radius[r])) errors.push(`tokens.radius.${r} must be a plain CSS length`)
+    if (!isObj(t.font) || typeof t.font[f] !== 'string' || BAD_CSS.test(t.font[f])) errors.push(`tokens.font.${f} must be a plain font stack`)
+  for (const r of ['circle', 'panel']) if (!isObj(t.radius) || typeof t.radius[r] !== 'string' || BAD_CSS.test(t.radius[r])) errors.push(`tokens.radius.${r} must be a plain CSS length`)
   for (const m of ['rise', 'fill']) if (!isObj(t.motion) || typeof t.motion[m] !== 'number') errors.push(`tokens.motion.${m} must be a number`)
   // Contrast math is only safe once the colours are well-formed.
   for (const { m, errs } of modes)
