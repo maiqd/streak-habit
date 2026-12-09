@@ -1,4 +1,4 @@
-import { daysBetween, toLocalDate } from './dates'
+import { addDays, daysBetween, toLocalDate } from './dates'
 import type { Entry, StreakDoc, Subject } from './types'
 
 export function exportFilename(now: Date): string {
@@ -13,12 +13,15 @@ type Row = Record<string, unknown>
 const isStr = (v: unknown) => typeof v === 'string'
 const isTs = (v: unknown) => typeof v === 'string' && !Number.isNaN(Date.parse(v))
 const isTsOrNull = (v: unknown) => v === null || isTs(v)
-const isDay = (v: unknown) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)
+// Streak replay walks every day from the earliest entry, so an ancient date would freeze the app.
+const MIN_DAY = '2000-01-01'
+const isDay = (v: unknown) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && v >= MIN_DAY && addDays(v, 0) === v
+const isCreated = (v: unknown) => isTs(v) && toLocalDate(new Date(v as string)) >= MIN_DAY
 const isObj = (v: unknown): v is Row => typeof v === 'object' && v !== null && !Array.isArray(v)
 
 function validSubject(s: unknown): s is Subject {
   return isObj(s) && isStr(s.id) && isStr(s.name) && (s.type === 'check' || s.type === 'quantity') &&
-    Array.isArray(s.goalHistory) && s.goalHistory.every((g) => isObj(g) && isDay(g.from) && (g.goal === null || typeof g.goal === 'number')) && typeof s.sortOrder === 'number' && isTs(s.createdAt) && isTs(s.updatedAt) && isTsOrNull(s.deletedAt)
+    Array.isArray(s.goalHistory) && s.goalHistory.every((g) => isObj(g) && isDay(g.from) && (g.goal === null || typeof g.goal === 'number')) && typeof s.sortOrder === 'number' && isCreated(s.createdAt) && isTs(s.updatedAt) && isTsOrNull(s.deletedAt)
 }
 
 function validEntry(e: unknown): e is Entry {
@@ -37,11 +40,17 @@ export function parseImport(text: string): { ok: true; doc: StreakDoc } | { ok: 
   if (!Array.isArray(raw.subjects) || !Array.isArray(raw.entries)) return { ok: false, error: 'Missing subjects or entries list.' }
   if (!raw.subjects.every(validSubject)) return { ok: false, error: 'A subject has missing or invalid fields.' }
   if (!raw.entries.every(validEntry)) return { ok: false, error: 'An entry has missing or invalid fields.' }
+  if (!(raw.entries as Entry[]).every((e) => e.value === null || (e.value >= 0 && e.value <= 1000000)))
+    return { ok: false, error: 'An entry value is out of range; values must be from 0 to 1000000.' }
   if (hasDupIds(raw.subjects as Subject[])) return { ok: false, error: 'Duplicate subject ids in file.' }
   if (hasDupIds(raw.entries as Entry[])) return { ok: false, error: 'Duplicate entry ids in file.' }
   if (typeof raw.onboardingSeen !== 'boolean' || typeof raw.fireExplainerSeen !== 'boolean' || !isTs(raw.firstUsedAt) ||
     !isTsOrNull(raw.lastExportedAt) || !isTsOrNull(raw.nudgeDismissedAt)) return { ok: false, error: 'Document settings are missing or invalid.' }
-  return { ok: true, doc: raw as unknown as StreakDoc }
+  // Non-finite or non-positive goals mean no goal, as on add and edit.
+  const subjects = (raw.subjects as Subject[]).map((s) => ({
+    ...s, goalHistory: s.goalHistory.map((g) => ({ ...g, goal: g.goal != null && Number.isFinite(g.goal) && g.goal > 0 ? g.goal : null })),
+  }))
+  return { ok: true, doc: { ...(raw as unknown as StreakDoc), subjects } }
 }
 
 const DAY = 86_400_000

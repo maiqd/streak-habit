@@ -42,6 +42,32 @@ describe('export / parseImport', () => {
     expect(r.ok).toBe(true)
     if (r.ok) expect(mergeDocs(doc(), r.doc, now).entries).toEqual([])
   })
+  it('rejects an entry dated year 1000', () => expect(parse(doc([sub('a')], [ent('e', 'a', '1000-01-01')])).ok).toBe(false))
+  it('rejects an impossible calendar date', () => expect(parse(doc([sub('a')], [ent('e', 'a', '2026-02-30')])).ok).toBe(false))
+  it('rejects a goalHistory from before 2000', () => expect(parse(doc([sub('a', { goalHistory: [{ from: '1999-12-31', goal: 5 }] })])).ok).toBe(false))
+  it('rejects a subject created before 2000', () => expect(parse(doc([sub('a', { createdAt: '1000-01-01T12:00:00Z' })])).ok).toBe(false))
+  it('rejects a negative entry value with a clear error', () => {
+    const r = parse(doc([sub('a')], [ent('e', 'a', '2026-12-01', { value: -1 })]))
+    expect(r.ok).toBe(false)
+    if (!r.ok) expect(r.error).toMatch(/0 to 1000000/)
+  })
+  it('rejects an entry value over 1000000', () => expect(parse(doc([sub('a')], [ent('e', 'a', '2026-12-01', { value: 1000001 })])).ok).toBe(false))
+  it('normalises goal 0 and negative goals to null', () => {
+    const r = parse(doc([sub('a', { type: 'quantity', goalHistory: [{ from: '2026-12-01', goal: 0 }, { from: '2026-12-02', goal: -3 }, { from: '2026-12-03', goal: 4 }] })]))
+    expect(r.ok).toBe(true)
+    if (r.ok) expect(r.doc.subjects[0].goalHistory.map((g) => g.goal)).toEqual([null, null, 4])
+  })
+  it('normalises a non-finite goal to null', () => {
+    const text = JSON.stringify(doc([sub('a', { type: 'quantity', goalHistory: [{ from: '2026-12-01', goal: 7 }] })])).replace('"goal":7', '"goal":1e999')
+    const r = parseImport(text)
+    expect(r.ok).toBe(true)
+    if (r.ok) expect(r.doc.subjects[0].goalHistory[0].goal).toBeNull()
+  })
+  it('still imports a valid file with values, goals and tombstones', () => {
+    const d = doc([sub('a', { type: 'quantity', goalHistory: [{ from: '2026-12-01', goal: 5 }] })],
+      [ent('e1', 'a', '2026-12-01', { value: 0 }), ent('e2', 'a', '2026-12-02', { value: 1000000 }), ent('e3', 'a', '2026-12-03', { value: null, isFireFilled: true, deletedAt: iso(4) })])
+    expect(parse(d)).toEqual({ ok: true, doc: d })
+  })
 })
 
 describe('mergeDocs', () => {

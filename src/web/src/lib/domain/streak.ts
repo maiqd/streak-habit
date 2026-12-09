@@ -68,5 +68,7 @@ export function deriveHabit(subject: Subject, entries: Entry[], today: LocalDate
 }
 
 export function canSpendFire(subject: Subject, entries: Entry[], date: LocalDate, today: LocalDate): boolean {
+  // A live entry below goal also reads 'missed'; a fire there would be a second live entry for the day.
+  if (entries.some((e) => e.date === date && e.deletedAt == null)) return false
   return build(subject, entries, today).status(date) === 'missed' && build(subject, entries, today, date).bankOk
 }

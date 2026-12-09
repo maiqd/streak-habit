@@ -92,4 +92,21 @@ describe('parseThemePack', () => {
     const p = pack(); p.tokens.radius.circle = '50%; x'
     expect(parse(p).ok).toBe(false)
   })
+  it('rejects a value containing a backslash (CSS escape)', () => {
+    const p = pack(); p.tokens.font.body = '\\75rl(x)'
+    expect(parse(p).ok).toBe(false)
+  })
+  it('rejects an infinite motion duration', () => {
+    const text = JSON.stringify(pack()).replace('"rise":400', '"rise":1e999')
+    expect(text).toContain('1e999')
+    expect(parseThemePack(text).ok).toBe(false)
+  })
+  it('rejects motion durations outside 0 to 5000 ms', () => {
+    const a = pack(); a.tokens.motion.fill = 6000
+    const b = pack(); b.tokens.motion.rise = -1
+    expect(parse(a).ok).toBe(false)
+    expect(parse(b).ok).toBe(false)
+    const c = pack(); c.tokens.motion.rise = 0; c.tokens.motion.fill = 5000
+    expect(parse(c).ok).toBe(true)
+  })
 })
