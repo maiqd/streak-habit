@@ -1,8 +1,12 @@
 <script lang="ts">
-  import { addSubject, deleteSubject, editSubject, markSeen, moveSubject, setAmount, spendFire, toggleToday } from '../lib/domain/actions'
+  import { addSubject, dismissNudge, deleteSubject, editSubject, markSeen, moveSubject, setAmount, spendFire, toggleToday } from '../lib/domain/actions'
+  import { shouldShowNudge } from '../lib/domain/transfer'
   import type { LocalDate } from '../lib/domain/types'
+  import { downloadExport } from '../lib/exportDownload'
+  import { router } from '../lib/router.svelte'
   import type { createStore } from '../lib/store.svelte'
   import AmountSheet from '../lib/ui/AmountSheet.svelte'
+  import ExportNudge from '../lib/ui/ExportNudge.svelte'
   import FireExplainer from '../lib/ui/FireExplainer.svelte'
   import FireSheet from '../lib/ui/FireSheet.svelte'
   import HabitSheet from '../lib/ui/HabitSheet.svelte'
@@ -74,7 +78,12 @@
     {#if store.loadError === 'corrupt'}<button onclick={() => store.startFresh()}>Start fresh</button>{/if}
   </div>
 {/if}
+{#if !store.loadError && shouldShowNudge(store.doc, store.now)}
+  <ExportNudge onExport={() => downloadExport(store)} onDismiss={() => store.dispatch((d, n) => dismissNudge(d, n))} />
+{/if}
 <SunListView vm={store.vm} {actions} {openId} {toast} />
+
+<a class="settings" href="#/settings">Settings</a>
 
 {#if !store.doc.onboardingSeen}
   <Welcome onAddHabit={actions.add} onDismiss={() => store.dispatch((d, n) => markSeen(d, 'onboarding', n))} />
@@ -98,6 +107,7 @@
 {/if}
 
 <style>
+  .settings { display: flex; align-items: center; justify-content: center; min-height: 44px; margin: 16px auto; color: var(--text); font-weight: 600; }
   .banner { max-width: 480px; margin: 16px auto; border: 2px solid var(--accent); background: var(--panel); border-radius: 12px; padding: 12px; box-sizing: border-box; }
   .banner button { min-height: 44px; margin-top: 8px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--text-muted); background: transparent; color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
 </style>

@@ -1,6 +1,6 @@
-export type Path = '/login' | '/'
+export type Path = '/login' | '/settings' | '/'
 
-const read = (): Path => (location.hash === '#/login' ? '/login' : '/')
+const read = (): Path => (location.hash === '#/login' ? '/login' : location.hash === '#/settings' ? '/settings' : '/')
 
 let path = $state<Path>(read())
 window.addEventListener('hashchange', () => { path = read() })
