@@ -1,0 +1,164 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { addSubject, markSeen, newDoc, toggleToday } from './domain/actions'
+import { BACKUP_KEY, STORAGE_KEY } from './domain/persistence'
+import { createStore } from './store.svelte'
+
+const mem = (init: Record<string, string> = {}): Storage => {
+  const m = new Map(Object.entries(init))
+  return {
+    getItem: (k) => m.get(k) ?? null, setItem: (k, v) => void m.set(k, String(v)), removeItem: (k) => void m.delete(k),
+    clear: () => m.clear(), key: () => null, get length() { return m.size },
+  }
+}
+let stores: ReturnType<typeof createStore>[] = []
+const make = (s: Storage, clock: () => Date) => { const st = createStore(s, clock); stores.push(st); return st }
+afterEach(() => { stores.forEach((s) => s.dispose()); stores = [] })
+
+describe('store', () => {
+  it('undo reverts the last undoable dispatch once', () => {
+    const s = make(mem(), () => new Date(2026, 11, 9, 10))
+    s.dispatch((d, n) => addSubject(d, { name: 'a', type: 'check' }, n))
+    s.dispatch((d, n) => toggleToday(d, d.subjects[0].id, n))
+    expect(s.vm.habits[0].state.todayDone).toBe(true)
+    s.undo()
+    expect(s.vm.habits[0].state.todayDone).toBe(false)
+    const before = s.doc
+    s.undo() // token already consumed
+    expect(s.doc).toBe(before)
+  })
+  it('a non-entry update keeps the undo token', () => {
+    const s = make(mem(), () => new Date(2026, 11, 9, 10))
+    s.dispatch((d, n) => addSubject(d, { name: 'a', type: 'check' }, n))
+    s.dispatch((d, n) => toggleToday(d, d.subjects[0].id, n))
+    s.dispatch((d, n) => markSeen(d, 'fireExplainer', n))
+    s.undo()
+    expect(s.vm.habits[0].state.todayDone).toBe(false)
+  })
+  it('an entry change without a token clears the undo token', () => {
+    const s = make(mem(), () => new Date(2026, 11, 9, 10))
+    s.dispatch((d, n) => addSubject(d, { name: 'a', type: 'check' }, n))
+    s.dispatch((d, n) => toggleToday(d, d.subjects[0].id, n))
+    s.dispatch((d) => ({ ...d, entries: [...d.entries] }))
+    const before = s.doc
+    s.undo()
+    expect(s.doc).toBe(before)
+  })
+  it('dispatch updates state and saves', () => {
+    const storage = mem()
+    let t = new Date(2026, 11, 9, 10)
+    const s = make(storage, () => t)
+    s.dispatch((d, n) => addSubject(d, { name: 'a', type: 'check' }, n))
+    const token = s.dispatch((d, n) => toggleToday(d, d.subjects[0].id, n))
+    expect(token).toBeDefined()
+    expect(s.vm.habits[0].state.todayDone).toBe(true)
+    expect(JSON.parse(storage.getItem(STORAGE_KEY)!).entries).toHaveLength(1)
+  })
+  it('null update is a no-op and saves nothing', () => {
+    const storage = mem()
+    const s = make(storage, () => new Date(2026, 11, 9, 10))
+    expect(s.dispatch(() => null)).toBeUndefined()
+    expect(storage.getItem(STORAGE_KEY)).toBeNull()
+  })
+  it('tick rolls over local midnight', () => {
+    let t = new Date(2026, 11, 9, 23, 59)
+    const s = make(mem(), () => t)
+    s.dispatch((d, n) => addSubject(d, { name: 'a', type: 'check' }, n))
+    s.dispatch((d, n) => toggleToday(d, d.subjects[0].id, n))
+    expect(s.vm.headline).toBe('The sun is up.')
+    t = new Date(2026, 11, 10, 0, 1)
+    s.tick()
+    expect(s.vm.today).toBe('2026-12-10')
+    expect(s.vm.habits[0].state.todayDone).toBe(false)
+    expect(s.vm.headline).toBe("Let's begin.")
+  })
+  it('corrupt storage: error, text kept, saves blocked until start fresh', () => {
+    const storage = mem({ [STORAGE_KEY]: '{oops' })
+    const s = make(storage, () => new Date(2026, 11, 9, 10))
+    expect(s.loadError).toBe('corrupt')
+    s.dispatch((d, n) => addSubject(d, { name: 'a', type: 'check' }, n))
+    expect(storage.getItem(STORAGE_KEY)).toBe('{oops')
+    expect(storage.getItem(BACKUP_KEY)).toBe('{oops')
+    s.startFresh()
+    expect(s.loadError).toBeUndefined()
+    expect(JSON.parse(storage.getItem(STORAGE_KEY)!).subjects).toEqual([])
+    expect(storage.getItem(BACKUP_KEY)).toBe('{oops')
+  })
+  it('newer-version cannot start fresh', () => {
+    const raw = JSON.stringify({ ...newDoc(new Date()), schemaVersion: 2 })
+    const storage = mem({ [STORAGE_KEY]: raw })
+    const s = make(storage, () => new Date())
+    expect(s.loadError).toBe('newer-version')
+    s.startFresh()
+    expect(s.loadError).toBe('newer-version')
+    expect(storage.getItem(STORAGE_KEY)).toBe(raw)
+  })
+  it('firstLaunch: no subjects and onboarding unseen', () => {
+    const s = make(mem(), () => new Date())
+    expect(s.firstLaunch).toBe(true)
+    s.dispatch((d, n) => markSeen(d, 'onboarding', n))
+    expect(s.firstLaunch).toBe(false)
+  })
+  it('startFresh keeps corrupt state when the save fails', () => {
+    const storage = mem({ [STORAGE_KEY]: '{oops' })
+    const s = make(storage, () => new Date(2026, 11, 9, 10))
+    storage.setItem = () => { throw new Error('quota') }
+    s.startFresh()
+    expect(s.loadError).toBe('corrupt')
+    expect(storage.getItem(BACKUP_KEY)).toBe('{oops')
+    expect(storage.getItem(STORAGE_KEY)).toBe('{oops')
+  })
+  it('startFresh does nothing when the corrupt data could not be backed up', () => {
+    const storage = mem({ [STORAGE_KEY]: '{oops' })
+    const setItem = storage.setItem
+    storage.setItem = (k, v) => { if (k.startsWith(BACKUP_KEY)) throw new Error('quota'); setItem(k, v) }
+    const s = make(storage, () => new Date(2026, 11, 9, 10))
+    expect(s.loadError).toBe('corrupt')
+    expect(s.backupFailed).toBe(true)
+    s.startFresh()
+    expect(s.loadError).toBe('corrupt')
+    expect(storage.getItem(STORAGE_KEY)).toBe('{oops')
+  })
+  it('failed save sets unavailable and blocks further saves', () => {
+    const storage = mem()
+    const set = vi.fn(() => { throw new Error('quota') })
+    storage.setItem = set
+    const s = make(storage, () => new Date(2026, 11, 9, 10))
+    set.mockClear() // theme apply may have written at creation
+    s.dispatch((d, n) => addSubject(d, { name: 'a', type: 'check' }, n))
+    expect(s.loadError).toBe('unavailable')
+    expect(s.vm.habits).toHaveLength(1)
+    const calls = set.mock.calls.length
+    s.dispatch((d, n) => addSubject(d, { name: 'b', type: 'check' }, n))
+    expect(set.mock.calls.length).toBe(calls)
+  })
+})
+
+describe('midnight rollover (fake timers)', () => {
+  const setup = () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date(2026, 11, 9, 23, 50))
+    return make(mem(), () => new Date())
+  }
+  afterEach(() => vi.useRealTimers())
+  it('timer fires at midnight and re-arms', () => {
+    const s = setup()
+    vi.advanceTimersByTime(5 * 60_000)
+    expect(s.vm.today).toBe('2026-12-09')
+    vi.advanceTimersByTime(6 * 60_000)
+    expect(s.vm.today).toBe('2026-12-10')
+    vi.advanceTimersByTime(24 * 3600_000)
+    expect(s.vm.today).toBe('2026-12-11')
+  })
+  it('visibilitychange ticks without the timer', () => {
+    const s = setup()
+    vi.setSystemTime(new Date(2026, 11, 10, 8))
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect(s.vm.today).toBe('2026-12-10')
+  })
+  it('dispose stops the timer', () => {
+    const s = setup()
+    s.dispose()
+    vi.advanceTimersByTime(2 * 3600_000)
+    expect(s.vm.today).toBe('2026-12-09')
+  })
+})

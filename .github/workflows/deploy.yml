@@ -1,4 +1,5 @@
-# Deploy — runs only on push to master. Builds a linux/arm64 image (matching the
+# Deploy (API image to the VPS) — DISABLED until phase 2: manual workflow_dispatch
+# only. The UI deploys from pages.yml (ADR-0013). Builds a linux/arm64 image (matching the
 # Oracle Cloud Ampere A1 VPS), pushes it to GHCR, then SSHes into the VPS to
 # pull and restart the container via the existing docker-compose.yml (ADR-0005).
 #
@@ -15,8 +16,7 @@
 name: Deploy
 
 on:
-  push:
-    branches: [master]
+  workflow_dispatch:
 
 # Prevents two deploys racing each other if pushes land in quick succession.
 concurrency:

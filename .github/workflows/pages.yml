@@ -1,0 +1,63 @@
+# Deploys the web app (src/web) to GitHub Pages at habit.datmai.net (ADR-0013).
+# Owner setup: Pages source = "GitHub Actions", DNS CNAME habit -> maiqd.github.io.
+name: Pages
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build web app
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: src/web/package-lock.json
+
+      - name: Install dependencies
+        working-directory: src/web
+        run: npm ci
+
+      - name: Type-check
+        working-directory: src/web
+        run: npm run check
+
+      - name: Test
+        working-directory: src/web
+        run: npm test
+
+      - name: Build
+        working-directory: src/web
+        run: npm run build
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: src/web/dist
+
+  deploy:
+    name: Deploy to Pages
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

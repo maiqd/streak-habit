@@ -148,7 +148,7 @@ State is never carried by colour alone: done, fire, today and missed also differ
 
 ### Theming (themes are data, not code)
 
-**Split.** The core owns data and behavior: the store, the pure streak/fire module, actions (`toggleToday`, `setAmount`, `undo`, `spendFire`) and derived values (per-habit status, streaks, sun progress). A theme only draws. Svelte components for a view receive those values and actions through one stable, versioned contract (`themeApi: 1`), so a view can't reach into storage or the network.
+**Split.** The core owns data and behavior: the store, the pure streak/fire module, actions (`toggleToday`, `undo`, `spendFire`; the amount flow is `openAmount`, a view callback that opens the amount editor, not a value-setting action) and derived values (per-habit status, streaks, sun progress). A theme only draws. Svelte components for a view receive those values and actions through one stable, versioned contract (`themeApi: 1`), so a view can't reach into storage or the network.
 
 **Theme pack** (`*.streak-theme.json`, versioned):
 - `id`, `name`, `author`, `version`, `themeApi`.

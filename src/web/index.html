@@ -3,8 +3,20 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="theme-color" content="#2b2140" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>web</title>
+    <title>Streak</title>
+    <script>
+      // Replay saved theme vars before first paint (maps are {light, dark}). Never throws.
+      (function () {
+        try {
+          var m = JSON.parse(localStorage.getItem('streak.theme.vars') || 'null')
+          var v = m && m[matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light']
+          for (var k in v) document.documentElement.style.setProperty(k, v[k])
+        } catch (e) {}
+      })()
+    </script>
   </head>
   <body>
     <div id="app"></div>
