@@ -39,8 +39,7 @@
     const earned = (store.vm.habits.find((x) => x.subject.id === id)?.state.fires ?? 0) > before
     const explain = earned && !store.doc.fireExplainerSeen
     if (explain) sheet = { kind: 'explainer' }
-    // The explainer's markSeen dispatch clears the undo slot, so no Undo is offered with it.
-    toast = { text: earned ? 'Fire earned' : text, canUndo: token !== undefined && !explain } // a fresh object per tap restarts the timer
+    toast = { text: earned ? 'Fire earned' : text, canUndo: token !== undefined } // a fresh object per tap restarts the timer
   }
   const closeSheet = () => (sheet = null)
   const actions = {

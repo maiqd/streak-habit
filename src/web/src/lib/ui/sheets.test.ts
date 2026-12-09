@@ -106,7 +106,7 @@ describe('Sheet focus', () => {
     const close = screen.getByRole('button', { name: 'Close' })
     close.focus()
     await fireEvent.keyDown(close, { key: 'Tab' })
-    expect(dialog.contains(document.activeElement)).toBe(true)
+    expect(close).toHaveFocus() // the only focusable element: Tab wraps back to it
     await fireEvent.keyDown(window, { key: 'Escape' })
     expect(onClose).toHaveBeenCalled()
     unmount()
@@ -143,6 +143,21 @@ describe('DayCircle long-press', () => {
     expect(onTap).not.toHaveBeenCalled()
     await fireEvent.click(c) // a later plain tap still works
     expect(onTap).toHaveBeenCalledTimes(1)
+  })
+  it('long press then pointerleave: a later keyboard activation is a normal tap', async () => {
+    vi.useFakeTimers()
+    const onTap = vi.fn()
+    render(DayCircle, { status: 'missed', intensity: 1, label: 'k', onTap, onLongPress: () => {} })
+    const c = screen.getByRole('button', { name: 'k' })
+    await fireEvent.pointerDown(c)
+    vi.advanceTimersByTime(500)
+    await fireEvent.pointerLeave(c)
+    await fireEvent.click(c, { detail: 0 })
+    expect(onTap).toHaveBeenCalledTimes(1)
+  })
+  it('contextmenu on the target is default-prevented', async () => {
+    render(DayCircle, { status: 'missed', intensity: 1, label: 'm', onTap: () => {}, onLongPress: () => {} })
+    expect(await fireEvent.contextMenu(screen.getByRole('button', { name: 'm' }))).toBe(false)
   })
   it('a short press is just a tap', async () => {
     vi.useFakeTimers()

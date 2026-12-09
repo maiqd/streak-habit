@@ -26,6 +26,23 @@ describe('store', () => {
     s.undo() // token already consumed
     expect(s.doc).toBe(before)
   })
+  it('a non-entry update keeps the undo token', () => {
+    const s = make(mem(), () => new Date(2026, 11, 9, 10))
+    s.dispatch((d, n) => addSubject(d, { name: 'a', type: 'check' }, n))
+    s.dispatch((d, n) => toggleToday(d, d.subjects[0].id, n))
+    s.dispatch((d, n) => markSeen(d, 'fireExplainer', n))
+    s.undo()
+    expect(s.vm.habits[0].state.todayDone).toBe(false)
+  })
+  it('an entry change without a token clears the undo token', () => {
+    const s = make(mem(), () => new Date(2026, 11, 9, 10))
+    s.dispatch((d, n) => addSubject(d, { name: 'a', type: 'check' }, n))
+    s.dispatch((d, n) => toggleToday(d, d.subjects[0].id, n))
+    s.dispatch((d) => ({ ...d, entries: [...d.entries] }))
+    const before = s.doc
+    s.undo()
+    expect(s.doc).toBe(before)
+  })
   it('dispatch updates state and saves', () => {
     const storage = mem()
     let t = new Date(2026, 11, 9, 10)

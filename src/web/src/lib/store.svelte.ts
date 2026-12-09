@@ -48,12 +48,15 @@ export function createStore(storage: Storage, clock: () => Date) {
       const n = clock()
       const r = update(doc, n)
       if (r === null) return undefined
+      const before = doc
       const next = 'undo' in r ? r.doc : r
       doc = next
       now = n
       // Any load error means STORAGE_KEY holds data we must not overwrite.
       if (!loadError && !saveDoc(storage, next)) loadError = 'unavailable'
-      lastUndo = 'undo' in r ? r.undo : undefined
+      // Non-entry updates (flags, subjects) keep the last token; an untokened entry change invalidates it.
+      if ('undo' in r) lastUndo = r.undo
+      else if (next.entries !== before.entries) lastUndo = undefined
       return lastUndo
     },
     // Reverts the last undoable dispatch once, then forgets it.
