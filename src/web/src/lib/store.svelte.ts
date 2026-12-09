@@ -1,0 +1,71 @@
+import { newDoc } from './domain/actions'
+import { loadDoc, saveDoc, type LoadError } from './domain/persistence'
+import type { StreakDoc, UndoToken } from './domain/types'
+import { applyTheme } from './theme/apply'
+import { getActiveTheme } from './theme/registry'
+import { buildViewModel } from './viewModel'
+
+type Update = (doc: StreakDoc, now: Date) => StreakDoc | { doc: StreakDoc; undo: UndoToken } | null
+
+export function createStore(storage: Storage, clock: () => Date) {
+  const loaded = loadDoc(storage, clock())
+  let doc = $state(loaded.doc)
+  let now = $state(clock())
+  let loadError = $state<LoadError | undefined>(loaded.error)
+  const vm = $derived(buildViewModel(doc, now))
+  let timer: ReturnType<typeof setTimeout> | undefined
+
+  function scheduleMidnight() {
+    clearTimeout(timer)
+    const n = clock()
+    const next = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1)
+    timer = setTimeout(tick, next.getTime() - n.getTime() + 50)
+  }
+  function tick() {
+    now = clock()
+    scheduleMidnight()
+  }
+  const onVisible = () => { if (document.visibilityState === 'visible') tick() }
+
+  // Runtime half of the first-paint script in index.html.
+  const mq = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : undefined
+  const paint = () => {
+    try { applyTheme(document.documentElement, getActiveTheme(storage), mq?.matches ? 'dark' : 'light', storage) } catch { /* storage unavailable */ }
+  }
+  paint()
+  mq?.addEventListener('change', paint)
+  document.addEventListener('visibilitychange', onVisible)
+  scheduleMidnight()
+
+  return {
+    get doc() { return doc },
+    get now() { return now },
+    get loadError() { return loadError },
+    get vm() { return vm },
+    get firstLaunch() { return !doc.subjects.some((s) => s.deletedAt == null) && !doc.onboardingSeen },
+    dispatch(update: Update): UndoToken | undefined {
+      const n = clock()
+      const r = update(doc, n)
+      if (r === null) return undefined
+      const next = 'undo' in r ? r.doc : r
+      doc = next
+      now = n
+      // Any load error means STORAGE_KEY holds data we must not overwrite.
+      if (!loadError) saveDoc(storage, next)
+      return 'undo' in r ? r.undo : undefined
+    },
+    // Only for corrupt data: the raw text stays under the backup key.
+    startFresh() {
+      if (loadError !== 'corrupt') return
+      doc = newDoc(clock())
+      saveDoc(storage, doc)
+      loadError = undefined
+    },
+    tick,
+    dispose() {
+      clearTimeout(timer)
+      mq?.removeEventListener('change', paint)
+      document.removeEventListener('visibilitychange', onVisible)
+    },
+  }
+}
