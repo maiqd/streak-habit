@@ -26,6 +26,8 @@ describe('export / parseImport', () => {
   })
   it('rejects subject type other', () => expect(parse(doc([sub('a', { type: 'other' as never })])).ok).toBe(false))
   it('rejects entry value string', () => expect(parse(doc([sub('a')], [ent('e', 'a', '2026-12-01', { value: '5' as never })])).ok).toBe(false))
+  it('rejects garbage timestamp', () => expect(parse(doc([sub('a', { updatedAt: 'garbage' })])).ok).toBe(false))
+  it('rejects bad goalHistory item', () => expect(parse(doc([sub('a', { goalHistory: [{ from: '2026-12-01', goal: 'x' as never }] })])).ok).toBe(false))
   it('rejects bad entry date', () => expect(parse(doc([sub('a')], [ent('e', 'a', '12/01/2026')])).ok).toBe(false))
   it('rejects duplicate subject ids', () => expect(parse(doc([sub('a'), sub('a')])).ok).toBe(false))
   it('rejects duplicate entry ids', () => expect(parse(doc([sub('a')], [ent('e', 'a', '2026-12-01'), ent('e', 'a', '2026-12-02')])).ok).toBe(false))
@@ -33,7 +35,7 @@ describe('export / parseImport', () => {
     const d = doc([sub('a')], [ent('e1', 'a', '2026-12-01', { updatedAt: iso(2) }), ent('e2', 'a', '2026-12-01', { updatedAt: iso(3) })])
     const r = parse(d)
     expect(r.ok).toBe(true)
-    if (r.ok) expect(mergeDocs(doc(), r.doc, now).entries.map((e) => e.id)).toEqual(['e2'])
+    if (r.ok) expect(mergeDocs(doc(), r.doc, now).entries.filter((e) => e.deletedAt == null).map((e) => e.id)).toEqual(['e2'])
   })
   it('accepts orphan entries; merge drops them', () => {
     const r = parse(doc([], [ent('e', 'zz', '2026-12-01')]))
@@ -64,7 +66,26 @@ describe('mergeDocs', () => {
   })
   it('collapses duplicate live entries to the newest', () => {
     const m = mergeDocs(doc([sub('a')], [ent('e1', 'a', '2026-12-01', { updatedAt: iso(2) })]), doc([sub('a')], [ent('e2', 'a', '2026-12-01', { updatedAt: iso(4) })]), now)
-    expect(m.entries.map((e) => e.id)).toEqual(['e2'])
+    expect(m.entries.filter((e) => e.deletedAt == null).map((e) => e.id)).toEqual(['e2'])
+  })
+  it('tombstones the duplicate loser instead of dropping it', () => {
+    const m = mergeDocs(doc([sub('a')], [ent('e1', 'a', '2026-12-01', { updatedAt: iso(2) })]), doc([sub('a')], [ent('e2', 'a', '2026-12-01', { updatedAt: iso(4) })]), now)
+    const loser = m.entries.find((e) => e.id === 'e1')!
+    expect(loser.deletedAt).toBe(now.toISOString())
+    expect(loser.updatedAt).toBe(now.toISOString())
+  })
+  it('second merge is a no-op', () => {
+    const a = doc([sub('a')], [ent('e1', 'a', '2026-12-01', { updatedAt: iso(2) })])
+    const b = doc([sub('a')], [ent('e2', 'a', '2026-12-01', { updatedAt: iso(4) })])
+    const m = mergeDocs(a, b, now)
+    expect(mergeDocs(m, m, now)).toEqual(m)
+  })
+  it('equal updatedAt picks the same winner in both directions', () => {
+    const a = doc([sub('a')], [ent('e1', 'a', '2026-12-01', { updatedAt: iso(2) })])
+    const b = doc([sub('a')], [ent('e2', 'a', '2026-12-01', { updatedAt: iso(2) })])
+    const liveId = (d: StreakDoc) => d.entries.filter((e) => e.deletedAt == null).map((e) => e.id)
+    expect(liveId(mergeDocs(a, b, now))).toEqual(['e2'])
+    expect(liveId(mergeDocs(b, a, now))).toEqual(['e2'])
   })
   it('drops orphan entries and entries of tombstoned subjects', () => {
     const m = mergeDocs(doc([sub('a')], [ent('e', 'zz', '2026-12-01')]), doc([sub('b', { deletedAt: iso(5), updatedAt: iso(5) })], [ent('f', 'b', '2026-12-01')]), now)

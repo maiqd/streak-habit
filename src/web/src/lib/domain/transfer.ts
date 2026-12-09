@@ -11,18 +11,20 @@ export function exportDoc(doc: StreakDoc): string {
 
 type Row = Record<string, unknown>
 const isStr = (v: unknown) => typeof v === 'string'
-const isStrOrNull = (v: unknown) => v === null || typeof v === 'string'
+const isTs = (v: unknown) => typeof v === 'string' && !Number.isNaN(Date.parse(v))
+const isTsOrNull = (v: unknown) => v === null || isTs(v)
+const isDay = (v: unknown) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)
 const isObj = (v: unknown): v is Row => typeof v === 'object' && v !== null && !Array.isArray(v)
 
 function validSubject(s: unknown): s is Subject {
   return isObj(s) && isStr(s.id) && isStr(s.name) && (s.type === 'check' || s.type === 'quantity') &&
-    Array.isArray(s.goalHistory) && typeof s.sortOrder === 'number' && isStr(s.createdAt) && isStr(s.updatedAt) && isStrOrNull(s.deletedAt)
+    Array.isArray(s.goalHistory) && s.goalHistory.every((g) => isObj(g) && isDay(g.from) && (g.goal === null || typeof g.goal === 'number')) && typeof s.sortOrder === 'number' && isTs(s.createdAt) && isTs(s.updatedAt) && isTsOrNull(s.deletedAt)
 }
 
 function validEntry(e: unknown): e is Entry {
-  return isObj(e) && isStr(e.id) && isStr(e.subjectId) && typeof e.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(e.date) &&
+  return isObj(e) && isStr(e.id) && isStr(e.subjectId) && isDay(e.date) &&
     (e.value === null || typeof e.value === 'number') && typeof e.isFireFilled === 'boolean' &&
-    isStr(e.createdAt) && isStr(e.updatedAt) && isStrOrNull(e.deletedAt)
+    isTs(e.createdAt) && isTs(e.updatedAt) && isTsOrNull(e.deletedAt)
 }
 
 const hasDupIds = (rows: { id: string }[]) => new Set(rows.map((r) => r.id)).size !== rows.length
@@ -37,8 +39,8 @@ export function parseImport(text: string): { ok: true; doc: StreakDoc } | { ok: 
   if (!raw.entries.every(validEntry)) return { ok: false, error: 'An entry has missing or invalid fields.' }
   if (hasDupIds(raw.subjects as Subject[])) return { ok: false, error: 'Duplicate subject ids in file.' }
   if (hasDupIds(raw.entries as Entry[])) return { ok: false, error: 'Duplicate entry ids in file.' }
-  if (typeof raw.onboardingSeen !== 'boolean' || typeof raw.fireExplainerSeen !== 'boolean' || !isStr(raw.firstUsedAt) ||
-    !isStrOrNull(raw.lastExportedAt) || !isStrOrNull(raw.nudgeDismissedAt)) return { ok: false, error: 'Document settings are missing or invalid.' }
+  if (typeof raw.onboardingSeen !== 'boolean' || typeof raw.fireExplainerSeen !== 'boolean' || !isTs(raw.firstUsedAt) ||
+    !isTsOrNull(raw.lastExportedAt) || !isTsOrNull(raw.nudgeDismissedAt)) return { ok: false, error: 'Document settings are missing or invalid.' }
   return { ok: true, doc: raw as unknown as StreakDoc }
 }
 
@@ -62,15 +64,19 @@ export function mergeDocs(local: StreakDoc, incoming: StreakDoc, now: Date): Str
   const cutoff = now.getTime() - 90 * DAY
   const subjects = mergeRows(local.subjects, incoming.subjects, cutoff)
   const liveIds = new Set(subjects.filter((s) => s.deletedAt == null).map((s) => s.id))
+  const iso = now.toISOString()
   const merged = mergeRows(local.entries, incoming.entries, cutoff)
-  const newest = new Map<string, Entry>()
+  // Winner per (subject, date): newest updatedAt, then larger id, so both merge directions agree.
+  const win = new Map<string, Entry>()
   for (const e of merged) {
     if (e.deletedAt != null) continue
     const k = `${e.subjectId}|${e.date}`
-    const cur = newest.get(k)
-    if (!cur || t(e.updatedAt) > t(cur.updatedAt)) newest.set(k, e)
+    const cur = win.get(k)
+    if (!cur || t(e.updatedAt) > t(cur.updatedAt) || (t(e.updatedAt) === t(cur.updatedAt) && e.id > cur.id)) win.set(k, e)
   }
-  const entries = merged.filter((e) => liveIds.has(e.subjectId) && (e.deletedAt != null || newest.get(`${e.subjectId}|${e.date}`) === e))
+  const entries = merged
+    .filter((e) => liveIds.has(e.subjectId))
+    .map((e) => (e.deletedAt == null && win.get(`${e.subjectId}|${e.date}`) !== e ? { ...e, deletedAt: iso, updatedAt: iso } : e))
   return {
     ...local,
     subjects,
