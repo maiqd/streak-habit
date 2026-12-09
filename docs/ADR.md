@@ -8,6 +8,8 @@ Each record follows: Context → Decision → Consequences → Alternatives Cons
 
 **Status:** Accepted
 
+*Amended by ADR-0013:* the static files are served from GitHub Pages, not by the API.
+
 **Context**
 The app has no public, indexable content — everything meaningful happens after login. There's no SEO requirement and no need for fast first-paint of unique per-URL content.
 
@@ -104,6 +106,8 @@ Implement reminders via Web Push:
 ## ADR-0005: Deployment via Docker Compose with a reverse proxy for automatic HTTPS
 
 **Status:** Accepted
+
+*Amended by ADR-0013:* the UI is hosted on GitHub Pages; this stack serves the API only.
 
 **Context**
 Deployment target is a single existing VPS. The goal is to expose the app over HTTPS with minimal ongoing operational overhead.
@@ -211,6 +215,8 @@ The app has several secrets to protect: the DB connection string, Google OAuth c
 
 **Status:** Accepted
 
+*Amended by ADR-0013:* CD ships an API-only image once phase 2 starts; `deploy.yml` is manual until then.
+
 **Context**
 Source control is GitHub; the VPS is an Oracle Cloud **Ampere A1 (ARM64)** instance — confirmed, not x86. Deployment already runs via Docker Compose on that VPS (ADR-0005). GitHub Actions' default hosted runners are x86_64, so producing a working image for this VPS requires either cross-compilation via QEMU or a native ARM64 runner.
 
@@ -317,3 +323,52 @@ ADR-0002's blob sync with per-row last-write-wins had four gaps: deletes could b
 - Stored fire counter, or online-only fire spending: rejected for drift and for breaking offline-first.
 - Server-derived day from `TimeZoneId`, or UTC days: rejected as wrong for offline clients and for most users' day boundary.
 - Integer hundredths or `decimal` text converters for numerics: rejected for plumbing cost and for client-side evaluation of sort and sum.
+
+---
+
+## ADR-0013: UI on GitHub Pages, API on a separate same-site origin
+
+**Status:** Accepted (UI in phase 1; API and auth in phase 2)
+
+**Context**
+Phase 1 ships the client with no server, so the UI is static files. The origin must not change when the API arrives, or users lose their local data.
+
+**Decision**
+- The UI is deployed to GitHub Pages from `pages.yml` at `habit.datmai.net`. The API will live at `api.datmai.net`. Both are under `datmai.net`, so they are same-site.
+- Auth uses cookies on the API origin. CORS allows credentials for exactly one origin (`https://habit.datmai.net`).
+- Writes require a custom request header (or an anti-forgery token) so cross-site forms cannot forge them.
+- The sync payload carries a version field, so old clients and a newer server can be told apart.
+- Before building phase 2 auth, run a spike: confirm ASP.NET Identity's passkey origin check accepts `habit.datmai.net` against `api.datmai.net`.
+- The API stops serving static files and CD ships an API-only image in phase 2. The `Dockerfile` web stage and the static-file code stay until then. `deploy.yml` is `workflow_dispatch` only until phase 2.
+
+**Consequences**
+- No VPS, database or auth is needed for phase 1.
+- CORS, cookie `SameSite`/`Domain` settings and the header check become part of the API.
+- Pages cannot set response headers, so security headers on the UI are limited to what `<meta>` allows.
+
+**Alternatives Considered**
+- API serves the UI (ADR-0001, ADR-0005): rejected for phase 1, which has no server.
+- `maiqd.github.io` path origin: rejected, as the origin would change when moving to a custom domain and strand local data.
+
+---
+
+## ADR-0014: Themes are data packs behind a versioned `themeApi`
+
+**Status:** Accepted
+
+**Context**
+The look of the app should be swappable, and users should be able to install themes from a file or URL without that becoming a way to run someone else's code.
+
+**Decision**
+- A theme is a data pack: colour and layout tokens, the id of a built-in view, and sanitized SVG assets. It targets a versioned `themeApi` (currently 1).
+- No third-party code runs. A pack cannot ship JavaScript or choose behaviour; the one-tap check-in and fire rules are fixed.
+- Install-time checks reject a pack with a reason: schema and size limit, contrast (text 4.5:1, graphics 3:1, in light and dark, worst pair counts), and an SVG sanitizer (no scripts, event handlers, external URLs or `foreignObject`).
+- If the active pack is missing or invalid, the app falls back to the built-in Dawn theme.
+
+**Consequences**
+- Installing a pack from a URL or file is safe by construction, at the cost of limited expressiveness: new layouts need a built-in view, not a pack.
+- Contrast and SVG checks must be kept in step with `themeApi` versions.
+
+**Alternatives Considered**
+- Packs with scripts or arbitrary CSS: rejected for security and for being able to break the check-in flow.
+- Warn instead of reject on low contrast: rejected, as the accessibility floor should hold.

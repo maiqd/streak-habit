@@ -8,6 +8,8 @@
 
 Streak is a lightweight, mobile-first habit tracker. Users define "subjects" (things they want to do daily — either a simple check-off or a measured quantity like hours or steps), log them once a day, and maintain a visual streak. Missing a day breaks the streak unless the user spends a banked "fire" — a limited, earned resource — to cover the gap. The app is delivered as an installable PWA with its own backend for account sync and push-based reminders.
 
+**Phases.** Phase 1 is frontend-only on GitHub Pages: local data, grids, streaks, fires, themes and export/import, with login shown but disabled ("Use without login"). Phase 2 adds accounts, sync, reminders, `/quick` and the badge. See ADR-0013.
+
 ## 2. Problem Statement
 
 Most habit trackers are either too heavyweight (goal templates, social features, subscriptions) or too disconnected from daily use (no reminder, no visual payoff for consistency). This product intentionally optimizes for one thing: making the daily check-in fast, visual, and slightly game-ified — without turning into a full gamification/social product.

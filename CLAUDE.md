@@ -17,7 +17,8 @@ dotnet test --filter "FullyQualifiedName~HealthzTests.Healthz_returns_ok"   # si
 # Web (from src/web)
 npm run dev                              # Vite dev server
 npm run build
-npm run check                            # svelte-check + tsc; CI runs this too
+npm test                                 # vitest
+npm run check                            # svelte-check + tsc; pages.yml runs this
 
 # Docker (from repo root)
 docker build -t streak:local . && docker run --rm -p 8080:8080 streak:local   # GET /healthz -> ok
@@ -25,9 +26,11 @@ docker build -t streak:local . && docker run --rm -p 8080:8080 streak:local   # 
 
 ## Architecture
 
-- **Single deployable.** The `Dockerfile` builds `src/web` and copies `dist/` into `Streak.Api/wwwroot/`. The API serves it via `UseDefaultFiles`/`UseStaticFiles` and `MapFallbackToFile("index.html")` (SPA routing). `wwwroot/` is empty in git (`.gitkeep`), so run `npm run build` and copy `dist/` there if you want to see the SPA through the API locally.
+- **Phase 1 (current): the UI deploys to GitHub Pages** at `habit.datmai.net` via `pages.yml` (check, test, build, then upload `src/web/dist`; ADR-0013). `deploy.yml` is `workflow_dispatch` only until phase 2. The data stays local; the API is not used by the UI yet.
+- **Web layout:** `src/web/src/lib/domain` (pure domain: streaks, fires, merge, import), `src/web/src/lib/theme` (theme packs, ADR-0014), `src/web/src/views/sun-list` (the phone and laptop view).
+- **Single deployable (phase 2 target; the Dockerfile still does this).** The `Dockerfile` builds `src/web` and copies `dist/` into `Streak.Api/wwwroot/`. The API serves it via `UseDefaultFiles`/`UseStaticFiles` and `MapFallbackToFile("index.html")` (SPA routing). `wwwroot/` is empty in git (`.gitkeep`), so run `npm run build` and copy `dist/` there if you want to see the SPA through the API locally.
 - **Tests** use `WebApplicationFactory<Program>`. `Program.cs` ends with `public partial class Program;` to make that work, so keep it.
-- **CI/CD.** `ci.yml` builds and tests the API and builds and type-checks the web app on PRs and non-main pushes. `deploy.yml` runs on push to `main`. It builds a linux/arm64 image, pushes it to GHCR, then SSHes into the VPS to restart it. `docs/` contains deploy examples (Caddyfile, compose files).
+- **CI/CD.** `ci.yml` builds and tests the API and builds the web app on PRs and non-main pushes. `pages.yml` deploys the UI on push to `master`. `deploy.yml` (manual only for now) builds a linux/arm64 image, pushes it to GHCR, then SSHes into the VPS to restart it. `docs/` contains deploy examples (Caddyfile, compose files).
 - The default branch is `master`; both workflows are keyed to it. The deploy build runs on the native ARM runner `ubuntu-24.04-arm`.
 
 ## Design decisions to respect (see `docs/ADR.md`, `docs/PRD.md`, `docs/SCHEMA.md`)
