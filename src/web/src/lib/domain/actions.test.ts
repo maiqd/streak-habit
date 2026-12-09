@@ -86,6 +86,34 @@ describe('setAmount', () => {
   })
 })
 
+describe('setAmount guards', () => {
+  it.each([-5, NaN, Infinity, 1000001])('setAmount %s throws RangeError', (v) => {
+    const { doc, id } = mk({ name: 'a', type: 'quantity' })
+    expect(() => setAmount(doc, id, v, now)).toThrow(RangeError)
+  })
+  it('setAmount 0.004 tombstones and writes no live 0', () => {
+    const { doc, id } = mk({ name: 'a', type: 'quantity' })
+    const r1 = setAmount(doc, id, 5, now)
+    const r2 = setAmount(r1.doc, id, 0.004, later)
+    expect(live(r2.doc, id)).toHaveLength(0)
+    expect(r2.doc.entries[0].deletedAt).toBe(later.toISOString())
+    expect(live(setAmount(doc, id, 0.004, now).doc, id)).toHaveLength(0)
+  })
+})
+
+describe('non-positive goals', () => {
+  it('addSubject with goal 0 stores no goal and toggle logs 1', () => {
+    const { doc, id } = mk({ name: 'a', type: 'quantity', goal: 0 })
+    expect(doc.subjects[0].goalHistory).toEqual([])
+    expect(live(toggleToday(doc, id, now).doc, id)[0].value).toBe(1)
+  })
+  it('editSubject with goal -1 or NaN clears the goal', () => {
+    const { doc, id } = mk({ name: 'a', type: 'quantity', goal: 8 })
+    expect(goalOn(editSubject(doc, id, { goal: -1 }, now).subjects[0], TODAY)).toBeNull()
+    expect(goalOn(editSubject(doc, id, { goal: NaN }, now).subjects[0], TODAY)).toBeNull()
+  })
+})
+
 describe('applyUndo', () => {
   it('undo restores the previous entry exactly', () => {
     const { doc, id } = mk({ name: 'a', type: 'quantity', goal: 8 })

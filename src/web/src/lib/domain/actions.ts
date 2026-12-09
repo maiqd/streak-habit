@@ -9,6 +9,12 @@ const round2 = (x: number) => {
   const s = String(x)
   return s.includes('e') ? Math.round(x * 100) / 100 : Number(Math.round(Number(s + 'e2')) + 'e-2')
 }
+// Non-finite or non-positive goals mean no goal.
+const normGoal = (g: number | null | undefined): number | null => {
+  if (g == null || !Number.isFinite(g)) return null
+  const r = round2(g)
+  return r > 0 ? r : null
+}
 const liveEntry = (doc: StreakDoc, sid: string, date: LocalDate) =>
   doc.entries.find((e) => e.subjectId === sid && e.date === date && e.deletedAt == null) ?? null
 const mapSubject = (doc: StreakDoc, sid: string, f: (s: Subject) => Subject): StreakDoc =>
@@ -21,7 +27,8 @@ export function newDoc(now: Date): StreakDoc {
 export function addSubject(doc: StreakDoc, input: { name: string; type: SubjectType; unit?: string | null; goal?: number | null }, now: Date): StreakDoc {
   const iso = now.toISOString()
   const orders = doc.subjects.filter((s) => s.deletedAt == null).map((s) => s.sortOrder)
-  const goalHistory: GoalChange[] = input.goal != null ? [{ from: toLocalDate(now), goal: round2(input.goal) }] : []
+  const g = normGoal(input.goal)
+  const goalHistory: GoalChange[] = g != null ? [{ from: toLocalDate(now), goal: g }] : []
   const subject: Subject = { id: id(), name: input.name, type: input.type, unit: input.unit ?? null, goalHistory, sortOrder: orders.length ? Math.max(...orders) + 1 : 0, createdAt: iso, updatedAt: iso, deletedAt: null }
   return { ...doc, subjects: [...doc.subjects, subject] }
 }
@@ -31,7 +38,7 @@ export function editSubject(doc: StreakDoc, sid: string, patch: { name?: string;
   return mapSubject(doc, sid, (s) => {
     let goalHistory = s.goalHistory
     if (patch.goal !== undefined) {
-      const goal = patch.goal === null ? null : round2(patch.goal)
+      const goal = normGoal(patch.goal)
       if (goal !== goalOn(s, today)) {
         const last = goalHistory[goalHistory.length - 1]
         goalHistory = last?.from === today ? [...goalHistory.slice(0, -1), { from: today, goal }] : [...goalHistory, { from: today, goal }]
@@ -90,7 +97,9 @@ export function toggleToday(doc: StreakDoc, sid: string, now: Date): { doc: Stre
 }
 
 export function setAmount(doc: StreakDoc, sid: string, value: number, now: Date): { doc: StreakDoc; undo: UndoToken } {
-  return writeToday(doc, sid, value === 0 ? null : round2(value), now)
+  if (!Number.isFinite(value) || value < 0 || value > 1000000) throw new RangeError(`invalid amount: ${value}`)
+  const v = round2(value)
+  return writeToday(doc, sid, v === 0 ? null : v, now)
 }
 
 export function parseAmount(text: string): number | null {
