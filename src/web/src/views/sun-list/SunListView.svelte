@@ -38,6 +38,14 @@
     return () => mq.removeEventListener('change', sync)
   })
   const openHabit = $derived(vm.habits.find((h) => h.subject.id === openId))
+  // Phone only: which habit's calendar is collapsed. Keyed by id so another habit never inherits it; session-only.
+  let calHiddenId = $state<string | null>(null)
+  const hideCal = $derived(calHiddenId !== null && calHiddenId === openId && !wide)
+  // Phone: tapping the open habit's name collapses its calendar; tapping another name opens that habit.
+  function tapName(id: string) {
+    if (id === openId && !wide) calHiddenId = calHiddenId === id ? null : id
+    else { calHiddenId = null; actions.openHabit(id) }
+  }
 
   // Laptop keys. The selection is the open habit; Up/Down clamp at the ends.
   function onKey(e: KeyboardEvent) {
@@ -84,8 +92,8 @@
   {/if}
   <ul aria-label="Habits">
     {#each vm.habits as h (h.subject.id)}
-      <HabitRow habit={h} today={vm.today} open={h.subject.id === openId} calendar={!wide} {weeksShown}
-        onToggle={() => actions.toggleToday(h.subject.id)} onOpen={() => actions.openHabit(h.subject.id)}
+      <HabitRow habit={h} today={vm.today} open={h.subject.id === openId && !hideCal} calendar={!wide} {weeksShown}
+        onToggle={() => actions.toggleToday(h.subject.id)} onOpen={() => tapName(h.subject.id)}
         onEarlier={() => (weeksShown = Math.min(20, weeksShown + 1))} onSpend={(d) => actions.spendFire(h.subject.id, d)}
         onAmount={() => actions.openAmount(h.subject.id)} onEdit={() => actions.edit(h.subject.id)} onLegend={actions.legend} />
     {/each}
