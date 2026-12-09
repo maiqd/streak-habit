@@ -15,6 +15,17 @@ const make = (s: Storage, clock: () => Date) => { const st = createStore(s, cloc
 afterEach(() => { stores.forEach((s) => s.dispose()); stores = [] })
 
 describe('store', () => {
+  it('undo reverts the last undoable dispatch once', () => {
+    const s = make(mem(), () => new Date(2026, 11, 9, 10))
+    s.dispatch((d, n) => addSubject(d, { name: 'a', type: 'check' }, n))
+    s.dispatch((d, n) => toggleToday(d, d.subjects[0].id, n))
+    expect(s.vm.habits[0].state.todayDone).toBe(true)
+    s.undo()
+    expect(s.vm.habits[0].state.todayDone).toBe(false)
+    const before = s.doc
+    s.undo() // token already consumed
+    expect(s.doc).toBe(before)
+  })
   it('dispatch updates state and saves', () => {
     const storage = mem()
     let t = new Date(2026, 11, 9, 10)

@@ -1,4 +1,4 @@
-import { newDoc } from './domain/actions'
+import { applyUndo, newDoc } from './domain/actions'
 import { loadDoc, saveDoc, type LoadError } from './domain/persistence'
 import type { StreakDoc, UndoToken } from './domain/types'
 import { applyTheme } from './theme/apply'
@@ -13,6 +13,7 @@ export function createStore(storage: Storage, clock: () => Date) {
   let now = $state(clock())
   let loadError = $state<LoadError | undefined>(loaded.error)
   const vm = $derived(buildViewModel(doc, now))
+  let lastUndo: UndoToken | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
 
   function scheduleMidnight() {
@@ -52,7 +53,15 @@ export function createStore(storage: Storage, clock: () => Date) {
       now = n
       // Any load error means STORAGE_KEY holds data we must not overwrite.
       if (!loadError && !saveDoc(storage, next)) loadError = 'unavailable'
-      return 'undo' in r ? r.undo : undefined
+      lastUndo = 'undo' in r ? r.undo : undefined
+      return lastUndo
+    },
+    // Reverts the last undoable dispatch once, then forgets it.
+    undo() {
+      const token = lastUndo
+      if (!token) return
+      lastUndo = undefined
+      this.dispatch((d, n) => applyUndo(d, token, n))
     },
     // Only for corrupt data: the raw text stays under the backup key.
     startFresh() {

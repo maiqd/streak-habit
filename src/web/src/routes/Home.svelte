@@ -1,7 +1,8 @@
 <script lang="ts">
-  import { markSeen } from '../lib/domain/actions'
+  import { markSeen, spendFire, toggleToday } from '../lib/domain/actions'
   import type { createStore } from '../lib/store.svelte'
   import Welcome from '../lib/ui/Welcome.svelte'
+  import SunListView from '../views/sun-list/SunListView.svelte'
 
   let { store }: { store: ReturnType<typeof createStore> } = $props()
   const errorText = {
@@ -9,33 +10,38 @@
     'newer-version': 'Your saved data comes from a newer version of Streak. Nothing was changed or saved.',
     unavailable: 'Storage is unavailable, so changes will not be saved.',
   }
+  const OPEN_KEY = 'streak.openHabit'
+  const read = () => { try { return localStorage.getItem(OPEN_KEY) } catch { return null } }
+  let stored = $state(read())
+  // Fall back to the first habit when the remembered one is gone.
+  const openId = $derived(store.vm.habits.find((h) => h.subject.id === stored)?.subject.id ?? store.vm.habits[0]?.subject.id ?? null)
+
+  const actions = {
+    toggleToday: (id: string) => void store.dispatch((d, n) => toggleToday(d, id, n)),
+    setAmount: () => {}, // amount entry arrives with the sheets (Task 12)
+    undo: () => store.undo(),
+    openHabit: (id: string) => {
+      stored = id
+      try { localStorage.setItem(OPEN_KEY, id) } catch { /* storage unavailable */ }
+    },
+    spendFire: (id: string, date: string) => void store.dispatch((d, n) => spendFire(d, id, date, n)),
+    add: () => {}, // add-habit sheet arrives in Task 12
+  }
 </script>
 
-<main>
-  {#if store.loadError}
-    <div class="banner" role="alert">
-      <p>{errorText[store.loadError]}</p>
-      {#if store.loadError === 'corrupt'}<button onclick={() => store.startFresh()}>Start fresh</button>{/if}
-    </div>
-  {/if}
-  <h1>{store.vm.headline}</h1>
-  <ul>
-    {#each store.vm.habits as h (h.subject.id)}
-      <li>{h.subject.name}{#if h.amountLabel} <span class="muted">{h.amountLabel}</span>{/if}</li>
-    {/each}
-  </ul>
-</main>
+{#if store.loadError}
+  <div class="banner" role="alert">
+    <p>{errorText[store.loadError]}</p>
+    {#if store.loadError === 'corrupt'}<button onclick={() => store.startFresh()}>Start fresh</button>{/if}
+  </div>
+{/if}
+<SunListView vm={store.vm} {actions} {openId} toast={null} />
 
 {#if !store.doc.onboardingSeen}
   <Welcome onAddHabit={() => {}} onDismiss={() => store.dispatch((d, n) => markSeen(d, 'onboarding', n))} />
 {/if}
 
 <style>
-  main { padding: 24px; max-width: 480px; margin: 0 auto; }
-  h1 { font-family: var(--font-display); font-size: 40px; margin: 0 0 16px; }
-  ul { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-  li { background: var(--panel); border-radius: var(--radius-panel); padding: 16px; min-height: 44px; box-sizing: border-box; }
-  .muted { color: var(--text-muted); }
-  .banner { border: 2px solid var(--accent); background: var(--panel); border-radius: 12px; padding: 12px; margin-bottom: 16px; }
+  .banner { max-width: 480px; margin: 16px auto; border: 2px solid var(--accent); background: var(--panel); border-radius: 12px; padding: 12px; box-sizing: border-box; }
   .banner button { min-height: 44px; margin-top: 8px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--text-muted); background: transparent; color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
 </style>
