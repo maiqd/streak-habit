@@ -24,7 +24,7 @@
 </section>
 
 <style>
-  .detail { background: var(--panel); border-radius: var(--radius-panel); padding: 24px; display: flex; flex-direction: column; gap: 24px; }
+  .detail { min-width: 0; background: var(--panel); border-radius: var(--radius-panel); padding: 24px; display: flex; flex-direction: column; gap: 24px; }
   h2 { font-family: var(--font-display); font-size: 32px; font-weight: 400; margin: 0; }
   .week { display: grid; grid-template-columns: repeat(7, 1fr); justify-items: center; gap: 8px; }
   .big { min-height: 56px; display: grid; place-items: center; }

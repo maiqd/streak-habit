@@ -104,7 +104,7 @@
 
 <style>
   main { max-width: 480px; margin: 0 auto; padding: 0 16px 96px; }
-  main.wide { max-width: 1200px; display: grid; grid-template-columns: minmax(360px, 440px) 1fr; gap: 32px; align-items: start; }
+  main.wide { max-width: 1200px; display: grid; grid-template-columns: minmax(360px, 440px) minmax(0, 1fr); gap: 32px; align-items: start; }
   main.wide :global(.detail) { position: sticky; top: 12px; margin-top: 12px; }
   header { display: flex; justify-content: space-between; align-items: center; padding-top: 12px; }
   .date { color: var(--text-muted); }
