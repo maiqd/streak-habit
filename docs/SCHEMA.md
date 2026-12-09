@@ -75,7 +75,7 @@ One row per subject per logged (or fire-filled) day.
 | `UpdatedAt` | `datetime2` | Sync reconciliation. |
 | `DeletedAt` | `datetime2`, nullable | Tombstone for a cleared entry (ADR-0012). |
 
-**Constraints:** unique index `UX_Entries_SubjectId_Date` on (`SubjectId`, `Date`) — one entry per subject per day.
+**Constraints:** partial unique index `UX_Entries_SubjectId_Date` on (`SubjectId`, `Date`) `WHERE DeletedAt IS NULL` — one live entry per subject per day; tombstones for the same day may coexist with it (ADR-0012).
 **Indexes:** `IX_Entries_SubjectId_Date` (supports the range queries the grid needs, e.g. "last 60 days for this subject").
 
 ### 2.5 `PushSubscriptions`

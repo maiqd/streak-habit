@@ -312,6 +312,7 @@ ADR-0002's blob sync with per-row last-write-wins had four gaps: deletes could b
 - **The client decides the calendar day.** `Entries.Date` is the local date on the device that wrote it. The server uses `AspNetUsers.TimeZoneId` only for reminders and refreshes it on each sync. Travelling across timezones can produce a duplicated or skipped day, which is accepted.
 - **Numerics are doubles.** `Value` and `Goal` are stored as `REAL`, rounded to 2 decimal places on write, and the goal comparison uses that rounding. EF maps them as `double`, not `decimal`, so SQLite can sort and aggregate them.
 - **Export/import goes through sync.** Imported rows get a fresh `UpdatedAt` and merge via `POST /sync` with `baseVersion`, after a preview-and-confirm step.
+- **One live entry per day, not one row.** The unique index on (`SubjectId`, `Date`) is partial (`WHERE DeletedAt IS NULL`), because clearing a day and logging it again, or a merge that tombstones the losing row, leaves a tombstone and a live row for the same subject and day (amended in phase 1).
 
 **Consequences**
 - Deletes and clears merge correctly with no new payload shape, at the cost of a `DeletedAt` filter on queries and a purge job. A device offline for more than 90 days can resurrect deleted rows.
