@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { addSubject, markSeen, newDoc, toggleToday } from './domain/actions'
 import { BACKUP_KEY, STORAGE_KEY } from './domain/persistence'
 import { createStore } from './store.svelte'
@@ -69,5 +69,57 @@ describe('store', () => {
     expect(s.firstLaunch).toBe(true)
     s.dispatch((d, n) => markSeen(d, 'onboarding', n))
     expect(s.firstLaunch).toBe(false)
+  })
+  it('startFresh keeps corrupt state when the save fails', () => {
+    const storage = mem({ [STORAGE_KEY]: '{oops' })
+    const s = make(storage, () => new Date(2026, 11, 9, 10))
+    storage.setItem = () => { throw new Error('quota') }
+    s.startFresh()
+    expect(s.loadError).toBe('corrupt')
+    expect(storage.getItem(BACKUP_KEY)).toBe('{oops')
+    expect(storage.getItem(STORAGE_KEY)).toBe('{oops')
+  })
+  it('failed save sets unavailable and blocks further saves', () => {
+    const storage = mem()
+    const set = vi.fn(() => { throw new Error('quota') })
+    storage.setItem = set
+    const s = make(storage, () => new Date(2026, 11, 9, 10))
+    set.mockClear() // theme apply may have written at creation
+    s.dispatch((d, n) => addSubject(d, { name: 'a', type: 'check' }, n))
+    expect(s.loadError).toBe('unavailable')
+    expect(s.vm.habits).toHaveLength(1)
+    const calls = set.mock.calls.length
+    s.dispatch((d, n) => addSubject(d, { name: 'b', type: 'check' }, n))
+    expect(set.mock.calls.length).toBe(calls)
+  })
+})
+
+describe('midnight rollover (fake timers)', () => {
+  const setup = () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date(2026, 11, 9, 23, 50))
+    return make(mem(), () => new Date())
+  }
+  afterEach(() => vi.useRealTimers())
+  it('timer fires at midnight and re-arms', () => {
+    const s = setup()
+    vi.advanceTimersByTime(5 * 60_000)
+    expect(s.vm.today).toBe('2026-12-09')
+    vi.advanceTimersByTime(6 * 60_000)
+    expect(s.vm.today).toBe('2026-12-10')
+    vi.advanceTimersByTime(24 * 3600_000)
+    expect(s.vm.today).toBe('2026-12-11')
+  })
+  it('visibilitychange ticks without the timer', () => {
+    const s = setup()
+    vi.setSystemTime(new Date(2026, 11, 10, 8))
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect(s.vm.today).toBe('2026-12-10')
+  })
+  it('dispose stops the timer', () => {
+    const s = setup()
+    s.dispose()
+    vi.advanceTimersByTime(2 * 3600_000)
+    expect(s.vm.today).toBe('2026-12-09')
   })
 })

@@ -51,14 +51,15 @@ export function createStore(storage: Storage, clock: () => Date) {
       doc = next
       now = n
       // Any load error means STORAGE_KEY holds data we must not overwrite.
-      if (!loadError) saveDoc(storage, next)
+      if (!loadError && !saveDoc(storage, next)) loadError = 'unavailable'
       return 'undo' in r ? r.undo : undefined
     },
     // Only for corrupt data: the raw text stays under the backup key.
     startFresh() {
       if (loadError !== 'corrupt') return
-      doc = newDoc(clock())
-      saveDoc(storage, doc)
+      const fresh = newDoc(clock())
+      if (!saveDoc(storage, fresh)) return // keep the banner: nothing was persisted
+      doc = fresh
       loadError = undefined
     },
     tick,
