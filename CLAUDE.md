@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-Streak is an offline-first habit/streak PWA (Svelte 5 + Vite SPA) served by an ASP.NET Core (.NET 10) API. The repo is at phase 1: the web app is a local-only PWA deployed to GitHub Pages (`pages.yml`), the API only exposes `/healthz` and does not serve the UI yet, and the `Dockerfile` still builds the UI into the API until phase 2. `docs/` holds the intended design and is the source of truth for what to build next.
+Streak is an offline-first habit/streak PWA (Svelte 5 + Vite SPA) served by an ASP.NET Core (.NET 10) API. The repo is at phase 1: the web app is a local-only PWA deployed to GitHub Pages (`pages.yml`), the API's only endpoint is `/healthz`, the `Dockerfile` still copies the UI into the API's `wwwroot` until phase 2, and `deploy.yml` is manual only. `docs/` holds the intended design and is the source of truth for what to build next.
 
 ## Commands
 
