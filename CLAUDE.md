@@ -1,0 +1,41 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Overview
+
+Streak is an offline-first habit/streak PWA (Svelte 5 + Vite SPA) served by an ASP.NET Core (.NET 10) API. The repo is at scaffold stage: the API only exposes `/healthz` and serves the SPA, and the web app is still the Vite template. `docs/` holds the intended design and is the source of truth for what to build next.
+
+## Commands
+
+```bash
+# API (from src/api)
+dotnet run --project Streak.Api          # listens on http://0.0.0.0:8080 (override with "Urls" config)
+dotnet test                              # all tests
+dotnet test --filter "FullyQualifiedName~HealthzTests.Healthz_returns_ok"   # single test
+
+# Web (from src/web)
+npm run dev                              # Vite dev server
+npm run build
+npm run check                            # svelte-check + tsc; CI runs this too
+
+# Docker (from repo root)
+docker build -t streak:local . && docker run --rm -p 8080:8080 streak:local   # GET /healthz -> ok
+```
+
+## Architecture
+
+- **Single deployable.** The `Dockerfile` builds `src/web` and copies `dist/` into `Streak.Api/wwwroot/`. The API serves it via `UseDefaultFiles`/`UseStaticFiles` and `MapFallbackToFile("index.html")` (SPA routing). `wwwroot/` is empty in git (`.gitkeep`), so run `npm run build` and copy `dist/` there if you want to see the SPA through the API locally.
+- **Tests** use `WebApplicationFactory<Program>`. `Program.cs` ends with `public partial class Program;` to make that work, so keep it.
+- **CI/CD.** `ci.yml` builds and tests the API and builds and type-checks the web app on PRs and non-main pushes. `deploy.yml` runs on push to `main`. It builds a linux/arm64 image, pushes it to GHCR, then SSHes into the VPS to restart it. `docs/` contains deploy examples (Caddyfile, compose files).
+- The default branch is `master`; both workflows are keyed to it. The deploy build runs on the native ARM runner `ubuntu-24.04-arm`.
+
+## Design decisions to respect (see `docs/ADR.md`, `docs/PRD.md`, `docs/SCHEMA.md`)
+
+- **Sync is local-first.** Writes hit local storage/IndexedDB immediately and sync on a ~2–3s debounce, plus flush on `visibilitychange`/`pagehide`. The API is just `GET /sync` and `POST /sync` on the user's whole state blob, not per-entry CRUD.
+- **Optimistic concurrency.** `POST /sync` must carry `baseVersion`, which is the server-incremented `syncVersion` (never a client timestamp). A mismatch returns HTTP 409. The client then pulls, reconciles per row by `UpdatedAt` last-write-wins, and retries.
+- **Data model (ADR-0012).** Deletes are tombstones (`DeletedAt`) that merge like any other row. Fires and streaks are derived from entries, not stored. The client decides the calendar day. `Value` and `Goal` are `double` in EF, because SQLite has no real decimal.
+- **Storage and ops.** SQLite on a Docker volume (Litestream for backup) rather than Postgres. Secrets live in a `.env` file. Deployment uses Docker Compose behind a shared reverse proxy for HTTPS. Reminders use server-triggered Web Push.
+- **Auth** is planned to support Google OAuth, password, and passkey.
+- **Frontend** is Svelte + Vite with no SvelteKit, and it is an SPA with no SSR (ADR-0001/0007).
+- `docs/streak-tracker.html` and `docs/login.html` are standalone prototypes, not part of the build.
