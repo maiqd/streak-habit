@@ -8,7 +8,7 @@
   export interface ViewProps {
     vm: ViewModel
     actions: {
-      toggleToday(id: string): void; setAmount(id: string, value: number): void; undo(): void
+      toggleToday(id: string): void; openAmount(id: string): void; edit(id: string): void; legend(): void; undo(): void
       openHabit(id: string): void; spendFire(id: string, date: LocalDate): void; add(): void
     }
     openId: string | null
@@ -52,7 +52,8 @@
     {#each vm.habits as h (h.subject.id)}
       <HabitRow habit={h} today={vm.today} open={h.subject.id === openId} {weeksShown}
         onToggle={() => actions.toggleToday(h.subject.id)} onOpen={() => actions.openHabit(h.subject.id)}
-        onEarlier={() => (weeksShown = Math.min(20, weeksShown + 1))} onSpend={(d) => actions.spendFire(h.subject.id, d)} />
+        onEarlier={() => (weeksShown = Math.min(20, weeksShown + 1))} onSpend={(d) => actions.spendFire(h.subject.id, d)}
+        onAmount={() => actions.openAmount(h.subject.id)} onEdit={() => actions.edit(h.subject.id)} onLegend={actions.legend} />
     {/each}
   </ul>
 </main>

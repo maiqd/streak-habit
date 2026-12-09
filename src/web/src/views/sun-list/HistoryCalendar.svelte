@@ -5,7 +5,7 @@
   import DayCircle from './DayCircle.svelte'
   import { dayLabel } from './labels'
 
-  let { habit, today, weeksShown, onEarlier, onSpend }: { habit: HabitVM; today: LocalDate; weeksShown: number; onEarlier: () => void; onSpend: (date: LocalDate) => void } = $props()
+  let { habit, today, weeksShown, onEarlier, onSpend, onLegend }: { habit: HabitVM; today: LocalDate; weeksShown: number; onEarlier: () => void; onSpend: (date: LocalDate) => void; onLegend: () => void } = $props()
   const start = $derived(addDays(mondayOf(today), -7 * (weeksShown - 1)))
   const days = $derived(Array.from({ length: weeksShown * 7 }, (_, i) => addDays(start, i)))
 </script>
@@ -17,7 +17,7 @@
       {@const st = habit.state.status(d)}
       {@const spend = st === 'missed' && habit.canSpend(d)}
       <div class="day-slot">
-        <DayCircle status={st} intensity={habit.state.intensity(d)} label={dayLabel(d, st, spend)} onTap={spend ? () => onSpend(d) : undefined} />
+        <DayCircle status={st} intensity={habit.state.intensity(d)} label={dayLabel(d, st, spend)} onTap={spend ? () => onSpend(d) : undefined} onLongPress={onLegend} />
       </div>
     {/each}
   </div>

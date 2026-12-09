@@ -1,6 +1,12 @@
 <script lang="ts">
-  import { markSeen, spendFire, toggleToday } from '../lib/domain/actions'
+  import { addSubject, deleteSubject, editSubject, markSeen, moveSubject, setAmount, spendFire, toggleToday } from '../lib/domain/actions'
+  import type { LocalDate } from '../lib/domain/types'
   import type { createStore } from '../lib/store.svelte'
+  import AmountSheet from '../lib/ui/AmountSheet.svelte'
+  import FireExplainer from '../lib/ui/FireExplainer.svelte'
+  import FireSheet from '../lib/ui/FireSheet.svelte'
+  import HabitSheet from '../lib/ui/HabitSheet.svelte'
+  import Legend from '../lib/ui/Legend.svelte'
   import Welcome from '../lib/ui/Welcome.svelte'
   import SunListView from '../views/sun-list/SunListView.svelte'
 
@@ -16,23 +22,50 @@
   // Fall back to the first habit when the remembered one is gone.
   const openId = $derived(store.vm.habits.find((h) => h.subject.id === stored)?.subject.id ?? store.vm.habits[0]?.subject.id ?? null)
 
+  type Sheet =
+    | { kind: 'amount' | 'edit'; id: string }
+    | { kind: 'fire'; id: string; date: LocalDate }
+    | { kind: 'add' | 'legend' | 'explainer' }
+  let sheet = $state<Sheet | null>(null)
+  const sheetId = $derived(sheet && 'id' in sheet ? sheet.id : undefined)
+  const fireDate = $derived(sheet?.kind === 'fire' ? sheet.date : '')
+  const target = $derived(store.vm.habits.find((h) => h.subject.id === sheetId))
+
   let toast = $state<{ text: string; canUndo: boolean } | null>(null)
+  // Runs a write, then compares banked fires before and after (via the view model) to detect an earned fire.
+  function write(id: string, text: string, update: Parameters<typeof store.dispatch>[0]) {
+    const before = store.vm.habits.find((x) => x.subject.id === id)?.state.fires ?? 0
+    const token = store.dispatch(update)
+    const earned = (store.vm.habits.find((x) => x.subject.id === id)?.state.fires ?? 0) > before
+    const explain = earned && !store.doc.fireExplainerSeen
+    if (explain) sheet = { kind: 'explainer' }
+    // The explainer's markSeen dispatch clears the undo slot, so no Undo is offered with it.
+    toast = { text: earned ? 'Fire earned' : text, canUndo: token !== undefined && !explain } // a fresh object per tap restarts the timer
+  }
+  const closeSheet = () => (sheet = null)
   const actions = {
     toggleToday: (id: string) => {
       const h = store.vm.habits.find((x) => x.subject.id === id)
-      if (!h) return
-      const text = `${h.subject.name} ${h.state.todayDone ? 'cleared' : 'done'}`
-      const token = store.dispatch((d, n) => toggleToday(d, id, n))
-      toast = { text, canUndo: token !== undefined } // a fresh object per tap restarts the timer
+      if (h) write(id, `${h.subject.name} ${h.state.todayDone ? 'cleared' : 'done'}`, (d, n) => toggleToday(d, id, n))
     },
-    setAmount: () => {}, // amount entry arrives with the sheets (Task 12)
+    openAmount: (id: string) => (sheet = { kind: 'amount', id }),
+    edit: (id: string) => (sheet = { kind: 'edit', id }),
+    legend: () => (sheet = { kind: 'legend' }),
     undo: () => { store.undo() },
     openHabit: (id: string) => {
       stored = id
       try { localStorage.setItem(OPEN_KEY, id) } catch { /* storage unavailable */ }
     },
-    spendFire: (id: string, date: string) => void store.dispatch((d, n) => spendFire(d, id, date, n)),
-    add: () => {}, // add-habit sheet arrives in Task 12
+    spendFire: (id: string, date: LocalDate) => (sheet = { kind: 'fire', id, date }),
+    add: () => (sheet = { kind: 'add' }),
+  }
+  function submitAmount(id: string, name: string, value: number) {
+    write(id, `${name} updated`, (d, n) => setAmount(d, id, value, n))
+    if (sheet?.kind === 'amount') closeSheet()
+  }
+  function dismissExplainer() {
+    store.dispatch((d, n) => markSeen(d, 'fireExplainer', n))
+    closeSheet()
   }
 </script>
 
@@ -45,7 +78,24 @@
 <SunListView vm={store.vm} {actions} {openId} {toast} />
 
 {#if !store.doc.onboardingSeen}
-  <Welcome onAddHabit={() => {}} onDismiss={() => store.dispatch((d, n) => markSeen(d, 'onboarding', n))} />
+  <Welcome onAddHabit={actions.add} onDismiss={() => store.dispatch((d, n) => markSeen(d, 'onboarding', n))} />
+{/if}
+
+{#if sheet?.kind === 'amount' && target}
+  <AmountSheet habit={target} onSubmit={(v) => submitAmount(target.subject.id, target.subject.name, v)} onClose={closeSheet} />
+{:else if sheet?.kind === 'add'}
+  <HabitSheet mode="add" onClose={closeSheet} onSave={(input) => { store.dispatch((d, n) => addSubject(d, input, n)); closeSheet() }} />
+{:else if sheet?.kind === 'edit' && target}
+  <HabitSheet mode="edit" habit={target} today={store.vm.today} onClose={closeSheet}
+    onSave={(input) => { store.dispatch((d, n) => editSubject(d, target.subject.id, { name: input.name, unit: input.unit, goal: input.goal }, n)); closeSheet() }}
+    onDelete={() => { store.dispatch((d, n) => deleteSubject(d, target.subject.id, n)); closeSheet() }}
+    onMove={(dir) => void store.dispatch((d, n) => moveSubject(d, target.subject.id, dir, n))} />
+{:else if sheet?.kind === 'fire' && target}
+  <FireSheet date={fireDate} onClose={closeSheet} onConfirm={() => { store.dispatch((d, n) => spendFire(d, target.subject.id, fireDate, n)); closeSheet() }} />
+{:else if sheet?.kind === 'legend'}
+  <Legend onClose={closeSheet} />
+{:else if sheet?.kind === 'explainer'}
+  <FireExplainer onDismiss={dismissExplainer} />
 {/if}
 
 <style>

@@ -19,7 +19,7 @@ function makeVm() {
   doc = addSubject(doc, { name: 'Run', type: 'quantity', unit: 'km', goal: 3 }, new Date(2026, 10, 25))
   return buildViewModel(doc, NOW)
 }
-const mkActions = () => ({ toggleToday: vi.fn(), setAmount: vi.fn(), undo: vi.fn(), openHabit: vi.fn(), spendFire: vi.fn(), add: vi.fn() })
+const mkActions = () => ({ toggleToday: vi.fn(), openAmount: vi.fn(), edit: vi.fn(), legend: vi.fn(), undo: vi.fn(), openHabit: vi.fn(), spendFire: vi.fn(), add: vi.fn() })
 afterEach(() => { cleanup(); vi.useRealTimers() })
 
 describe('SunListView', () => {
@@ -78,7 +78,7 @@ describe('SunHero', () => {
 describe('HistoryCalendar', () => {
   it('whole Monday-start weeks', () => {
     const vm = makeVm()
-    render(HistoryCalendar, { habit: vm.habits[0], today: vm.today, weeksShown: 3, onEarlier: () => {}, onSpend: () => {} })
+    render(HistoryCalendar, { habit: vm.habits[0], today: vm.today, weeksShown: 3, onEarlier: () => {}, onSpend: () => {}, onLegend: () => {} })
     expect(document.querySelectorAll('.cal .day-slot')).toHaveLength(21)
     expect(screen.getByLabelText('Mon 23 Nov, before this habit started')).toBeInTheDocument()
   })
