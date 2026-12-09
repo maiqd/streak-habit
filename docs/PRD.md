@@ -47,14 +47,14 @@ Primarily a single user (or a small handful of people, each with their own priva
 ### 7.1 Subjects
 - Users can create a subject with a name and a type (`check` or `quantity`).
 - Quantity subjects have an optional unit label (e.g. "hrs", "steps") and an optional daily goal.
-- Users can edit a subject's name, unit, and goal after creation. Type is not editable after creation.
+- Users can edit a subject's name, unit, and goal after creation. Type is not editable after creation. A goal change applies from that day forward; past days keep the goal they were judged by, so streaks don't change retroactively.
 - Users can delete a subject (with confirmation), which removes all its history on every device (soft-deleted and synced, ADR-0012).
 - Users can reorder subjects (move up/down).
 
 ### 7.2 Daily logging
 - Check subjects: single tap marks today done/undone.
 - Quantity subjects: tapping opens a numeric input for today's value; existing values can be edited or cleared.
-- Any past day (not just today) can be logged or edited directly.
+- Only today can be logged, edited or cleared. Past days are read-only; the only way to cover a missed past day is to spend a fire (§7.4).
 - A `/quick/:subjectId` route (with a value variant for quantity subjects) sets today done immediately and shows a confirmation with Undo. It never toggles, so reloads are safe (ADR-0011).
 
 ### 7.3 Streak & grid
@@ -64,8 +64,8 @@ Primarily a single user (or a small handful of people, each with their own priva
 - A day counts toward the streak if: a check subject was marked done, a quantity subject's value is greater than 0 (or ≥ goal, if a goal is set), or the day was covered by a fire.
 
 ### 7.4 Fires
-- Every full 5-day streak banks 1 fire, up to a maximum of 3 per subject. Fires are derived from the entry history rather than stored, so editing past days can change the count (ADR-0012).
-- A missed (empty) past day can be covered by spending 1 fire, marking it visually distinct (flame icon) from a real log entry.
+- Every full 5-day streak banks 1 fire, up to a maximum of 3 per subject. Spending a fire is final. Fires are derived from the entry history rather than stored (ADR-0012).
+- A missed (empty) past day can be covered by spending 1 fire (this is the only way to fill a past day), marking it visually distinct (flame icon) from a real log entry.
 - The first time a user ever earns a fire, a one-time explanatory sheet is shown (not repeated). Subsequent fire-earns show a brief toast only.
 
 ### 7.5 Onboarding
@@ -87,9 +87,14 @@ Primarily a single user (or a small handful of people, each with their own priva
 - Every subscribed device of the user gets the reminder; notifications collapse via a shared tag and stop once any device has logged today (ADR-0004).
 - The installed app icon shows a badge with the number of subjects still to log today, where the platform supports it (ADR-0011).
 
+### 7.9 Appearance
+- The app ships with built-in themes (a default light/dark theme and a high-contrast one) and lets the user switch live.
+- Users can install a theme pack from a file or URL, and uninstall it. A pack that fails the contrast or safety checks is rejected with a reason. The core one-tap check-in and the fire rules can't be changed by a theme.
+
 ## 8. Non-Functional Requirements
 
 - **Performance:** A small client footprint (Svelte + Vite per ADR-0007, no heavy UI frameworks); the app must render and respond instantly on a mid-range mobile browser.
+- **Accessibility:** Text contrast at least 4.5:1 and graphics at least 3:1 in light and dark; state is never shown by colour alone; reduced-motion and keyboard use are supported.
 - **Offline-first:** Core logging functionality must work with no network connection.
 - **Installability:** Must meet PWA installability criteria (manifest, service worker, HTTPS) on both Android and iOS.
 - **Privacy:** Each user's data is private to their account; no data is shared between accounts.
@@ -112,7 +117,6 @@ The device decides the calendar day: each entry's date is the local date where i
 
 ## 11. Open Questions
 
-- Should quantity-subject daily goals be editable retroactively in a way that recalculates past streaks, or only apply going forward?
 - Should there be a limit on the number of subjects per user, given grid rendering cost?
 - Do we need a "pause" state for a subject (e.g. traveling, injured) that doesn't break a streak but also doesn't require fires?
 

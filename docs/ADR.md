@@ -309,7 +309,7 @@ ADR-0002's blob sync with per-row last-write-wins had four gaps: deletes could b
 
 **Consequences**
 - Deletes and clears merge correctly with no new payload shape, at the cost of a `DeletedAt` filter on queries and a purge job. A device offline for more than 90 days can resurrect deleted rows.
-- No fire drift between devices. Editing past days can reduce earned fires or best streak, and that is accepted.
+- No fire drift between devices. Past days can't be edited by the user (PRD §7.2); only importing a modified file could reduce earned fires or best streak, and that is accepted.
 - Equality on doubles is avoided everywhere by rounding, and imported data can overwrite newer server rows only after the user confirms.
 
 **Alternatives Considered**

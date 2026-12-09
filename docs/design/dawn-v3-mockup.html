@@ -1,0 +1,229 @@
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet">
+
+<h2>Dawn: smaller, cleaner day dots</h2>
+<p class="subtitle">Day circles are now 28 px (was 46) and centred under their weekday letter, with more space between rows. A fire day is a thin ring with a small flame shape instead of an emoji, today is a thin dashed ring, and the Mac history dots are 15 px. Everything else is unchanged.</p>
+
+<style>
+  .cards{display:flex !important;flex-wrap:wrap;gap:24px;justify-content:center;align-items:flex-start}
+  .cards .card{width:auto}
+  .dev{width:430px;height:932px;border-radius:56px;position:relative;overflow:hidden;margin:14px auto;box-shadow:0 0 0 10px #1c1c1e,0 0 0 12px #48484a}
+  .isl{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:125px;height:37px;border-radius:20px;background:#000;z-index:5}
+  .sbar{position:absolute;top:0;left:0;right:0;height:54px;display:flex;justify-content:space-between;align-items:center;padding:6px 34px 0 44px;font:600 17px -apple-system,'SF Pro Text',sans-serif;z-index:4;color:#1b2142}
+  .sbar i{display:inline-block;font-style:normal;letter-spacing:1px;font-size:13px}
+  .batt{display:inline-block;width:25px;height:12px;border:1.5px solid currentColor;border-radius:4px;position:relative;margin-left:6px;vertical-align:-1px}
+  .batt::after{content:'';position:absolute;inset:1.5px;background:currentColor;border-radius:1.5px;right:5px}
+  .hind{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:140px;height:5px;border-radius:3px;z-index:5;background:#1b2142}
+  .lap{width:744px;margin:10px auto}
+  .lap-s{background:#0b0b0c;border-radius:18px 18px 0 0;padding:10px 10px 6px;box-shadow:0 0 0 1.5px #3a3a3c}
+  .lap-b{height:13px;background:linear-gradient(#d9d9de,#9b9ba2);border-radius:0 0 16px 16px;width:104%;margin-left:-2%}
+  .lw{width:720px;height:450px;overflow:hidden;border-radius:6px}
+  .scr{width:1440px;height:900px;transform:scale(.5);transform-origin:0 0;position:relative;overflow:hidden}
+  .tb{height:44px;display:flex;align-items:center;padding-left:18px;gap:9px}
+  .tb i{width:14px;height:14px;border-radius:50%;display:block}
+  .tb i:nth-child(1){background:#ff5f57}.tb i:nth-child(2){background:#febc2e}.tb i:nth-child(3){background:#28c840}
+
+  /* ---- language ---- */
+  .dw{background:linear-gradient(180deg,#cfdcff 0%,#e6ebff 34%,#fff1e6 78%);font-family:'Instrument Sans',sans-serif;color:#1b2142}
+  .mut{color:#667099}
+  .serif{font-family:'Instrument Serif',serif;letter-spacing:-.01em;line-height:1}
+  .add{border-radius:50%;border:1.5px solid rgba(27,33,66,.25);display:flex;align-items:center;justify-content:center;font-weight:400}
+  /* day dots */
+  .dd{border-radius:50%;background:rgba(27,33,66,.08);position:relative;display:block}
+  .dd.on{background:#ff7a45}
+  .dd.fire{background:transparent;border:2px solid #ff7a45}
+  .dd.fire::after{content:'';position:absolute;left:50%;top:52%;width:34%;height:34%;background:#ff7a45;border-radius:0 50% 50% 50%;transform:translate(-50%,-50%) rotate(45deg)}
+  .dd.t{background:transparent;border:2px dashed #ff7a45}
+  .dd.x{background:rgba(27,33,66,.045)}
+  /* rows */
+  .row{display:flex;align-items:center}
+  .tap{border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;position:relative;border:2.5px solid rgba(27,33,66,.28)}
+  .tap.on{background:#ff7a45;border-color:#ff7a45}
+  .tap.q{border:none;background:conic-gradient(#ff7a45 0 66%,rgba(27,33,66,.16) 66% 100%);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px))}
+  .nm{flex:1;min-width:0}
+  .nm b{display:block;font-weight:600}
+  .strip{display:flex;gap:5px;margin-top:7px}
+  .strip i{width:9px;height:9px;border-radius:50%;background:rgba(27,33,66,.12);display:block}
+  .strip i.on{background:#ff7a45}.strip i.fire{background:transparent;box-shadow:inset 0 0 0 2px #ff7a45}.strip i.t{background:transparent;border:1.5px dashed #ff7a45}
+  .num{font-family:'Instrument Sans',sans-serif;font-weight:600;color:#667099;letter-spacing:-.02em}
+  .open{background:rgba(255,255,255,.55);border-radius:26px}
+  .cal{display:grid;grid-template-columns:repeat(7,1fr)}
+  .cal .w{text-align:center;color:#8f98b8;font-weight:600}
+  .gg{display:grid;grid-auto-flow:column}
+  .toast{position:absolute;left:28px;right:28px;bottom:34px;height:52px;border-radius:26px;background:#1b2142;color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 24px;font-size:16px;z-index:3}
+  .toast u{text-decoration:none;color:#ffb48f;font-weight:600}
+
+  /* ---- phone ---- */
+  .p{height:100%;padding:62px 24px 0}
+  .p-top{display:flex;justify-content:space-between;align-items:center;padding:0 4px}
+  .p-top span{font-size:15px;font-weight:600}
+  .p .add{width:38px;height:38px;font-size:24px}
+  .p-sun{margin:0 -24px}
+  .p .serif.h{font-size:46px;margin:2px 4px 16px}
+  .p .row{gap:16px;height:74px;padding:0 4px}
+  .p .tap{width:48px;height:48px;font-size:24px}
+  .p .nm b{font-size:20px}
+  .p .num{font-size:26px}
+  .p .open{padding:6px 12px 14px;margin:0 -8px 6px}
+  .p .open .row{padding:0 4px}
+  .p .cal{gap:12px 0;justify-items:center;margin-top:6px}
+  .p .cal .w{font-size:11px;padding-bottom:2px}
+  .p .dd{width:28px;height:28px}
+
+  /* ---- mac ---- */
+  .m-body{display:grid;grid-template-columns:500px 1fr;gap:90px;padding:24px 110px 0 110px}
+  .m-date{font-size:20px;font-weight:600}
+  .m .serif.h{font-size:104px;margin:4px 0 30px}
+  .m .row{gap:22px;height:104px}
+  .m .tap{width:64px;height:64px;font-size:32px}
+  .m .nm b{font-size:29px}
+  .m .strip i{width:11px;height:11px}
+  .m .num{font-size:36px}
+  .m .add{width:52px;height:52px;font-size:30px;position:absolute;right:110px;top:64px}
+  .m-panel{align-self:start;margin-top:46px;padding:36px 40px 40px}
+  .m-ph{display:flex;align-items:center;gap:22px}
+  .m-ph .tap{width:76px;height:76px;font-size:38px}
+  .m-ph b{font-size:38px;font-weight:600;flex:1}
+  .m-ph .num{font-size:52px}
+  .m-week{display:grid;grid-template-columns:repeat(7,1fr);gap:14px;margin:34px 0 8px;text-align:center;font-size:16px;color:#8f98b8;font-weight:600}
+  .m-week .dd{width:40px;height:40px;margin:12px auto 0}
+  .m-gl{font-size:19px;margin:34px 0 14px}
+  .m-gg{grid-template-columns:repeat(20,1fr);grid-template-rows:repeat(7,auto);gap:10px 0;justify-items:center;width:100%}
+  .m-gg i{width:15px;height:15px}
+</style>
+
+<div class="cards">
+
+  <!-- iPhone -->
+  <div class="card" data-choice="dawn-v3-iphone" onclick="toggleSelect(this)">
+    <div class="card-image" style="background:#0e0b09;padding:10px 24px">
+      <div class="dev"><div class="isl"></div>
+        <div class="sbar"><span>9:41</span><span><i>5G</i><span class="batt"></span></span></div>
+        <div class="dw p">
+          <div class="p-top"><span class="mut">Wednesday 9 December</span><div class="add">+</div></div>
+          <div class="p-sun">
+            <svg viewBox="0 20 430 170" width="100%" style="display:block">
+              <defs><radialGradient id="g1" cx="50%" cy="35%" r="75%"><stop offset="0" stop-color="#ffd29b"/><stop offset="1" stop-color="#ff7a45"/></radialGradient><clipPath id="c1"><rect x="0" y="0" width="430" height="168"/></clipPath></defs>
+              <g clip-path="url(#c1)">
+                <circle cx="215" cy="196" r="150" fill="none" stroke="#ff7a45" stroke-opacity=".22" stroke-width="16" stroke-dasharray="1.5 12"/>
+                <circle cx="215" cy="196" r="128" fill="#ff7a45" opacity=".13"/>
+                <circle cx="215" cy="196" r="96" fill="url(#g1)"/>
+              </g>
+              <line x1="0" y1="168" x2="430" y2="168" stroke="#1b2142" stroke-opacity=".16"/>
+            </svg>
+          </div>
+          <div class="serif h">One down.</div>
+
+          <div class="open">
+            <div class="row"><div class="tap"></div><div class="nm"><b>Guitar practice 🔥🔥</b></div><div class="num">11</div></div>
+            <div class="cal">
+              <div class="w">M</div><div class="w">T</div><div class="w">W</div><div class="w">T</div><div class="w">F</div><div class="w">S</div><div class="w">S</div>
+              <i class="dd on"></i><i class="dd on"></i><i class="dd"></i><i class="dd on"></i><i class="dd"></i><i class="dd on"></i><i class="dd on"></i>
+              <i class="dd on"></i><i class="dd on"></i><i class="dd on"></i><i class="dd fire"></i><i class="dd on"></i><i class="dd on"></i><i class="dd on"></i>
+              <i class="dd on"></i><i class="dd on"></i><i class="dd t"></i><i class="dd x"></i><i class="dd x"></i><i class="dd x"></i><i class="dd x"></i>
+            </div>
+          </div>
+          <div class="row"><div class="tap q"></div><div class="nm"><b>Steps</b><div class="strip"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="t"></i></div></div><div class="num">3</div></div>
+          <div class="row"><div class="tap on">✓</div><div class="nm"><b>Read</b><div class="strip"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div></div><div class="num">7</div></div>
+          <div class="row"><div class="tap"></div><div class="nm"><b>Meditate</b><div class="strip"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="t"></i></div></div><div class="num">0</div></div>
+        </div>
+        <div class="hind"></div>
+      </div>
+    </div>
+    <div class="card-body"><h3>iPhone</h3><p>The sun is the hero. Guitar is open (history as circles); the other habits show two weeks under their name. Every big circle is one tap.</p></div>
+  </div>
+
+  <!-- After tap -->
+  <div class="card" data-choice="dawn-v3-after-tap" onclick="toggleSelect(this)">
+    <div class="card-image" style="background:#0e0b09;padding:10px 24px">
+      <div class="dev"><div class="isl"></div>
+        <div class="sbar"><span>9:41</span><span><i>5G</i><span class="batt"></span></span></div>
+        <div class="dw p">
+          <div class="p-top"><span class="mut">Wednesday 9 December</span><div class="add">+</div></div>
+          <div class="p-sun">
+            <svg viewBox="0 20 430 170" width="100%" style="display:block">
+              <defs><radialGradient id="g2" cx="50%" cy="35%" r="75%"><stop offset="0" stop-color="#ffd29b"/><stop offset="1" stop-color="#ff7a45"/></radialGradient><clipPath id="c2"><rect x="0" y="0" width="430" height="168"/></clipPath></defs>
+              <g clip-path="url(#c2)">
+                <circle cx="215" cy="176" r="150" fill="none" stroke="#ff7a45" stroke-opacity=".28" stroke-width="16" stroke-dasharray="1.5 12"/>
+                <circle cx="215" cy="176" r="128" fill="#ff7a45" opacity=".16"/>
+                <circle cx="215" cy="176" r="96" fill="url(#g2)"/>
+              </g>
+              <line x1="0" y1="168" x2="430" y2="168" stroke="#1b2142" stroke-opacity=".16"/>
+            </svg>
+          </div>
+          <div class="serif h">Two down.</div>
+
+          <div class="open">
+            <div class="row"><div class="tap on">✓</div><div class="nm"><b>Guitar practice 🔥🔥</b></div><div class="num">12</div></div>
+            <div class="cal">
+              <div class="w">M</div><div class="w">T</div><div class="w">W</div><div class="w">T</div><div class="w">F</div><div class="w">S</div><div class="w">S</div>
+              <i class="dd on"></i><i class="dd on"></i><i class="dd"></i><i class="dd on"></i><i class="dd"></i><i class="dd on"></i><i class="dd on"></i>
+              <i class="dd on"></i><i class="dd on"></i><i class="dd on"></i><i class="dd fire"></i><i class="dd on"></i><i class="dd on"></i><i class="dd on"></i>
+              <i class="dd on"></i><i class="dd on"></i><i class="dd on"></i><i class="dd x"></i><i class="dd x"></i><i class="dd x"></i><i class="dd x"></i>
+            </div>
+          </div>
+          <div class="row"><div class="tap q"></div><div class="nm"><b>Steps</b><div class="strip"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="t"></i></div></div><div class="num">3</div></div>
+          <div class="row"><div class="tap on">✓</div><div class="nm"><b>Read</b><div class="strip"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div></div><div class="num">7</div></div>
+          <div class="row"><div class="tap"></div><div class="nm"><b>Meditate</b><div class="strip"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="t"></i></div></div><div class="num">0</div></div>
+        </div>
+        <div class="toast"><span>✓ Guitar practice done</span><u>Undo</u></div>
+        <div class="hind"></div>
+      </div>
+    </div>
+    <div class="card-body"><h3>One tap later</h3><p>Circle fills, today's day fills, 11 becomes 12, the sun climbs, Undo for a few seconds.</p></div>
+  </div>
+
+  <!-- Mac -->
+  <div class="card" data-choice="dawn-v3-mac" onclick="toggleSelect(this)">
+    <div class="card-image" style="background:#0e0b09;padding:14px 24px">
+      <div class="lap"><div class="lap-s"><div class="lw"><div class="scr dw m">
+        <div class="tb"><i></i><i></i><i></i></div>
+        <div class="add">+</div>
+        <div class="m-body">
+          <div>
+            <div class="m-date mut">Wednesday 9 December</div>
+            <svg viewBox="0 0 500 220" width="500" style="display:block;margin-top:12px">
+              <defs><radialGradient id="g3" cx="50%" cy="35%" r="75%"><stop offset="0" stop-color="#ffd29b"/><stop offset="1" stop-color="#ff7a45"/></radialGradient><clipPath id="c3"><rect x="0" y="0" width="500" height="196"/></clipPath></defs>
+              <g clip-path="url(#c3)">
+                <circle cx="250" cy="226" r="170" fill="none" stroke="#ff7a45" stroke-opacity=".22" stroke-width="18" stroke-dasharray="1.5 13"/>
+                <circle cx="250" cy="226" r="146" fill="#ff7a45" opacity=".13"/>
+                <circle cx="250" cy="226" r="112" fill="url(#g3)"/>
+              </g>
+              <line x1="0" y1="196" x2="500" y2="196" stroke="#1b2142" stroke-opacity=".16"/>
+            </svg>
+            <div class="serif h">One down.</div>
+            <div class="row"><div class="tap"></div><div class="nm"><b>Guitar practice 🔥🔥</b><div class="strip"><i class="on"></i><i class="on"></i><i class="on"></i><i class="fire"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="t"></i></div></div><div class="num">11</div></div>
+            <div class="row"><div class="tap q"></div><div class="nm"><b>Steps</b><div class="strip"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="t"></i></div></div><div class="num">3</div></div>
+            <div class="row"><div class="tap on">✓</div><div class="nm"><b>Read</b><div class="strip"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div></div><div class="num">7</div></div>
+            <div class="row"><div class="tap"></div><div class="nm"><b>Meditate</b><div class="strip"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="t"></i></div></div><div class="num">0</div></div>
+          </div>
+          <div class="open m-panel">
+            <div class="m-ph"><div class="tap"></div><b>Guitar practice 🔥🔥</b><div class="num">11</div></div>
+            <div class="m-week">
+              <div>Mon<i class="dd on"></i></div><div>Tue<i class="dd on"></i></div><div>Wed<i class="dd on"></i></div><div>Thu<i class="dd on"></i></div><div>Fri<i class="dd on"></i></div><div>Sat<i class="dd on"></i></div><div>Sun<i class="dd t"></i></div>
+            </div>
+            <div class="m-gl mut">Last 20 weeks · best 21 days</div>
+            <div class="gg m-gg" id="macgrid"></div>
+          </div>
+        </div>
+      </div></div></div><div class="lap-b"></div></div>
+    </div>
+    <div class="card-body"><h3>Mac</h3><p>Left: sun, headline, every habit with its one-tap circle. Right: the selected habit with this week and 20 weeks of history. Space marks it done; arrow keys switch habits.</p></div>
+  </div>
+
+</div>
+
+<script>
+/* 20 weeks ending Wed 9 Dec; offset 0 = Mon 7 Dec */
+var g = document.getElementById('macgrid'), html = '';
+for (var k = 0; k < 140; k++) {
+  var c = Math.floor(k / 7), r = k % 7, off = (c - 19) * 7 + r, cls = '';
+  if (off > 2) cls = 'x';
+  else if (off === 2) cls = 't';
+  else if (off === -4) cls = 'fire';
+  else if (off >= -9 && off <= 1) cls = 'on';
+  else if (off >= -40 && off <= -20) cls = 'on';
+  else cls = ((Math.abs(off) * 37) % 10) < 5 ? 'on' : '';
+  html += '<i class="dd ' + cls + '"></i>';
+}
+g.innerHTML = html;
+</script>

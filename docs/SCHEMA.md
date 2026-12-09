@@ -48,11 +48,13 @@ Unmodified Identity defaults, reused directly:
 | `Name` | `nvarchar(40)` | |
 | `Type` | `tinyint` | `0 = Check`, `1 = Quantity`. Mapped to a C# enum via `HasConversion`. |
 | `Unit` | `nvarchar(12)`, nullable | Only meaningful when `Type = Quantity`. |
-| `Goal` | `decimal(10,2)`, nullable | Daily goal; a day only counts toward the streak once `Value >= Goal`, if set. |
+| `Goal` | `decimal(10,2)`, nullable | Current daily goal (the latest item of the goal history); a day only counts toward the streak once `Value >= goal in effect that day`, if set. |
 | `SortOrder` | `int` | User-controlled ordering (reorder feature). |
 | `CreatedAt` | `datetime2` | |
 | `UpdatedAt` | `datetime2` | Used for sync reconciliation (ADR-0002). |
 | `DeletedAt` | `datetime2`, nullable | Tombstone; set on delete (ADR-0012). Purged after 90 days. |
+
+Goal changes apply going forward only, so each subject also keeps a goal history of `(EffectiveFrom date, Goal)` rows (phase 1 stores it as `goalHistory` on the subject; phase 2 adds a `SubjectGoals` table, synced like any other row, with `DeletedAt` and `UpdatedAt`). `Goal` above is a convenience copy of the latest item.
 
 Fires, milestones and best streak are not stored: they are derived from `Entries` (ADR-0012).
 
