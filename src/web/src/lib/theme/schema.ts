@@ -33,7 +33,7 @@ export function parseThemePack(text: string): { ok: true; pack: ThemePack } | { 
   for (const { errs } of modes) errors.push(...errs)
   for (const f of ['body', 'display'])
     if (!isObj(t.font) || typeof t.font[f] !== 'string' || BAD_FONT.test(t.font[f])) errors.push(`tokens.font.${f} must be a plain font stack`)
-  for (const r of ['circle', 'panel']) if (!isObj(t.radius) || typeof t.radius[r] !== 'string') errors.push(`tokens.radius.${r} must be a string`)
+  for (const r of ['circle', 'panel']) if (!isObj(t.radius) || typeof t.radius[r] !== 'string' || BAD_FONT.test(t.radius[r])) errors.push(`tokens.radius.${r} must be a plain CSS length`)
   for (const m of ['rise', 'fill']) if (!isObj(t.motion) || typeof t.motion[m] !== 'number') errors.push(`tokens.motion.${m} must be a number`)
   // Contrast math is only safe once the colours are well-formed.
   for (const { m, errs } of modes)

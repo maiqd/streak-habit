@@ -88,4 +88,8 @@ describe('parseThemePack', () => {
       expect(parse(p).ok).toBe(false)
     }
   })
+  it('rejects a radius containing ;', () => {
+    const p = pack(); p.tokens.radius.circle = '50%; x'
+    expect(parse(p).ok).toBe(false)
+  })
 })

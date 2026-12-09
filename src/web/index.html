@@ -5,6 +5,13 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Streak</title>
+    <script>
+      // Replay the saved theme vars (one map, for the scheme last applied) before first paint. Never throws.
+      try {
+        var v = JSON.parse(localStorage.getItem('streak.theme.vars') || 'null')
+        if (v) for (var k in v) document.documentElement.style.setProperty(k, v[k])
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="app"></div>
