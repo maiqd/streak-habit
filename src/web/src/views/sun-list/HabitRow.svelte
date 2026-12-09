@@ -7,8 +7,8 @@
 
   import { longPress } from '../../lib/ui/longPress'
 
-  let { habit, today, open, weeksShown, onToggle, onOpen, onEarlier, onSpend, onAmount, onEdit, onLegend }: {
-    habit: HabitVM; today: LocalDate; open: boolean; weeksShown: number
+  let { habit, today, open, calendar = true, weeksShown, onToggle, onOpen, onEarlier, onSpend, onAmount, onEdit, onLegend }: {
+    habit: HabitVM; today: LocalDate; open: boolean; calendar?: boolean; weeksShown: number
     onToggle: () => void; onOpen: () => void; onEarlier: () => void; onSpend: (date: LocalDate) => void
     onAmount: () => void; onEdit: () => void; onLegend: () => void
   } = $props()
@@ -33,7 +33,7 @@
     </span>
     <button class="more" aria-label="{habit.subject.name}, edit" onclick={onEdit}>⋯</button>
   </div>
-  {#if open}
+  {#if open && calendar}
     <HistoryCalendar {habit} {today} {weeksShown} {onEarlier} {onSpend} {onLegend} />
   {/if}
 </li>

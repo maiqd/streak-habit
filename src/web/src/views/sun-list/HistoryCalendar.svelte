@@ -3,7 +3,7 @@
   import type { LocalDate } from '../../lib/domain/types'
   import type { HabitVM } from '../../lib/viewModel'
   import DayCircle from './DayCircle.svelte'
-  import { dayLabel } from './labels'
+  import { dayCell } from './labels'
 
   let { habit, today, weeksShown, onEarlier, onSpend, onLegend }: { habit: HabitVM; today: LocalDate; weeksShown: number; onEarlier: () => void; onSpend: (date: LocalDate) => void; onLegend: () => void } = $props()
   const start = $derived(addDays(mondayOf(today), -7 * (weeksShown - 1)))
@@ -14,10 +14,9 @@
   {#if weeksShown < 20}<button class="earlier" onclick={onEarlier}>Earlier</button>{/if}
   <div class="cal">
     {#each days as d (d)}
-      {@const st = habit.state.status(d)}
-      {@const spend = st === 'missed' && habit.canSpend(d)}
+      {@const c = dayCell(habit, d)}
       <div class="day-slot">
-        <DayCircle status={st} intensity={habit.state.intensity(d)} label={dayLabel(d, st, spend)} onTap={spend ? () => onSpend(d) : undefined} onLongPress={onLegend} />
+        <DayCircle status={c.status} intensity={c.intensity} label={c.label} onTap={c.spend ? () => onSpend(d) : undefined} onLongPress={onLegend} />
       </div>
     {/each}
   </div>
