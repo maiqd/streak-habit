@@ -18,7 +18,7 @@ dotnet test --filter "FullyQualifiedName~HealthzTests.Healthz_returns_ok"   # si
 npm run dev                              # Vite dev server
 npm run build
 npm test                                 # vitest
-npm run check                            # svelte-check + tsc; pages.yml runs this
+npm run check                            # svelte-check + tsc; CI and pages.yml run this
 
 # Docker (from repo root)
 docker build -t streak:local . && docker run --rm -p 8080:8080 streak:local   # GET /healthz -> ok
@@ -30,8 +30,8 @@ docker build -t streak:local . && docker run --rm -p 8080:8080 streak:local   # 
 - **Web layout:** `src/web/src/lib/domain` (pure domain: streaks, fires, merge, import), `src/web/src/lib/theme` (theme packs, ADR-0014), `src/web/src/views/sun-list` (the phone and laptop view).
 - **Single deployable (phase 2 target; the Dockerfile still does this).** The `Dockerfile` builds `src/web` and copies `dist/` into `Streak.Api/wwwroot/`. The API serves it via `UseDefaultFiles`/`UseStaticFiles` and `MapFallbackToFile("index.html")` (SPA routing). `wwwroot/` is empty in git (`.gitkeep`), so run `npm run build` and copy `dist/` there if you want to see the SPA through the API locally.
 - **Tests** use `WebApplicationFactory<Program>`. `Program.cs` ends with `public partial class Program;` to make that work, so keep it.
-- **CI/CD.** `ci.yml` builds and tests the API and builds the web app on PRs and non-main pushes. `pages.yml` deploys the UI on push to `master`. `deploy.yml` (manual only for now) builds a linux/arm64 image, pushes it to GHCR, then SSHes into the VPS to restart it. `docs/` contains deploy examples (Caddyfile, compose files).
-- The default branch is `master`; both workflows are keyed to it. The deploy build runs on the native ARM runner `ubuntu-24.04-arm`.
+- **CI/CD.** `ci.yml` builds and tests the API, and builds, tests and type-checks the web app, on PRs and non-main pushes. `pages.yml` deploys the UI on push to `master`. `deploy.yml` (manual only for now) builds a linux/arm64 image, pushes it to GHCR, then SSHes into the VPS to restart it. `docs/` contains deploy examples (Caddyfile, compose files).
+- The default branch is `master`; `ci.yml` runs on other branches, and `pages.yml` deploys from `master`. The deploy build runs on the native ARM runner `ubuntu-24.04-arm`.
 
 ## Design decisions to respect (see `docs/ADR.md`, `docs/PRD.md`, `docs/SCHEMA.md`)
 
