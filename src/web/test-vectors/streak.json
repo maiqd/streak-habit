@@ -1,0 +1,504 @@
+[
+ {
+  "name": "empty",
+  "subject": {
+   "type": "check",
+   "goalHistory": [],
+   "createdAt": "2026-12-01T12:00:00"
+  },
+  "entries": [],
+  "today": "2026-12-09",
+  "expect": {
+   "statuses": {},
+   "streak": 0,
+   "best": 0,
+   "fires": 0
+  }
+ },
+ {
+  "name": "grace-today-open",
+  "subject": {
+   "type": "check",
+   "goalHistory": [],
+   "createdAt": "2026-12-01T12:00:00"
+  },
+  "entries": [
+   {
+    "date": "2026-12-06",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-07",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-08",
+    "value": 1,
+    "isFireFilled": false
+   }
+  ],
+  "today": "2026-12-09",
+  "expect": {
+   "statuses": {
+    "2026-12-05": "missed",
+    "2026-12-09": "today-open"
+   },
+   "streak": 3,
+   "best": 3,
+   "fires": 0
+  }
+ },
+ {
+  "name": "five-days-one-fire",
+  "subject": {
+   "type": "check",
+   "goalHistory": [],
+   "createdAt": "2026-12-01T12:00:00"
+  },
+  "entries": [
+   {
+    "date": "2026-12-01",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-02",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-03",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-04",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-05",
+    "value": 1,
+    "isFireFilled": false
+   }
+  ],
+  "today": "2026-12-05",
+  "expect": {
+   "statuses": {
+    "2026-12-05": "done"
+   },
+   "streak": 5,
+   "best": 5,
+   "fires": 1
+  }
+ },
+ {
+  "name": "ten-days-two-fires",
+  "subject": {
+   "type": "check",
+   "goalHistory": [],
+   "createdAt": "2026-12-01T12:00:00"
+  },
+  "entries": [
+   {
+    "date": "2026-12-01",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-02",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-03",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-04",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-05",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-06",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-07",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-08",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-09",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-10",
+    "value": 1,
+    "isFireFilled": false
+   }
+  ],
+  "today": "2026-12-10",
+  "expect": {
+   "statuses": {},
+   "streak": 10,
+   "best": 10,
+   "fires": 2
+  }
+ },
+ {
+  "name": "twenty-days-capped",
+  "subject": {
+   "type": "check",
+   "goalHistory": [],
+   "createdAt": "2026-12-01T12:00:00"
+  },
+  "entries": [
+   {
+    "date": "2026-12-01",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-02",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-03",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-04",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-05",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-06",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-07",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-08",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-09",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-10",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-11",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-12",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-13",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-14",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-15",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-16",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-17",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-18",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-19",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-20",
+    "value": 1,
+    "isFireFilled": false
+   }
+  ],
+  "today": "2026-12-20",
+  "expect": {
+   "statuses": {},
+   "streak": 20,
+   "best": 20,
+   "fires": 3
+  }
+ },
+ {
+  "name": "missed-resets-keeps-best",
+  "subject": {
+   "type": "check",
+   "goalHistory": [],
+   "createdAt": "2026-12-01T12:00:00"
+  },
+  "entries": [
+   {
+    "date": "2026-12-01",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-02",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-03",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-04",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-05",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-07",
+    "value": 1,
+    "isFireFilled": false
+   }
+  ],
+  "today": "2026-12-07",
+  "expect": {
+   "statuses": {
+    "2026-12-06": "missed"
+   },
+   "streak": 1,
+   "best": 5,
+   "fires": 1
+  }
+ },
+ {
+  "name": "fire-extends-and-counts",
+  "subject": {
+   "type": "check",
+   "goalHistory": [],
+   "createdAt": "2026-12-01T12:00:00"
+  },
+  "entries": [
+   {
+    "date": "2026-12-01",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-02",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-03",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-04",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-05",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-06",
+    "value": null,
+    "isFireFilled": true
+   },
+   {
+    "date": "2026-12-07",
+    "value": 1,
+    "isFireFilled": false
+   }
+  ],
+  "today": "2026-12-07",
+  "expect": {
+   "statuses": {
+    "2026-12-06": "fire"
+   },
+   "streak": 7,
+   "best": 7,
+   "fires": 0
+  }
+ },
+ {
+  "name": "quantity-goal-not-met",
+  "subject": {
+   "type": "quantity",
+   "goalHistory": [
+    {
+     "from": "2026-12-01",
+     "goal": 3000
+    }
+   ],
+   "createdAt": "2026-12-01T12:00:00"
+  },
+  "entries": [
+   {
+    "date": "2026-12-09",
+    "value": 2000,
+    "isFireFilled": false
+   }
+  ],
+  "today": "2026-12-09",
+  "expect": {
+   "statuses": {
+    "2026-12-09": "today-open"
+   },
+   "streak": 0,
+   "best": 0,
+   "fires": 0
+  }
+ },
+ {
+  "name": "goal-change-keeps-history",
+  "subject": {
+   "type": "quantity",
+   "goalHistory": [
+    {
+     "from": "2026-12-01",
+     "goal": 2000
+    },
+    {
+     "from": "2026-12-06",
+     "goal": 3000
+    }
+   ],
+   "createdAt": "2026-12-01T12:00:00"
+  },
+  "entries": [
+   {
+    "date": "2026-12-04",
+    "value": 2500,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-07",
+    "value": 2500,
+    "isFireFilled": false
+   }
+  ],
+  "today": "2026-12-07",
+  "expect": {
+   "statuses": {
+    "2026-12-04": "done",
+    "2026-12-07": "today-open"
+   },
+   "streak": 0,
+   "best": 1,
+   "fires": 0
+  }
+ },
+ {
+  "name": "before-start",
+  "subject": {
+   "type": "check",
+   "goalHistory": [],
+   "createdAt": "2026-12-05T12:00:00"
+  },
+  "entries": [
+   {
+    "date": "2026-12-05",
+    "value": 1,
+    "isFireFilled": false
+   }
+  ],
+  "today": "2026-12-06",
+  "expect": {
+   "statuses": {
+    "2026-12-04": "before-start",
+    "2026-12-05": "done",
+    "2026-12-06": "today-open"
+   },
+   "streak": 1,
+   "best": 1,
+   "fires": 0
+  }
+ },
+ {
+  "name": "midnight-edge",
+  "subject": {
+   "type": "check",
+   "goalHistory": [],
+   "createdAt": "2026-12-01T12:00:00"
+  },
+  "entries": [
+   {
+    "date": "2026-12-09",
+    "value": 1,
+    "isFireFilled": false
+   }
+  ],
+  "today": "2026-12-10",
+  "expect": {
+   "statuses": {
+    "2026-12-09": "done",
+    "2026-12-10": "today-open",
+    "2026-12-11": "future"
+   },
+   "streak": 1,
+   "best": 1,
+   "fires": 0
+  }
+ }
+]
