@@ -16,10 +16,17 @@
   // Fall back to the first habit when the remembered one is gone.
   const openId = $derived(store.vm.habits.find((h) => h.subject.id === stored)?.subject.id ?? store.vm.habits[0]?.subject.id ?? null)
 
+  let toast = $state<{ text: string; canUndo: boolean } | null>(null)
   const actions = {
-    toggleToday: (id: string) => void store.dispatch((d, n) => toggleToday(d, id, n)),
+    toggleToday: (id: string) => {
+      const h = store.vm.habits.find((x) => x.subject.id === id)
+      if (!h) return
+      const text = `${h.subject.name} ${h.state.todayDone ? 'cleared' : 'done'}`
+      const token = store.dispatch((d, n) => toggleToday(d, id, n))
+      toast = { text, canUndo: token !== undefined } // a fresh object per tap restarts the timer
+    },
     setAmount: () => {}, // amount entry arrives with the sheets (Task 12)
-    undo: () => store.undo(),
+    undo: () => { store.undo() },
     openHabit: (id: string) => {
       stored = id
       try { localStorage.setItem(OPEN_KEY, id) } catch { /* storage unavailable */ }
@@ -35,7 +42,7 @@
     {#if store.loadError === 'corrupt'}<button onclick={() => store.startFresh()}>Start fresh</button>{/if}
   </div>
 {/if}
-<SunListView vm={store.vm} {actions} {openId} toast={null} />
+<SunListView vm={store.vm} {actions} {openId} {toast} />
 
 {#if !store.doc.onboardingSeen}
   <Welcome onAddHabit={() => {}} onDismiss={() => store.dispatch((d, n) => markSeen(d, 'onboarding', n))} />

@@ -18,11 +18,12 @@
 
 <script lang="ts">
   let { vm, actions, openId, toast }: ViewProps = $props()
-  let local = $state<{ text: string; canUndo: boolean } | null>(null)
+  // The toast object is owned by the caller; a new object (a new tap) starts a new 5 s timer.
+  let dismissed = $state<object | null>(null)
   let weeksShown = $state(3)
   let collapsed = $state(false)
   let sentinel = $state<HTMLElement>()
-  const shown = $derived(local ?? toast)
+  const shown = $derived(toast && toast !== dismissed ? toast : null)
   const dateText = $derived(new Date(Number(vm.today.slice(0, 4)), Number(vm.today.slice(5, 7)) - 1, Number(vm.today.slice(8))).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }))
 
   // The sentinel sits under the hero; once it scrolls out of view the hero shrinks.
@@ -33,11 +34,6 @@
     return () => io.disconnect()
   })
 
-  function toggle(h: ViewModel['habits'][number]) {
-    const wasDone = h.state.todayDone
-    actions.toggleToday(h.subject.id)
-    local = { text: `${h.subject.name} ${wasDone ? 'cleared' : 'done'}`, canUndo: true }
-  }
 </script>
 
 <main>
@@ -55,7 +51,7 @@
   <ul>
     {#each vm.habits as h (h.subject.id)}
       <HabitRow habit={h} today={vm.today} open={h.subject.id === openId} {weeksShown}
-        onToggle={() => toggle(h)} onOpen={() => actions.openHabit(h.subject.id)}
+        onToggle={() => actions.toggleToday(h.subject.id)} onOpen={() => actions.openHabit(h.subject.id)}
         onEarlier={() => (weeksShown = Math.min(20, weeksShown + 1))} onSpend={(d) => actions.spendFire(h.subject.id, d)} />
     {/each}
   </ul>
@@ -63,7 +59,7 @@
 
 {#if shown}
   {#key shown}
-    <Toast text={shown.text} canUndo={shown.canUndo} onUndo={() => { actions.undo(); local = null }} onDismiss={() => (local = null)} />
+    <Toast text={shown.text} canUndo={shown.canUndo} onUndo={() => { actions.undo(); dismissed = toast }} onDismiss={() => (dismissed = toast)} />
   {/key}
 {/if}
 

@@ -1,6 +1,8 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/svelte'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { addSubject, newDoc } from '../../lib/domain/actions'
+import { addSubject, markSeen, newDoc } from '../../lib/domain/actions'
+import { createStore } from '../../lib/store.svelte'
+import Home from '../../routes/Home.svelte'
 import { buildViewModel } from '../../lib/viewModel'
 import Toast from '../../lib/ui/Toast.svelte'
 import DayCircle from './DayCircle.svelte'
@@ -25,9 +27,9 @@ describe('SunListView', () => {
     render(SunListView, { vm: makeVm(), actions: mkActions(), openId: null, toast: null })
     for (const n of ['Guitar practice, mark done', 'Read, mark done', 'Run, mark done']) expect(screen.getByRole('button', { name: n })).toBeInTheDocument()
   })
-  it('tap toggles once, shows toast with Undo, Undo calls undo', async () => {
+  it('tap calls toggleToday once; a given toast shows Undo that calls undo', async () => {
     const actions = mkActions()
-    render(SunListView, { vm: makeVm(), actions, openId: null, toast: null })
+    render(SunListView, { vm: makeVm(), actions, openId: null, toast: { text: 'Guitar practice done', canUndo: true } })
     await fireEvent.click(screen.getByRole('button', { name: 'Guitar practice, mark done' }))
     expect(actions.toggleToday).toHaveBeenCalledTimes(1)
     expect(screen.getByText('Guitar practice done')).toBeInTheDocument()
@@ -91,5 +93,48 @@ describe('Toast', () => {
     expect(onDismiss).not.toHaveBeenCalled()
     vi.advanceTimersByTime(1)
     expect(onDismiss).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('toast ownership', () => {
+  const mem = (): Storage => {
+    const m = new Map<string, string>()
+    return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => void m.set(k, String(v)), removeItem: (k) => void m.delete(k), clear: () => m.clear(), key: () => null, get length() { return m.size } }
+  }
+  function home() {
+    const store = createStore(mem(), () => new Date())
+    store.dispatch((d, n) => addSubject(d, { name: 'Guitar practice', type: 'check' }, n))
+    store.dispatch((d, n) => markSeen(d, 'onboarding', n))
+    render(Home, { store })
+    return store
+  }
+  it('Home: tap shows toast, Undo restores and hides it', async () => {
+    const store = home()
+    await fireEvent.click(screen.getByRole('button', { name: 'Guitar practice, mark done' }))
+    expect(screen.getByText('Guitar practice done')).toBeInTheDocument()
+    expect(store.vm.habits[0].state.todayDone).toBe(true)
+    await fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(store.vm.habits[0].state.todayDone).toBe(false)
+    expect(screen.queryByText('Guitar practice done')).toBeNull()
+    store.dispose()
+  })
+  it('Home: toast auto-dismisses at 5000 ms and re-renders do not restart it', async () => {
+    vi.useFakeTimers()
+    const store = home()
+    await fireEvent.click(screen.getByRole('button', { name: 'Guitar practice, mark done' }))
+    vi.advanceTimersByTime(3000)
+    await fireEvent.click(screen.getByRole('button', { name: 'Guitar practice, mark not done' })) // new tap, new toast
+    vi.advanceTimersByTime(3000)
+    expect(screen.getByText('Guitar practice cleared')).toBeInTheDocument()
+    store.tick() // unrelated state change must not restart the timer
+    vi.advanceTimersByTime(2000)
+    await Promise.resolve()
+    expect(screen.queryByText('Guitar practice cleared')).toBeNull()
+    store.dispose()
+  })
+  it('toast prop with canUndo false has no Undo button', () => {
+    render(SunListView, { vm: makeVm(), actions: mkActions(), openId: null, toast: { text: 'Fire earned', canUndo: false } })
+    expect(screen.getByText('Fire earned')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull()
   })
 })

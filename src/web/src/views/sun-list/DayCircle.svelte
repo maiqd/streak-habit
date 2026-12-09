@@ -19,7 +19,9 @@
 
 <style>
   .dc { width: 32px; height: 32px; border-radius: var(--radius-circle, 50%); box-sizing: border-box; display: grid; place-items: center; padding: 0; border: 0; background: transparent; color: var(--accent); }
-  button.dc { cursor: pointer; }
+  /* Visual circle stays 32px; the transparent pseudo-element extends the hit area to 48x48. */
+  button.dc { cursor: pointer; position: relative; }
+  button.dc::after { content: ''; position: absolute; inset: -8px; }
   .done { background: color-mix(in srgb, var(--accent) calc(var(--i) * 100%), transparent); }
   .fire { border: 3px solid var(--ring); }
   .today-open { border: 3px dashed var(--ring); }
