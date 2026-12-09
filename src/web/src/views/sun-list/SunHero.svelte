@@ -2,16 +2,38 @@
   let { progress, collapsed = false }: { progress: number; collapsed?: boolean } = $props()
 </script>
 
+<!-- The sun rises out of the horizon as progress grows (0 = hidden, 1 = fully up). The ring and glow are part of the sun, so they rise with it. -->
 <div class="sun-hero" class:collapsed style:--rise={progress} aria-hidden="true">
-  <div class="sun"></div>
-  <div class="horizon"></div>
+  <svg viewBox="0 -40 430 210" preserveAspectRatio={collapsed ? 'xMidYMax slice' : 'xMidYMax meet'}>
+    <defs>
+      <radialGradient id="sun-glow" cx="50%" cy="35%" r="75%">
+        <stop offset="0" stop-color="#ffd29b" />
+        <stop offset="1" style="stop-color: var(--accent)" />
+      </radialGradient>
+      <clipPath id="sky"><rect x="0" y="-40" width="430" height="210" /></clipPath>
+    </defs>
+    <g clip-path="url(#sky)">
+      <g class="sun">
+        <circle class="ring" cx="215" cy="170" r="110" />
+        <circle class="halo" cx="215" cy="170" r="100" />
+        <circle cx="215" cy="170" r="88" fill="url(#sun-glow)" />
+      </g>
+    </g>
+    <line class="horizon" x1="0" x2="430" y1="169.5" y2="169.5" />
+  </svg>
 </div>
 
 <style>
-  .sun-hero { position: relative; height: 140px; overflow: hidden; }
-  .sun { position: absolute; left: 50%; bottom: 0; width: 96px; height: 96px; margin-left: -48px; border-radius: 50%; background: var(--accent); transform: translateY(calc((1 - var(--rise)) * 100px)); }
-  .horizon { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--ring); }
-  .collapsed { height: 40px; }
-  .collapsed .sun { width: 32px; height: 32px; margin-left: -16px; transform: translateY(calc((1 - var(--rise)) * 36px)); }
-  @media (prefers-reduced-motion: no-preference) { .sun { transition: transform 700ms cubic-bezier(0.34, 1.56, 0.64, 1); } .sun-hero { transition: height 200ms; } }
+  svg { display: block; width: 100%; height: auto; }
+  .collapsed { height: 56px; }
+  .collapsed svg { height: 100%; }
+  .ring { fill: none; stroke: var(--accent); stroke-opacity: 0.22; stroke-width: 16; stroke-dasharray: 1.5 12; }
+  .halo { fill: var(--accent); opacity: 0.13; }
+  .horizon { stroke: var(--text); stroke-opacity: 0.16; }
+  /* Centre starts 88 units below the horizon (hidden) and ends 88 above (sitting on it). */
+  .sun { transform: translateY(calc((1 - 2 * var(--rise)) * 88px)); }
+  @media (prefers-reduced-motion: no-preference) {
+    .sun { transition: transform 700ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+    .sun-hero { transition: height 200ms; }
+  }
 </style>

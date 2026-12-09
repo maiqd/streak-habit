@@ -100,7 +100,7 @@
   </ul>
   </div>
   {#if wide && openHabit}
-    <LaptopLayout habit={openHabit} today={vm.today} onSpend={(d) => actions.spendFire(openHabit.subject.id, d)} onLegend={actions.legend} />
+    <LaptopLayout habit={openHabit} today={vm.today} onToggle={() => actions.toggleToday(openHabit.subject.id)} onSpend={(d) => actions.spendFire(openHabit.subject.id, d)} onLegend={actions.legend} />
   {/if}
 </main>
 
@@ -111,15 +111,18 @@
 {/if}
 
 <style>
-  main { max-width: 480px; margin: 0 auto; padding: 0 16px 96px; }
-  main.wide { max-width: 1200px; display: grid; grid-template-columns: minmax(360px, 440px) minmax(0, 1fr); gap: 32px; align-items: start; }
-  main.wide :global(.detail) { position: sticky; top: 12px; margin-top: 12px; }
-  header { display: flex; justify-content: space-between; align-items: center; padding-top: 12px; }
-  .date { color: var(--text-muted); }
-  .add { width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--ring); background: transparent; color: var(--text); font-size: 24px; cursor: pointer; }
-  .hero { position: sticky; top: 0; z-index: 1; background: var(--bg-0); }
-  h1, .headline { font-family: var(--font-display); font-size: 40px; margin: 8px 0 16px; font-weight: 400; }
+  main { max-width: 480px; margin: 0 auto; padding: 0 24px 96px; }
+  main.wide { max-width: 1200px; display: grid; grid-template-columns: minmax(0, 480px) minmax(0, 1fr); gap: 72px; align-items: start; padding: 0 40px 96px; }
+  main.wide :global(.detail) { position: sticky; top: 24px; margin-top: 46px; }
+  header { display: flex; justify-content: space-between; align-items: center; padding-top: 16px; }
+  .date { font-size: 15px; font-weight: 600; color: var(--text-muted); }
+  .add { width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid var(--ring); background: transparent; color: var(--text); font-size: 24px; line-height: 1; cursor: pointer; }
+  /* Full-bleed on the phone; the sun is the hero, so it collapses to a slim band once the list scrolls under it. */
+  .hero { position: sticky; top: 0; z-index: 1; background: var(--bg-0); margin: 0 -24px; }
+  main.wide .hero { margin: 0; }
+  h1, .headline { font-family: var(--font-display); font-size: 46px; line-height: 1; font-weight: 400; letter-spacing: -0.01em; margin: 2px 4px 16px; }
+  main.wide h1, main.wide .headline { font-size: clamp(64px, 7.2vw, 104px); margin: 4px 0 28px; }
   .link { background: transparent; border: 0; color: var(--text); padding: 0; cursor: pointer; text-decoration: underline; }
-  ul { padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+  ul { padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px; }
   :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 </style>

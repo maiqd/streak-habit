@@ -12,7 +12,8 @@
 </div>
 
 <style>
-  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); display: flex; align-items: center; gap: 16px; padding: 4px 8px 4px 20px; border-radius: 999px; background: var(--text); color: var(--bg-0); z-index: 20; }
-  button { min-height: 44px; min-width: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: transparent; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+  /* Dark pill (the text colour, inverted) with the message left and Undo right, like the mockup. */
+  .toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); width: min(calc(100% - 56px), 420px); box-sizing: border-box; height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 8px 0 24px; border-radius: 26px; background: var(--text); color: var(--panel); font-size: 16px; z-index: 20; }
+  button { min-height: 44px; min-width: 44px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; color: inherit; font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
   :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 </style>

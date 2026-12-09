@@ -131,7 +131,7 @@ State is never carried by colour alone: done, fire, today and missed also differ
 
 **The sun.** Its height is the average completion across today's habits, where a check habit counts 0 or 1 and a quantity habit with a goal counts `min(value / goal, 1)`. It is below the horizon at 0 and fully up at 1, and rises with a short spring animation (none under reduced motion). With 2 habits, finishing one therefore lifts it halfway, which is accurate; with 20 it moves in small steps. With no habits, it sits on the horizon with an "Add your first habit" prompt. Headline by state: nothing done "Let's begin."; some done "N down." (N = habits fully done); all done "The sun is up."
 
-**Accessibility floor.** Text contrast at least 4.5:1 and circles/rings at least 3:1 against their background, in light and dark. The default theme uses a darker orange than the mockup's (the mockup's orange is too faint for 3:1). Respect `prefers-reduced-motion` and `prefers-color-scheme`. All controls are keyboard- and screen-reader-operable.
+**Accessibility floor.** Text contrast at least 4.5:1 and circles/rings at least 3:1 against their background, in light and dark. Exception, by decision: the default light theme (Dawn) uses the mockup's colours exactly (orange `#ff7a45`, muted `#667099`), which fall below this floor on the sky gradient. Dawn dark, High contrast, and every installed pack still meet it, and install-time checks still reject packs that fail. Respect `prefers-reduced-motion` and `prefers-color-scheme`. All controls are keyboard- and screen-reader-operable.
 
 **Fire explanation.** The first time a fire is earned, a one-time sheet explains it (PRD §7.4). Long-pressing a day circle, or a "?" in settings, opens a short legend of the circle states.
 

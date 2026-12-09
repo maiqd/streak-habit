@@ -96,7 +96,7 @@ Primarily a single user (or a small handful of people, each with their own priva
 ## 8. Non-Functional Requirements
 
 - **Performance:** A small client footprint (Svelte + Vite per ADR-0007, no heavy UI frameworks); the app must render and respond instantly on a mid-range mobile browser.
-- **Accessibility:** Text contrast at least 4.5:1 and graphics at least 3:1 in light and dark; state is never shown by colour alone; reduced-motion and keyboard use are supported.
+- **Accessibility:** Text contrast at least 4.5:1 and graphics at least 3:1 in light and dark, except the default light theme, which uses the Dawn mockup's colours and is exempt by decision; state is never shown by colour alone; reduced-motion and keyboard use are supported.
 - **Offline-first:** Core logging functionality must work with no network connection.
 - **Installability:** Must meet PWA installability criteria (manifest, service worker, HTTPS) on both Android and iOS.
 - **Privacy:** Each user's data is private to their account; no data is shared between accounts.

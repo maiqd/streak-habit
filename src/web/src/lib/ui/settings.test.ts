@@ -16,7 +16,7 @@ const mem = (init: Record<string, string> = {}): Storage => {
 const NOW = new Date(2026, 5, 10, 12)
 const pack = (over: Record<string, unknown> = {}) => ({
   id: 'mine', name: 'Mine', version: '1.0.0', themeApi: 1, view: { id: 'sun-list' },
-  tokens: structuredClone(builtInThemes[0].tokens), ...over,
+  tokens: structuredClone(builtInThemes[1].tokens), ...over, // High contrast passes the floor; Dawn light is exempt
 })
 const lowContrast = () => {
   const p = pack(); p.tokens.light.text = '#cccccc'; return p
