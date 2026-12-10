@@ -3,7 +3,7 @@ import { loadDoc, saveDoc, type LoadError } from './domain/persistence'
 import type { StreakDoc, UndoToken } from './domain/types'
 import { toLocalDate } from './domain/dates'
 import { paintAppearance } from './theme/appearance'
-import { buildViewModel } from './viewModel'
+import { buildViewModel, EVENING_HOUR } from './viewModel'
 
 type Update = (doc: StreakDoc, now: Date) => StreakDoc | { doc: StreakDoc; undo: UndoToken } | null
 
@@ -19,7 +19,9 @@ export function createStore(storage: Storage, clock: () => Date) {
   function scheduleMidnight() {
     clearTimeout(timer)
     const n = clock()
-    const next = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1)
+    // Next boundary: the evening hour (the at-risk state starts) or midnight (a new day), whichever comes first.
+    const evening = new Date(n.getFullYear(), n.getMonth(), n.getDate(), EVENING_HOUR)
+    const next = evening > n ? evening : new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1)
     timer = setTimeout(tick, next.getTime() - n.getTime() + 50)
   }
   function tick() {

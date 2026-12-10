@@ -16,6 +16,19 @@ let stores: ReturnType<typeof createStore>[] = []
 const make = (s: Storage, clock: () => Date) => { const st = createStore(s, clock); stores.push(st); return st }
 afterEach(() => { stores.forEach((s) => s.dispose()); stores = [] })
 
+describe('store evening tick', () => {
+  it('re-evaluates at 18:00 so the at-risk state appears without a reload', () => {
+    vi.useFakeTimers()
+    try {
+      vi.setSystemTime(new Date(2026, 11, 9, 17, 30))
+      const s = make(mem(), () => new Date())
+      expect(s.vm.evening).toBe(false)
+      vi.advanceTimersByTime(31 * 60 * 1000)
+      expect(s.vm.evening).toBe(true)
+    } finally { vi.useRealTimers() }
+  })
+})
+
 describe('store appearance', () => {
   it('paints the daily mix at start and repaints when the day changes', () => {
     const storage = mem(); setMix(storage, { on: true, rotate: { theme: true, fx: true } })
