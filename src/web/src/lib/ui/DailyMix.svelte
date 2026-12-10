@@ -1,6 +1,7 @@
 <script lang="ts">
   import { toLocalDate } from '../domain/dates'
-  import { effectiveAppearance, getMix, paintAppearance, setMix, type Mix } from '../theme/appearance'
+  import { LAYOUT_NAMES } from './layoutNames'
+  import { effectiveAppearance, effectiveLayout, getMix, paintAppearance, setMix, type Mix } from '../theme/appearance'
 
   let { storage }: { storage: Storage } = $props()
   let rev = $state(0) // bumped after every storage change so mix is re-read
@@ -11,7 +12,7 @@
   const todayLine = $derived.by(() => {
     void mix // re-read after every change
     const { pack, fx } = effectiveAppearance(storage, today())
-    return `${pack.name} · ${fx.flame} flame · ${fx.tap} tap`
+    return `${pack.name} · ${fx.flame} flame · ${fx.tap} tap · ${LAYOUT_NAMES[effectiveLayout(storage, today())]}`
   })
 
   function change(next: Mix) {
@@ -29,6 +30,7 @@
 {#if mix.on}
   <label class="row"><input type="checkbox" checked={mix.rotate.theme} onchange={(e) => change({ ...mix, rotate: { ...mix.rotate, theme: e.currentTarget.checked } })} /> Rotate themes</label>
   <label class="row"><input type="checkbox" checked={mix.rotate.fx} onchange={(e) => change({ ...mix, rotate: { ...mix.rotate, fx: e.currentTarget.checked } })} /> Rotate animations</label>
+  <label class="row"><input type="checkbox" checked={mix.rotate.layout} onchange={(e) => change({ ...mix, rotate: { ...mix.rotate, layout: e.currentTarget.checked } })} /> Rotate layouts</label>
   <p class="muted">Today: {todayLine}</p>
 {/if}
 {#if error}<p role="alert">{error}</p>{/if}

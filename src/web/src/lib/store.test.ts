@@ -31,7 +31,7 @@ describe('store evening tick', () => {
 
 describe('store appearance', () => {
   it('paints the daily mix at start and repaints when the day changes', () => {
-    const storage = mem(); setMix(storage, { on: true, rotate: { theme: true, fx: true } })
+    const storage = mem(); setMix(storage, { on: true, rotate: { theme: true, fx: true, layout: false } })
     const day = (n: number) => new Date(2026, 5, 1 + n, 10)
     const fxOf = (n: number) => JSON.stringify(effectiveAppearance(storage, toLocalDate(day(n))).fx)
     const n2 = Array.from({ length: 30 }, (_, i) => i).find((n) => fxOf(n) !== fxOf(0))!
