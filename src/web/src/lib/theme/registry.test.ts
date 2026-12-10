@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { contrastIssues, contrastRatio } from './contrast'
 import { builtInThemes } from './builtin'
+import { parseThemePack } from './schema'
 import { applyTheme, themeVars } from './apply'
 import { getActiveTheme, installTheme, listThemes, setActiveTheme, uninstallTheme } from './registry'
 
@@ -19,9 +20,11 @@ const install = (s: Storage, p: unknown) => installTheme(s, JSON.stringify(p))
 let s: Storage
 beforeEach(() => { s = mem() })
 
+const BUILT_IDS = ['dawn', 'high-contrast', 'sunrise', 'neon', 'matcha', 'aurora', 'bubblegum', 'ink']
+
 describe('registry', () => {
-  it('has exactly the three built-ins in order', () => {
-    expect(builtInThemes.map((p) => p.id)).toEqual(['dawn', 'high-contrast', 'sunrise'])
+  it('has exactly the built-ins in order', () => {
+    expect(builtInThemes.map((p) => p.id)).toEqual(BUILT_IDS)
   })
   it('getActiveTheme falls back to Dawn: nothing set', () => {
     expect(getActiveTheme(s).id).toBe('dawn')
@@ -33,12 +36,12 @@ describe('registry', () => {
   it('getActiveTheme falls back to Dawn: corrupt JSON', () => {
     s.setItem('streak.themes', '{nope'); s.setItem('streak.theme.active', 'mine')
     expect(getActiveTheme(s).id).toBe('dawn')
-    expect(listThemes(s).map((p) => p.id)).toEqual(['dawn', 'high-contrast', 'sunrise'])
+    expect(listThemes(s).map((p) => p.id)).toEqual(BUILT_IDS)
   })
   it('installTheme stores a valid pack and lists it after built-ins', () => {
     const r = install(s, pack())
     expect(r.ok).toBe(true)
-    expect(listThemes(s).map((p) => p.id)).toEqual(['dawn', 'high-contrast', 'sunrise', 'mine'])
+    expect(listThemes(s).map((p) => p.id)).toEqual([...BUILT_IDS, 'mine'])
   })
   it('invalid pack returns errors and stores nothing', () => {
     const r = install(s, pack({ themeApi: 2 }))
@@ -61,7 +64,7 @@ describe('registry', () => {
   })
   it('uninstallTheme of a built-in is a no-op', () => {
     uninstallTheme(s, 'dawn'); uninstallTheme(s, 'high-contrast'); uninstallTheme(s, 'sunrise')
-    expect(listThemes(s).map((p) => p.id)).toEqual(['dawn', 'high-contrast', 'sunrise'])
+    expect(listThemes(s).map((p) => p.id)).toEqual(BUILT_IDS)
   })
   // Dawn light is the mockup palette and is exempt from the floor by decision; packs are still checked at install.
   it('built-ins satisfy contrastIssues, except Dawn light', () => {
@@ -69,6 +72,20 @@ describe('registry', () => {
       if ((p.id === 'dawn' && m === 'light') || p.id === 'sunrise') continue
       expect(contrastIssues(p.tokens[m])).toEqual([])
     }
+  })
+  it('every non-exempt built-in passes parseThemePack', () => {
+    for (const p of builtInThemes) if (p.id !== 'dawn' && p.id !== 'sunrise') {
+      const r = parseThemePack(JSON.stringify(p))
+      expect(r.ok ? [] : r.errors, p.id).toEqual([])
+    }
+  })
+  it('the new built-ins declare their fx', () => {
+    const fx = Object.fromEntries(builtInThemes.map((p) => [p.id, [p.fx?.flame, p.fx?.tap]]))
+    expect(fx.neon).toEqual(['hue', 'rays'])
+    expect(fx.matcha).toEqual(['sway', 'flip'])
+    expect(fx.aurora).toEqual(['pulse', 'confetti'])
+    expect(fx.bubblegum).toEqual(['sparks', 'confetti'])
+    expect(fx.ink).toEqual(['flicker', 'stamp'])
   })
   it('High contrast text, textMuted and accent pairs are >= 7:1', () => {
     for (const m of ['light', 'dark'] as const) {
@@ -96,7 +113,7 @@ describe('hardening', () => {
     setActiveTheme(s, 'bad')
     expect(getActiveTheme(s).id).toBe('dawn')
     uninstallTheme(s, 'mine')
-    expect(listThemes(s).map((p) => p.id)).toEqual(['dawn', 'high-contrast', 'sunrise'])
+    expect(listThemes(s).map((p) => p.id)).toEqual(BUILT_IDS)
   })
   it('rejects a numeric asset (R51)', () => {
     expect(install(s, pack({ assets: { sun: 5 } })).ok).toBe(false)

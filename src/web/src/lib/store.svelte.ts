@@ -1,9 +1,9 @@
 import { applyUndo, newDoc } from './domain/actions'
 import { loadDoc, saveDoc, type LoadError } from './domain/persistence'
 import type { StreakDoc, UndoToken } from './domain/types'
-import { applyTheme } from './theme/apply'
-import { getActiveTheme } from './theme/registry'
-import { buildViewModel } from './viewModel'
+import { toLocalDate } from './domain/dates'
+import { paintAppearance } from './theme/appearance'
+import { buildViewModel, EVENING_HOUR } from './viewModel'
 
 type Update = (doc: StreakDoc, now: Date) => StreakDoc | { doc: StreakDoc; undo: UndoToken } | null
 
@@ -19,11 +19,14 @@ export function createStore(storage: Storage, clock: () => Date) {
   function scheduleMidnight() {
     clearTimeout(timer)
     const n = clock()
-    const next = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1)
+    // Next boundary: the evening hour (the at-risk state starts) or midnight (a new day), whichever comes first.
+    const evening = new Date(n.getFullYear(), n.getMonth(), n.getDate(), EVENING_HOUR)
+    const next = evening > n ? evening : new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1)
     timer = setTimeout(tick, next.getTime() - n.getTime() + 50)
   }
   function tick() {
     now = clock()
+    paint()
     scheduleMidnight()
   }
   const onVisible = () => { if (document.visibilityState === 'visible') tick() }
@@ -31,7 +34,7 @@ export function createStore(storage: Storage, clock: () => Date) {
   // Runtime half of the first-paint script in index.html.
   const mq = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : undefined
   const paint = () => {
-    try { applyTheme(document.documentElement, getActiveTheme(storage), mq?.matches ? 'dark' : 'light', storage) } catch { /* storage unavailable */ }
+    try { paintAppearance(document.documentElement, storage, mq?.matches ? 'dark' : 'light', toLocalDate(clock())) } catch { /* storage unavailable */ }
   }
   paint()
   mq?.addEventListener('change', paint)

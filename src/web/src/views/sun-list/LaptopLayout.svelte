@@ -16,7 +16,10 @@
 <section class="detail" aria-label="{habit.subject.name}, history">
   <div class="ph">
     <!-- Distinct from the list row's circle for the same habit, so the two names don't collide for screen readers. -->
-    <TapCircle kind={habit.subject.type} {done} completion={habit.completion} label="{habit.subject.name}, today, {done ? 'not done' : 'done'}" onTap={onToggle} />
+    <!-- Keyed so a different habit never inherits this circle's 'just tapped' state. -->
+    {#key habit.subject.id}
+      <TapCircle kind={habit.subject.type} {done} completion={habit.completion} label="{habit.subject.name}, today, {done ? 'not done' : 'done'}" onTap={onToggle} />
+    {/key}
     <h2>{habit.subject.name}</h2>
     <span class="num" role="img" aria-label="Streak {habit.state.streak}">{habit.state.streak}</span>
   </div>

@@ -7,6 +7,7 @@ export function themeVars(pack: ThemePack, scheme: 'light' | 'dark'): Record<str
   Object.assign(v, {
     '--panel': c.panel, '--text': c.text, '--text-muted': c.textMuted, '--accent': c.accent,
     '--accent-text': c.accentText, '--ring': c.ring, '--track': c.track,
+    '--flame-2': c.flame2 ?? `color-mix(in srgb, ${c.accent} 60%, white)`, '--risk': c.risk ?? c.accent,
     '--radius-circle': pack.tokens.radius.circle, '--radius-panel': pack.tokens.radius.panel,
     '--font-body': pack.tokens.font.body, '--font-display': pack.tokens.font.display,
     '--rise': String(pack.tokens.motion.rise), '--fill': String(pack.tokens.motion.fill),
@@ -21,6 +22,8 @@ export function applyTheme(root: HTMLElement, pack: ThemePack, scheme: 'light' |
   const v = themeVars(pack, scheme)
   for (const k of BG_KEYS) root.style.removeProperty(k)
   for (const [k, val] of Object.entries(v)) root.style.setProperty(k, val)
+  root.dataset.flame = pack.fx?.flame ?? 'flicker'
+  root.dataset.tap = pack.fx?.tap ?? 'pop'
   // The status bar / Dynamic Island area takes this colour, so it must follow the theme.
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', v['--bg-0'])
   storage.setItem('streak.theme.vars', JSON.stringify({ light: themeVars(pack, 'light'), dark: themeVars(pack, 'dark') }))

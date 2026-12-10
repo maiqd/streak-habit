@@ -1,8 +1,10 @@
 import { contrastIssues, HEX } from './contrast'
+import { FLAMES, TAPS } from './types'
 import type { ThemeColors, ThemePack } from './types'
 
 const MAX_BYTES = 200000
 const BAD_CSS = /url\(|@import|[;{}<>\\]/
+const OPTIONAL_COLOR_KEYS = ['flame2', 'risk'] as const
 const COLOR_KEYS = ['panel', 'text', 'textMuted', 'accent', 'accentText', 'ring', 'track'] as const
 
 const isObj = (v: unknown): v is Record<string, any> => typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -14,6 +16,7 @@ function colorErrors(name: string, c: unknown): string[] {
   if (!Array.isArray(bg) || bg.length < 1 || bg.length > 3) e.push(`tokens.${name}.bg must be 1-3 colours`)
   else bg.forEach((b, i) => { if (typeof b !== 'string' || !HEX.test(b)) e.push(`tokens.${name}.bg[${i}] must be #rrggbb`) })
   for (const k of COLOR_KEYS) if (typeof c[k] !== 'string' || !HEX.test(c[k])) e.push(`tokens.${name}.${k} must be #rrggbb`)
+  for (const k of OPTIONAL_COLOR_KEYS) if (c[k] !== undefined && (typeof c[k] !== 'string' || !HEX.test(c[k]))) e.push(`tokens.${name}.${k} must be #rrggbb`)
   return e
 }
 
@@ -27,6 +30,13 @@ export function parseThemePack(text: string): { ok: true; pack: ThemePack } | { 
   if (p.themeApi !== 1) errors.push('themeApi must be 1')
   for (const k of ['id', 'name', 'version']) if (typeof p[k] !== 'string' || !p[k]) errors.push(`${k} must be a non-empty string`)
   if (!isObj(p.view) || p.view.id !== 'sun-list') errors.push("view.id must be 'sun-list'")
+  if (p.fx !== undefined) {
+    if (!isObj(p.fx)) errors.push('fx must be an object')
+    else {
+      if (p.fx.flame !== undefined && !(FLAMES as readonly unknown[]).includes(p.fx.flame)) errors.push(`fx.flame must be one of ${FLAMES.join(', ')}`)
+      if (p.fx.tap !== undefined && !(TAPS as readonly unknown[]).includes(p.fx.tap)) errors.push(`fx.tap must be one of ${TAPS.join(', ')}`)
+    }
+  }
   const t = p.tokens
   if (!isObj(t)) return fail(...errors, 'tokens missing')
   const modes = (['light', 'dark'] as const).map((m) => ({ m, errs: colorErrors(m, t[m]) }))

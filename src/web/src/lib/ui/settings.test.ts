@@ -23,6 +23,7 @@ const lowContrast = () => {
 }
 const file = (text: string) => new File([text], 'x.json', { type: 'application/json' })
 const upload = (input: HTMLElement, text: string) => fireEvent.change(input, { target: { files: [file(text)] } })
+const openAdd = () => fireEvent.click(screen.getByRole('button', { name: 'Add theme' }))
 const withSubject = (): StreakDoc => addSubject(newDoc(NOW), { name: 'Read', type: 'check' }, NOW)
 
 let storage: Storage
@@ -110,6 +111,7 @@ describe('themes', () => {
     setup()
     const list = () => within(screen.getAllByRole('list')[0]).getAllByRole('listitem')
     const before = list().length
+    await openAdd()
     await upload(screen.getByLabelText('Install from file'), JSON.stringify(lowContrast()))
     expect(await screen.findByRole('alert')).toHaveTextContent(/contrast/)
     expect(list()).toHaveLength(before)
@@ -117,16 +119,36 @@ describe('themes', () => {
   it('selecting an installed theme sets it active and applies --accent', async () => {
     setup()
     const p = pack(); p.tokens.light.accent = '#0a5c36'; p.tokens.light.ring = '#0a5c36'
+    await openAdd()
     await upload(screen.getByLabelText('Install from file'), JSON.stringify(p))
     await fireEvent.click(await screen.findByRole('button', { name: 'Use Mine' }))
     expect(storage.getItem('streak.theme.active')).toBe('mine')
     expect(document.documentElement.style.getPropertyValue('--accent')).toBe('#0a5c36')
-    expect(screen.getByText('Active')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Use Mine', pressed: true })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Current look' })).toHaveTextContent('Mine')
+  })
+  it('a successful install closes the Add theme sheet; Cancel closes it too', async () => {
+    setup()
+    await openAdd()
+    expect(screen.getByRole('dialog', { name: 'Add a theme' })).toBeInTheDocument()
+    await upload(screen.getByLabelText('Install from file'), JSON.stringify(pack()))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Add a theme' })).toBeNull())
+    await openAdd()
+    await fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('dialog', { name: 'Add a theme' })).toBeNull()
+  })
+  it('built-in themes have no options menu; the current look follows a swatch tap', async () => {
+    setup()
+    expect(screen.queryByRole('button', { name: /options/ })).toBeNull()
+    await fireEvent.click(screen.getByRole('button', { name: 'Use High contrast' }))
+    expect(screen.getByRole('region', { name: 'Current look' })).toHaveTextContent('High contrast')
   })
   it('uninstall failure shows as text', async () => {
     setup()
+    await openAdd()
     await upload(screen.getByLabelText('Install from file'), JSON.stringify(pack()))
-    const btn = await screen.findByRole('button', { name: 'Uninstall Mine' })
+    await fireEvent.click(await screen.findByRole('button', { name: 'Mine options' }))
+    const btn = screen.getByRole('button', { name: 'Uninstall Mine' })
     storage.setItem = () => { throw new Error('full') }
     await fireEvent.click(btn)
     expect(await screen.findByRole('alert')).toHaveTextContent(/Could not uninstall/)
@@ -134,6 +156,7 @@ describe('themes', () => {
   const url = (u: string) => fireEvent.input(screen.getByLabelText('Theme URL'), { target: { value: u } })
   it('failed fetch shows Could not download the theme', async () => {
     setup()
+    await openAdd()
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('net')))
     await url('https://example.com/t.json')
     await fireEvent.click(screen.getByRole('button', { name: 'Install from URL' }))
@@ -141,6 +164,7 @@ describe('themes', () => {
   })
   it('a non-OK response shows the download error and installs nothing', async () => {
     setup()
+    await openAdd()
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify(pack()), { status: 404 })))
     await url('https://example.com/t.json')
     await fireEvent.click(screen.getByRole('button', { name: 'Install from URL' }))
@@ -149,6 +173,7 @@ describe('themes', () => {
   })
   it('rejects http: before fetching', async () => {
     setup()
+    await openAdd()
     const f = vi.fn(); vi.stubGlobal('fetch', f)
     await url('http://example.com/t.json')
     await fireEvent.click(screen.getByRole('button', { name: 'Install from URL' }))
@@ -157,6 +182,7 @@ describe('themes', () => {
   })
   it('stops reading past 200000 bytes and rejects', async () => {
     setup()
+    await openAdd()
     let pulls = 0
     const body = new ReadableStream<Uint8Array>({ pull(c) { pulls++; c.enqueue(new Uint8Array(150_000)) } })
     const f = vi.fn().mockResolvedValue(new Response(body))
@@ -169,6 +195,7 @@ describe('themes', () => {
   })
   it('installs a good pack from https', async () => {
     setup()
+    await openAdd()
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify(pack()))))
     await url('https://example.com/t.json')
     await fireEvent.click(screen.getByRole('button', { name: 'Install from URL' }))

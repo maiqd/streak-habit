@@ -26,6 +26,13 @@ describe('contrastIssues', () => {
     expect(i.required).toBe(4.5)
     expect(i.ratio).toBeLessThan(4.5)
   })
+  it('does not check risk when it is undefined', () => {
+    expect(contrastIssues(goodLight).map((i) => i.pair).some((p) => p.startsWith('risk'))).toBe(false)
+  })
+  it('flags risk on panel at 3:1', () => {
+    const i = contrastIssues({ ...goodLight, risk: goodLight.panel }).find((x) => x.pair === 'risk on panel')!
+    expect(i.required).toBe(3)
+  })
   it('checks panel, accentText on accent, accent on track', () => {
     const pairs = contrastIssues({ ...goodLight, panel: '#1d4ed8', accentText: '#1d4ed9', track: '#1d4ed8' }).map((i) => i.pair)
     expect(pairs).toEqual(expect.arrayContaining(['ring on panel', 'accentText on accent', 'accent on track']))
