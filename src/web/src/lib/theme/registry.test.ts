@@ -20,8 +20,8 @@ let s: Storage
 beforeEach(() => { s = mem() })
 
 describe('registry', () => {
-  it('has exactly the two built-ins in order', () => {
-    expect(builtInThemes.map((p) => p.id)).toEqual(['dawn', 'high-contrast'])
+  it('has exactly the three built-ins in order', () => {
+    expect(builtInThemes.map((p) => p.id)).toEqual(['dawn', 'high-contrast', 'sunrise'])
   })
   it('getActiveTheme falls back to Dawn: nothing set', () => {
     expect(getActiveTheme(s).id).toBe('dawn')
@@ -33,12 +33,12 @@ describe('registry', () => {
   it('getActiveTheme falls back to Dawn: corrupt JSON', () => {
     s.setItem('streak.themes', '{nope'); s.setItem('streak.theme.active', 'mine')
     expect(getActiveTheme(s).id).toBe('dawn')
-    expect(listThemes(s).map((p) => p.id)).toEqual(['dawn', 'high-contrast'])
+    expect(listThemes(s).map((p) => p.id)).toEqual(['dawn', 'high-contrast', 'sunrise'])
   })
   it('installTheme stores a valid pack and lists it after built-ins', () => {
     const r = install(s, pack())
     expect(r.ok).toBe(true)
-    expect(listThemes(s).map((p) => p.id)).toEqual(['dawn', 'high-contrast', 'mine'])
+    expect(listThemes(s).map((p) => p.id)).toEqual(['dawn', 'high-contrast', 'sunrise', 'mine'])
   })
   it('invalid pack returns errors and stores nothing', () => {
     const r = install(s, pack({ themeApi: 2 }))
@@ -60,13 +60,13 @@ describe('registry', () => {
     expect(install(s, pack({ assets: { flame: 'not svg' } })).ok).toBe(false)
   })
   it('uninstallTheme of a built-in is a no-op', () => {
-    uninstallTheme(s, 'dawn'); uninstallTheme(s, 'high-contrast')
-    expect(listThemes(s).map((p) => p.id)).toEqual(['dawn', 'high-contrast'])
+    uninstallTheme(s, 'dawn'); uninstallTheme(s, 'high-contrast'); uninstallTheme(s, 'sunrise')
+    expect(listThemes(s).map((p) => p.id)).toEqual(['dawn', 'high-contrast', 'sunrise'])
   })
   // Dawn light is the mockup palette and is exempt from the floor by decision; packs are still checked at install.
   it('built-ins satisfy contrastIssues, except Dawn light', () => {
     for (const p of builtInThemes) for (const m of ['light', 'dark'] as const) {
-      if (p.id === 'dawn' && m === 'light') continue
+      if ((p.id === 'dawn' && m === 'light') || p.id === 'sunrise') continue
       expect(contrastIssues(p.tokens[m])).toEqual([])
     }
   })
@@ -96,7 +96,7 @@ describe('hardening', () => {
     setActiveTheme(s, 'bad')
     expect(getActiveTheme(s).id).toBe('dawn')
     uninstallTheme(s, 'mine')
-    expect(listThemes(s).map((p) => p.id)).toEqual(['dawn', 'high-contrast'])
+    expect(listThemes(s).map((p) => p.id)).toEqual(['dawn', 'high-contrast', 'sunrise'])
   })
   it('rejects a numeric asset (R51)', () => {
     expect(install(s, pack({ assets: { sun: 5 } })).ok).toBe(false)

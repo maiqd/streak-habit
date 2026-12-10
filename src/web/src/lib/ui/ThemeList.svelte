@@ -74,7 +74,7 @@
     <li>
       <span class="name">{t.name}{#if t.id === activeId} <strong class="badge">Active</strong>{/if}</span>
       {#if t.id !== activeId}<button onclick={() => select(t.id)} aria-label={`Use ${t.name}`}>Use</button>{/if}
-      {#if !['dawn', 'high-contrast'].includes(t.id)}<button onclick={() => uninstall(t.id, t.name)} aria-label={`Uninstall ${t.name}`}>Uninstall</button>{/if}
+      {#if !['dawn', 'high-contrast', 'sunrise'].includes(t.id)}<button onclick={() => uninstall(t.id, t.name)} aria-label={`Uninstall ${t.name}`}>Uninstall</button>{/if}
     </li>
   {/each}
 </ul>

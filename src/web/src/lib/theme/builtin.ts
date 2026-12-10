@@ -25,4 +25,13 @@ export const builtInThemes: ThemePack[] = [
       font: { body: 'system-ui, sans-serif', display: 'system-ui, sans-serif' }, radius, motion,
     },
   },
+  {
+    // The dawn-v3 mockup palette exactly, in both schemes (the mockup has no dark variant). Exempt from the contrast floor, like Dawn light.
+    id: 'sunrise', name: 'Sunrise', version: '1.0.0', themeApi: 1, view,
+    tokens: {
+      light: { bg: ['#cfdcff', '#e6ebff', '#fff1e6'], panel: '#f7f7fc', text: '#1b2142', textMuted: '#667099', accent: '#ff7a45', accentText: '#ffffff', ring: '#9da8ca', track: '#e2e5ee' },
+      dark: { bg: ['#cfdcff', '#e6ebff', '#fff1e6'], panel: '#f7f7fc', text: '#1b2142', textMuted: '#667099', accent: '#ff7a45', accentText: '#ffffff', ring: '#9da8ca', track: '#e2e5ee' },
+      font, radius, motion,
+    },
+  },
 ]
