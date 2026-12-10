@@ -38,13 +38,13 @@
     return () => mq.removeEventListener('change', sync)
   })
   const openHabit = $derived(vm.habits.find((h) => h.subject.id === openId))
-  // Phone only: which habit's calendar is collapsed. Keyed by id so another habit never inherits it; session-only.
-  let calHiddenId = $state<string | null>(null)
-  const hideCal = $derived(calHiddenId !== null && calHiddenId === openId && !wide)
-  // Phone: tapping the open habit's name collapses its calendar; tapping another name opens that habit.
+  // Phone only: which habit's calendar is expanded (none by default). Keyed by id so another habit never inherits it; session-only.
+  let calShownId = $state<string | null>(null)
+  const hideCal = $derived(!wide && calShownId !== openId)
+  // Phone: tapping the open habit's name toggles its calendar; tapping another name selects that habit, calendar closed.
   function tapName(id: string) {
-    if (id === openId && !wide) calHiddenId = calHiddenId === id ? null : id
-    else { calHiddenId = null; actions.openHabit(id) }
+    if (id === openId && !wide) calShownId = calShownId === id ? null : id
+    else { calShownId = null; actions.openHabit(id) }
   }
 
   // Laptop keys. The selection is the open habit; Up/Down clamp at the ends.
