@@ -63,4 +63,4 @@ Schema tests for the new fields (valid, invalid enum, missing = defaults, old pa
 ## Left to the builder / open points
 - Exact `flame2`/`risk` defaults; font loading; whether to include "pairs well".
 - Desktop (LaptopLayout) behaviour per layout; the mockup is phone-only.
-- Streak value for "at risk" when several habits have different streaks (the mockup shows one combined streak; the app has per-habit streaks, so the hero needs a definition, such as the longest current streak or a count of habits at risk). This one needs the user's call before step 3.
+- Decided (user, 2026-12-10): the Fire hero's single number is the **count of habits at risk** (undone today, streak above 0, after the evening hour), not the longest streak. Per-habit streaks stay on the rows. Before the evening hour (nothing at risk yet) the hero needs a calm state; the builder proposes it in step 3 (mockup shows "N to go today").
