@@ -1,15 +1,22 @@
 <script lang="ts">
   import { toLocalDate } from '../domain/dates'
 import { paintAppearance } from '../theme/appearance'
+  import Sheet from './Sheet.svelte'
+  import { builtInThemes } from '../theme/builtin'
   import { getActiveTheme, installTheme, listThemes, setActiveTheme, uninstallTheme } from '../theme/registry'
 
-  let { storage }: { storage: Storage } = $props()
+  let { storage, onchange }: { storage: Storage; onchange?: () => void } = $props()
   const MAX = 200_000
   let rev = $state(0) // bumped after every storage change so the derived lists re-read
   const themes = $derived.by(() => { void rev; return listThemes(storage) })
   const activeId = $derived.by(() => { void rev; return getActiveTheme(storage).id })
   let errors = $state<string[]>([])
   let url = $state('')
+  let adding = $state(false)
+  let menuFor = $state<string | null>(null)
+
+  const gradient = (t: (typeof themes)[number]) => { const b = t.tokens.light.bg; return `linear-gradient(150deg, ${b[0]}, ${b[1] ?? b[0]} 50%, ${b[2] ?? b[1] ?? b[0]})` }
+  const BUILT_IN = builtInThemes.map((p) => p.id)
 
   const scheme = () => (typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
 
@@ -20,6 +27,7 @@ import { paintAppearance } from '../theme/appearance'
       paintAppearance(document.documentElement, storage, scheme(), toLocalDate(new Date()))
     } catch { errors = ['Could not save the theme choice.'] }
     rev++
+    onchange?.()
   }
   function uninstall(id: string, name: string) {
     errors = []
@@ -28,12 +36,16 @@ import { paintAppearance } from '../theme/appearance'
       uninstallTheme(storage, id)
       if (wasActive) paintAppearance(document.documentElement, storage, scheme(), toLocalDate(new Date()))
     } catch { errors = [`Could not uninstall ${name}.`] }
+    menuFor = null
     rev++
+    onchange?.()
   }
   function install(text: string) {
     const r = installTheme(storage, text)
     errors = r.ok ? [] : r.errors
+    if (r.ok) { adding = false; url = '' }
     rev++
+    onchange?.()
   }
   async function fromFile(e: Event) {
     const input = e.currentTarget as HTMLInputElement
@@ -70,40 +82,67 @@ import { paintAppearance } from '../theme/appearance'
   }
 </script>
 
-<ul>
+<svelte:window onclick={(e) => { if (menuFor && !(e.target as HTMLElement).closest('.menu, .more')) menuFor = null }} />
+
+<ul class="themes">
   {#each themes as t (t.id)}
     <li>
-      <span class="name">{t.name}{#if t.id === activeId} <strong class="badge">Active</strong>{/if}</span>
-      {#if t.id !== activeId}<button onclick={() => select(t.id)} aria-label={`Use ${t.name}`}>Use</button>{/if}
-      {#if !['dawn', 'high-contrast', 'sunrise'].includes(t.id)}<button onclick={() => uninstall(t.id, t.name)} aria-label={`Uninstall ${t.name}`}>Uninstall</button>{/if}
+      <button class="th" aria-pressed={t.id === activeId} aria-label={`Use ${t.name}`} onclick={() => select(t.id)}>
+        <span class="dot" style:background={gradient(t)}><i style:background={t.tokens.light.accent}></i></span>
+        <span class="nm">{t.name}</span>
+      </button>
+      {#if !BUILT_IN.includes(t.id)}
+        <button class="more" aria-label={`${t.name} options`} aria-expanded={menuFor === t.id} onclick={() => (menuFor = menuFor === t.id ? null : t.id)}>⋯</button>
+        {#if menuFor === t.id}<div class="menu"><button class="danger" onclick={() => uninstall(t.id, t.name)} aria-label={`Uninstall ${t.name}`}>Uninstall</button></div>{/if}
+      {/if}
     </li>
   {/each}
+  <li><button class="th add" aria-label="Add theme" onclick={() => { adding = true; errors = [] }}><span class="dot">+</span><span class="nm">Add</span></button></li>
 </ul>
+{#if errors.length && !adding}
+  <div role="alert"><ul class="errs">{#each errors as e, i (i)}<li>{e}</li>{/each}</ul></div>
+{/if}
 
-<label class="file">Install from file <input type="file" accept="application/json,.json" onchange={fromFile} /></label>
-<div class="url">
-  <label>Theme URL <input type="url" bind:value={url} placeholder="https://" /></label>
-  <button onclick={fromUrl}>Install from URL</button>
-</div>
-{#if errors.length}
-  <div role="alert"><ul>{#each errors as e, i (i)}<li>{e}</li>{/each}</ul></div>
+{#if adding}
+  <Sheet title="Add a theme" onclose={() => { adding = false; errors = [] }}>
+    <label class="drop"><b>Install from file</b><span>.json, up to 200 KB</span><input type="file" aria-label="Install from file" accept="application/json,.json" onchange={fromFile} /></label>
+    <p class="or">or</p>
+    <label class="url">Theme URL <input type="url" bind:value={url} placeholder="https://example.com/theme.json" /></label>
+    {#if errors.length}
+      <div role="alert"><ul class="errs">{#each errors as e, i (i)}<li>{e}</li>{/each}</ul></div>
+    {/if}
+    <div class="actions">
+      <button onclick={() => { adding = false; errors = [] }}>Cancel</button>
+      <button class="primary" onclick={fromUrl}>Install from URL</button>
+    </div>
+  </Sheet>
 {/if}
 
 <style>
-  ul { list-style: none; margin: 0; padding: 0; }
-  li { display: flex; align-items: center; gap: 8px; min-height: 44px; }
-  .name { flex: 1; }
-  .badge { margin-left: 6px; padding: 2px 10px; border-radius: 999px; background: var(--accent); color: var(--accent-text); font-size: 12px; }
-  li { border-bottom: 1px solid var(--track); }
-  li:last-child { border-bottom: 0; }
-  button { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--ring); background: transparent; color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
-  label { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
-  input { font: inherit; color: var(--text); }
-  input[type='url'] { min-height: 44px; box-sizing: border-box; padding: 0 14px; border-radius: 12px; border: 1px solid var(--ring); background: var(--track); }
-  input[type='url']::placeholder { color: var(--text-muted); }
-  .url { display: flex; gap: 8px; align-items: flex-end; }
-  .url button { flex: none; }
-  .url label { flex: 1; margin: 0; }
-  [role='alert'] { margin-top: 8px; border: 2px solid var(--accent); border-radius: 12px; padding: 8px; }
+  .themes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px 8px; }
+  .themes > li { position: relative; display: flex; justify-content: center; }
+  .th { background: none; border: 0; padding: 0; min-height: 44px; color: var(--text); font: 600 12px var(--font-body, inherit); cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .dot { position: relative; width: 62px; height: 62px; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--text) 14%, transparent); box-sizing: border-box; display: grid; place-items: center; font-size: 28px; color: var(--text-muted); }
+  .dot i { position: absolute; right: 2px; bottom: 2px; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--panel); }
+  .th[aria-pressed='true'] .dot { outline: 3px solid var(--accent); outline-offset: 3px; }
+  .th[aria-pressed='true'] .dot::before { content: '✓'; position: absolute; inset: 0; display: grid; place-items: center; font-size: 20px; font-weight: 800; color: #fff; text-shadow: 0 1px 3px #0008; }
+  .add .dot { border: 2px dashed var(--ring); }
+  .nm { text-align: center; line-height: 1.15; }
+  @media (prefers-reduced-motion: no-preference) { .dot { transition: transform 250ms cubic-bezier(0.34, 1.56, 0.64, 1); } .th:active .dot { transform: scale(0.92); } }
+  .more { position: absolute; top: -4px; right: 2px; width: 26px; height: 26px; border-radius: 50%; background: var(--panel); border: 1px solid var(--ring); color: var(--text); cursor: pointer; padding: 0; line-height: 1; }
+  .menu { position: absolute; top: 24px; right: -4px; z-index: 4; background: var(--panel); border: 1px solid var(--ring); border-radius: 14px; padding: 4px; box-shadow: 0 10px 30px #0004; }
+  .menu button { min-height: 44px; padding: 0 14px; border: 0; background: none; font: inherit; font-weight: 600; color: var(--text); border-radius: 10px; cursor: pointer; white-space: nowrap; }
+  .menu .danger { color: var(--risk); }
+  .errs { list-style: none; margin: 0; padding: 0; }
+  [role='alert'] { border: 2px solid var(--risk); color: var(--risk); border-radius: 12px; padding: 8px 12px; font-size: 14px; }
+  .drop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 96px; border: 2px dashed var(--ring); border-radius: 18px; color: var(--text-muted); cursor: pointer; text-align: center; }
+  .drop b { color: var(--text); }
+  .drop input { max-width: 100%; margin-top: 4px; font-size: 13px; }
+  .or { margin: 0; text-align: center; color: var(--text-muted); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; }
+  .url { display: flex; flex-direction: column; gap: 4px; }
+  .url input { font: inherit; min-height: 48px; padding: 0 16px; border-radius: 14px; border: 1.5px solid var(--ring); background: var(--bg-1); color: var(--text); width: 100%; box-sizing: border-box; }
+  .actions { display: flex; gap: 8px; }
+  .actions button { flex: 1; min-height: 44px; border-radius: 999px; border: 1px solid var(--ring); background: transparent; color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+  .actions .primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
   :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 </style>

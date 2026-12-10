@@ -1,0 +1,12 @@
+import type { Layout } from '../theme/appearance'
+
+// Tiny static wireframes for the layout cards (trusted constants, drawn in currentColor).
+const heat = [12, 34, 56].map((y, r) => `<rect x="5" y="${y}" width="50" height="18" rx="4" fill="none" stroke="currentColor"/>${Array.from({ length: 12 }, (_, i) => `<rect x="${8 + i * 4}" y="${y + 10}" width="3" height="5" rx="1" opacity="${(i * 7 + r * 5) % 4 ? 1 : 0.3}"/>`).join('')}<circle cx="12" cy="${y + 5}" r="2.4"/>`).join('')
+
+export const LAYOUT_WIRE: Record<Layout, string> = {
+  'sun-list': '<svg viewBox="0 0 60 80" aria-hidden="true"><path d="M14 22a16 16 0 0 1 32 0z" fill="currentColor" opacity=".9"/><path d="M4 22h52" stroke="currentColor" opacity=".3"/><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="36" r="4"/><circle cx="12" cy="50" r="4"/><circle cx="12" cy="64" r="4"/></g><g stroke="currentColor" stroke-width="3" stroke-linecap="round" opacity=".45"><path d="M22 36h26M22 50h20M22 64h24"/></g></svg>',
+  'fire-list': '<svg viewBox="0 0 60 80" aria-hidden="true"><path d="M30 4c3 9 10 12 10 22a10 10 0 0 1-20 0c0-4 2-7 4-9 0 4 2 6 4 6-1-8-1-12 2-19z" fill="currentColor"/><rect x="6" y="40" width="48" height="12" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><g fill="currentColor" opacity=".4"><rect x="6" y="58" width="48" height="8" rx="4"/><rect x="6" y="70" width="48" height="8" rx="4"/></g></svg>',
+  'tile-grid': '<svg viewBox="0 0 60 80" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="8" width="23" height="28" rx="6"/><rect x="32" y="8" width="23" height="28" rx="6"/><rect x="5" y="42" width="23" height="28" rx="6"/><rect x="32" y="42" width="23" height="28" rx="6"/></g><g fill="currentColor"><circle cx="22" cy="30" r="3"/><circle cx="49" cy="30" r="3" opacity=".4"/><circle cx="22" cy="64" r="3" opacity=".4"/><circle cx="49" cy="64" r="3"/></g></svg>',
+  focus: '<svg viewBox="0 0 60 80" aria-hidden="true"><circle cx="30" cy="34" r="20" fill="none" stroke="currentColor" stroke-width="3"/><path d="M21 34l6 6 12-12" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><g fill="currentColor"><circle cx="22" cy="68" r="3"/><circle cx="30" cy="68" r="3" opacity=".4"/><circle cx="38" cy="68" r="3" opacity=".4"/></g></svg>',
+  'heat-rows': `<svg viewBox="0 0 60 80" aria-hidden="true"><g fill="currentColor">${heat}</g></svg>`,
+}

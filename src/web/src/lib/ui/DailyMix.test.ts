@@ -12,14 +12,14 @@ afterEach(cleanup)
 describe('DailyMix', () => {
   it('is off by default and hides the rotate options and today line', () => {
     render(DailyMix, { storage: mem() })
-    expect(screen.getByRole('checkbox', { name: /surprise me each day/i })).not.toBeChecked()
+    expect(screen.getByRole('switch', { name: /surprise me each day/i })).not.toBeChecked()
     expect(screen.queryByRole('checkbox', { name: /themes/i })).toBeNull()
     expect(screen.queryByText(/today:/i)).toBeNull()
   })
   it('turning it on stores the setting, shows the options and paints a themed day', async () => {
     const storage = mem()
     render(DailyMix, { storage })
-    await fireEvent.click(screen.getByRole('checkbox', { name: /surprise me each day/i }))
+    await fireEvent.click(screen.getByRole('switch', { name: /surprise me each day/i }))
     expect(getMix(storage).on).toBe(true)
     expect(screen.getByRole('checkbox', { name: /themes/i })).toBeChecked()
     expect(screen.getByRole('checkbox', { name: /animations/i })).toBeChecked()
@@ -29,7 +29,7 @@ describe('DailyMix', () => {
   it('has a Rotate layouts option that is off until ticked', async () => {
     const storage = mem()
     render(DailyMix, { storage })
-    await fireEvent.click(screen.getByRole('checkbox', { name: /surprise me each day/i }))
+    await fireEvent.click(screen.getByRole('switch', { name: /surprise me each day/i }))
     const box = screen.getByRole('checkbox', { name: /layouts/i })
     expect(box).not.toBeChecked()
     await fireEvent.click(box)
@@ -38,7 +38,7 @@ describe('DailyMix', () => {
   it('unticking a rotate option stores it', async () => {
     const storage = mem()
     render(DailyMix, { storage })
-    await fireEvent.click(screen.getByRole('checkbox', { name: /surprise me each day/i }))
+    await fireEvent.click(screen.getByRole('switch', { name: /surprise me each day/i }))
     await fireEvent.click(screen.getByRole('checkbox', { name: /animations/i }))
     expect(getMix(storage).rotate).toEqual({ theme: true, fx: false, layout: false })
   })

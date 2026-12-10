@@ -25,7 +25,7 @@ describe('LayoutPicker', () => {
   it('the evening warning is on by default and can be turned off', async () => {
     const storage = mem()
     render(LayoutPicker, { storage })
-    const box = screen.getByRole('checkbox', { name: /evening streak warning/i })
+    const box = screen.getByRole('switch', { name: /evening streak warning/i })
     expect(box).toBeChecked()
     expect(getWarn(storage)).toBe(true)
     await fireEvent.click(box)

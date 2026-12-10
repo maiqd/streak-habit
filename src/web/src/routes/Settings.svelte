@@ -7,12 +7,14 @@
   import Legend from '../lib/ui/Legend.svelte'
   import DailyMix from '../lib/ui/DailyMix.svelte'
   import LayoutPicker from '../lib/ui/LayoutPicker.svelte'
+  import LookStrip from '../lib/ui/LookStrip.svelte'
   import ThemeList from '../lib/ui/ThemeList.svelte'
 
   let { store, storage = localStorage }: { store: ReturnType<typeof createStore>; storage?: Storage } = $props()
   let error = $state('')
   let pending = $state<{ doc: StreakDoc; preview: MergePreview; now: Date } | null>(null)
   let legend = $state(false)
+  let rev = $state(0) // bumped when an appearance setting changes, so the look strip re-reads
 
   async function pick(e: Event) {
     const input = e.currentTarget as HTMLInputElement
@@ -47,45 +49,44 @@
   </header>
 
   <section>
-    <h2>Account</h2>
-    <p class="muted">Your habits live on this device. Sign in to sync them across devices (coming soon).</p>
-    <button class="primary" onclick={() => router.go('/login')}>Sign in</button>
+    <h2>Appearance</h2>
+    <LookStrip {storage} {rev} />
+    <DailyMix {storage} onchange={() => rev++} />
+    <h3>Theme</h3>
+    <ThemeList {storage} onchange={() => rev++} />
+    <h3>Layout</h3>
+    <LayoutPicker {storage} onchange={() => rev++} />
   </section>
 
   <section>
-    <h2>Export</h2>
-    <p>Save all your habits to a file.</p>
-    <button class="primary" disabled={!!store.loadError} onclick={() => downloadExport(store)}>Export data</button>
-  </section>
-
-  <section>
-    <h2>Import</h2>
+    <h2>Your data</h2>
+    <p class="muted">Everything lives on this device. Back it up whenever you like.</p>
+    <div class="two">
+      <button class="big primary" aria-label="Export data" disabled={!!store.loadError} onclick={() => downloadExport(store)}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 20h14" /></svg>Export data<small>Save a file</small>
+      </button>
+      <label class="big" class:off={!!store.loadError}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 20h14" /></svg>Import<small>From a file</small>
+        <input class="sr" type="file" aria-label="Import from file" accept="application/json,.json" disabled={!!store.loadError} onchange={pick} />
+      </label>
+    </div>
     {#if store.loadError}
       <p>Import is unavailable while your saved data has a problem. Fix that on the home screen first.</p>
     {/if}
-    <label>Import from file <input type="file" accept="application/json,.json" disabled={!!store.loadError} onchange={pick} /></label>
     {#if error}<p role="alert">{error}</p>{/if}
     {#if pending}
       {@const p = pending.preview}
       <p>{p.subjectsAdded} habit added, {p.subjectsReplaced} replaced; {p.entriesAdded} entries added, {p.entriesReplaced} replaced.</p>
-      <button class="primary" onclick={confirm}>Confirm import</button>
-      <button onclick={() => (pending = null)}>Cancel</button>
+      <div class="two">
+        <button class="primary" onclick={confirm}>Confirm import</button>
+        <button onclick={() => (pending = null)}>Cancel</button>
+      </div>
     {/if}
   </section>
 
-  <section>
-    <h2>Themes</h2>
-    <ThemeList {storage} />
-  </section>
-
-  <section>
-    <h2>Layout</h2>
-    <LayoutPicker {storage} />
-  </section>
-
-  <section>
-    <h2>Daily mix</h2>
-    <DailyMix {storage} />
+  <section class="account">
+    <p class="muted">Your habits live on this device. Sign in to sync them across devices (coming soon).</p>
+    <button onclick={() => router.go('/login')}>Sign in</button>
   </section>
 </main>
 
@@ -96,9 +97,21 @@
   header { display: flex; align-items: center; gap: 8px; }
   h1 { flex: 1; margin: 0; font-family: var(--font-display); font-size: 36px; font-weight: 400; }
   section { background: var(--panel); border-radius: var(--radius-panel); padding: 20px; display: flex; flex-direction: column; gap: 12px; animation: in 450ms ease-out both; }
-  section:nth-of-type(2) { animation-delay: 60ms; } section:nth-of-type(3) { animation-delay: 120ms; } section:nth-of-type(4) { animation-delay: 180ms; } section:nth-of-type(5) { animation-delay: 240ms; } section:nth-of-type(6) { animation-delay: 300ms; }
+  section:nth-of-type(2) { animation-delay: 60ms; } section:nth-of-type(3) { animation-delay: 120ms; }
   @keyframes in { from { opacity: 0; transform: translateY(12px); } }
   .muted { color: var(--text-muted); font-size: 14px; }
+  h3 { margin: 4px 0 -4px; font: 700 11px var(--font-body); letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-muted); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .big { position: relative; min-height: 76px; border-radius: 18px; padding: 0 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 1.5px solid var(--ring); background: transparent; color: var(--text); font: 700 15px var(--font-body); cursor: pointer; }
+  .big.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+  .big svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .big small { font-weight: 400; font-size: 12px; opacity: 0.8; }
+  .big.off { opacity: 0.5; cursor: not-allowed; }
+  .sr { position: absolute; inset: 0; opacity: 0; cursor: inherit; }
+  .big:has(.sr:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .account { flex-direction: row; align-items: center; padding: 14px 18px; }
+  .account p { flex: 1; font-size: 13.5px; }
+  .account button { min-height: 40px; padding: 0 16px; }
   h2 { margin: 0; font-family: var(--font-display); font-size: 26px; font-weight: 400; }
   p { margin: 0; }
   label { display: flex; flex-direction: column; gap: 4px; }
