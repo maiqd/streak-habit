@@ -3,7 +3,7 @@ import { completionOf, headline, sunProgress } from './domain/progress'
 import { toLocalDate } from './domain/dates'
 import type { LocalDate, StreakDoc, Subject } from './domain/types'
 
-export interface HabitVM { subject: Subject; state: HabitState; completion: number; amountLabel: string | null; canSpend(date: LocalDate): boolean }
+export interface HabitVM { subject: Subject; state: HabitState; completion: number; value: number; amountLabel: string | null; canSpend(date: LocalDate): boolean }
 export interface ViewModel { today: LocalDate; habits: HabitVM[]; progress: number; headline: string }
 
 export function buildViewModel(doc: StreakDoc, now: Date): ViewModel {
@@ -18,10 +18,11 @@ export function buildViewModel(doc: StreakDoc, now: Date): ViewModel {
       const e = entries.find((x) => x.deletedAt == null && x.date === today)
       const goal = goalOn(subject, today)
       const unit = subject.unit ? ` ${subject.unit}` : ''
-      const value = (e && !e.isFireFilled ? (e.value ?? 0) : 0).toFixed(1)
+      const raw = e && !e.isFireFilled ? (e.value ?? 0) : 0
+      const value = raw.toFixed(1)
       return {
         subject, state,
-        completion: completionOf(subject, entries, today),
+        completion: completionOf(subject, entries, today), value: raw,
         amountLabel: subject.type === 'check' ? null : goal != null ? `${value} of ${goal}${unit}` : `${value}${unit}`,
         canSpend: (date) => canSpendFire(subject, entries, date, today),
       }

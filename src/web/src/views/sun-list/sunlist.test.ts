@@ -19,7 +19,7 @@ function makeVm() {
   doc = addSubject(doc, { name: 'Run', type: 'quantity', unit: 'km', goal: 3 }, new Date(2026, 10, 25))
   return buildViewModel(doc, NOW)
 }
-const mkActions = () => ({ toggleToday: vi.fn(), openAmount: vi.fn(), edit: vi.fn(), legend: vi.fn(), undo: vi.fn(), openHabit: vi.fn(), spendFire: vi.fn(), add: vi.fn() })
+const mkActions = () => ({ toggleToday: vi.fn(), openAmount: vi.fn(), increment: vi.fn(), fires: vi.fn(), edit: vi.fn(), legend: vi.fn(), undo: vi.fn(), openHabit: vi.fn(), spendFire: vi.fn(), add: vi.fn() })
 afterEach(() => { cleanup(); vi.useRealTimers() })
 
 describe('SunListView', () => {
@@ -126,28 +126,14 @@ describe('toast ownership', () => {
     render(Home, { store })
     return store
   }
-  it('Home: tap shows toast, Undo restores and hides it', async () => {
+  it('Home: tapping and untapping a habit shows no toast and no Undo', async () => {
     const store = home()
     await fireEvent.click(screen.getByRole('button', { name: 'Guitar practice, mark done' }))
-    expect(screen.getByText('Guitar practice done')).toBeInTheDocument()
     expect(store.vm.habits[0].state.todayDone).toBe(true)
-    await fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(screen.queryByRole('status')).toBeNull()
+    await fireEvent.click(screen.getByRole('button', { name: 'Guitar practice, mark not done' }))
     expect(store.vm.habits[0].state.todayDone).toBe(false)
-    expect(screen.queryByText('Guitar practice done')).toBeNull()
-    store.dispose()
-  })
-  it('Home: toast auto-dismisses at 5000 ms and re-renders do not restart it', async () => {
-    vi.useFakeTimers()
-    const store = home()
-    await fireEvent.click(screen.getByRole('button', { name: 'Guitar practice, mark done' }))
-    vi.advanceTimersByTime(3000)
-    await fireEvent.click(screen.getByRole('button', { name: 'Guitar practice, mark not done' })) // new tap, new toast
-    vi.advanceTimersByTime(3000)
-    expect(screen.getByText('Guitar practice cleared')).toBeInTheDocument()
-    store.tick() // unrelated state change must not restart the timer
-    vi.advanceTimersByTime(2000)
-    await Promise.resolve()
-    expect(screen.queryByText('Guitar practice cleared')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull()
     store.dispose()
   })
   it('toast prop with canUndo false has no Undo button', () => {
