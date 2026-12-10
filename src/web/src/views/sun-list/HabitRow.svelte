@@ -8,8 +8,8 @@
 
   import { longPress } from '../../lib/ui/longPress'
 
-  let { habit, today, open, calendar = true, weeksShown, onToggle, onOpen, onEarlier, onSpend, onAmount, onIncrement, onFires, onEdit, onLegend }: {
-    habit: HabitVM; today: LocalDate; open: boolean; calendar?: boolean; weeksShown: number
+  let { habit, today, atRisk = false, open, calendar = true, weeksShown, onToggle, onOpen, onEarlier, onSpend, onAmount, onIncrement, onFires, onEdit, onLegend }: {
+    habit: HabitVM; today: LocalDate; atRisk?: boolean; open: boolean; calendar?: boolean; weeksShown: number
     onToggle: () => void; onOpen: () => void; onEarlier: () => void; onSpend: (date: LocalDate) => void
     onAmount: () => void; onIncrement: () => void; onFires: () => void; onEdit: () => void; onLegend: () => void
   } = $props()
@@ -38,7 +38,7 @@
         {#each strip as d (d)}<i class={habit.state.status(d)}></i>{/each}
       </span>
     </div>
-    <span class="streak" role="img" aria-label="Streak {habit.state.streak}">{habit.state.streak}</span>
+    <span class="streak" class:risk={atRisk} role="img" aria-label="Streak {habit.state.streak}">{habit.state.streak}</span>
     <button class="more" aria-label="{habit.subject.name}, edit" onclick={onEdit}>⋯</button>
   </div>
   {#if open && calendar}
@@ -72,6 +72,7 @@
   .strip .before-start, .strip .future { opacity: 0.35; }
   .strip .done { animation: pop 400ms ease-out; }
   @keyframes pop { 50% { transform: scale(1.5); } }
+  .streak.risk { color: var(--risk); }
   .streak { font-size: 26px; font-weight: 600; min-width: 28px; text-align: right; color: var(--text-muted); letter-spacing: -0.02em; }
   .more { min-width: 44px; min-height: 44px; background: transparent; border: 0; color: var(--text-muted); font-size: 22px; cursor: pointer; }
   @media (min-width: 900px) {

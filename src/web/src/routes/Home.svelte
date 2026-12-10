@@ -12,7 +12,7 @@
   import HabitSheet from '../lib/ui/HabitSheet.svelte'
   import Legend from '../lib/ui/Legend.svelte'
   import Welcome from '../lib/ui/Welcome.svelte'
-  import { effectiveLayout, type Layout } from '../lib/theme/appearance'
+  import { effectiveLayout, getWarn, type Layout } from '../lib/theme/appearance'
   import type { Component } from 'svelte'
   import FireListView from '../views/fire-list/FireListView.svelte'
   import FocusView from '../views/focus/FocusView.svelte'
@@ -101,7 +101,7 @@
 {#if !store.loadError && shouldShowNudge(store.doc, store.now)}
   <ExportNudge onExport={() => downloadExport(store)} onDismiss={() => store.dispatch((d, n) => dismissNudge(d, n))} />
 {/if}
-<View vm={store.vm} {actions} {openId} {toast} />
+<View vm={store.vm} {actions} {openId} {toast} warn={getWarn(storage)} />
 
 {#if !store.doc.onboardingSeen}
   <Welcome onAddHabit={actions.add} onDismiss={() => store.dispatch((d, n) => markSeen(d, 'onboarding', n))} />
