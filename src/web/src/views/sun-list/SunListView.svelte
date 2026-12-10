@@ -14,11 +14,14 @@
     }
     openId: string | null
     toast: { text: string; canUndo: boolean } | null
+    // Evening streak warning; on unless the user turned it off. Only the Sun list reads it.
+    warn?: boolean
   }
 </script>
 
 <script lang="ts">
-  let { vm, actions, openId, toast }: ViewProps = $props()
+  let { vm, actions, openId, toast, warn = true }: ViewProps = $props()
+  const risk = $derived(warn && vm.evening ? vm.atRisk : [])
   // The toast object is owned by the caller; a new object (a new tap) starts a new 5 s timer.
   let dismissed = $state<object | null>(null)
   let weeksShown = $state(3)
@@ -77,7 +80,7 @@
 
 <svelte:window onkeydown={onKey} />
 
-<main class:wide>
+<main class:wide data-layout="sun-list">
   <div class="left">
   <header>
     <span class="date">{dateText}</span>
@@ -103,10 +106,11 @@
     </div>
   {:else}
     <h1>{vm.headline}</h1>
+    {#if risk.length}<p class="risk-line" role="status">{risk.length} left tonight</p>{/if}
   {/if}
   <ul aria-label="Habits">
     {#each vm.habits as h (h.subject.id)}
-      <HabitRow habit={h} today={vm.today} open={h.subject.id === openId && !hideCal} calendar={!wide} {weeksShown}
+      <HabitRow habit={h} today={vm.today} atRisk={risk.includes(h.subject.id)} open={h.subject.id === openId && !hideCal} calendar={!wide} {weeksShown}
         onToggle={() => actions.toggleToday(h.subject.id)} onOpen={() => tapName(h.subject.id)}
         onEarlier={() => (weeksShown = Math.min(20, weeksShown + 1))} onSpend={(d) => actions.spendFire(h.subject.id, d)}
         onAmount={() => actions.openAmount(h.subject.id)} onIncrement={() => actions.increment(h.subject.id)} onFires={actions.fires} onEdit={() => actions.edit(h.subject.id)} onLegend={actions.legend} />
@@ -150,6 +154,7 @@
   /* Full-bleed on the phone; the sun is the hero, so it collapses to a slim band once the list scrolls under it. */
   .hero { position: sticky; top: 0; z-index: 1; background: var(--bg-0); margin: 0 -24px; }
   main.wide .hero { margin: 0; }
+  .risk-line { margin: -8px 4px 14px; font-weight: 700; color: var(--risk); }
   h1 { font-family: var(--font-display); font-size: 46px; line-height: 1; font-weight: 400; letter-spacing: -0.01em; margin: 2px 4px 16px; }
   main.wide h1 { font-size: clamp(64px, 7.2vw, 104px); margin: 4px 0 28px; }
   ul { padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px; }

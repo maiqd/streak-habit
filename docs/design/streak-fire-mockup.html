@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Streak: fire-first mockup + theme system (standalone prototype, not part of the build)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Instrument+Sans:wght@400;600;700&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Fraunces:opsz,wght@9..144,500;9..144,800&family=DM+Sans:wght@400;600;700&family=Syne:wght@600;800&family=Shrikhand&family=Playfair+Display:wght@500;800&family=Young+Serif&family=Unbounded:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; background: #15161c; color: #e8e8ef; font: 14px/1.5 'DM Sans', system-ui, sans-serif; display: flex; flex-wrap: wrap; gap: 40px; justify-content: center; align-items: flex-start; padding: 32px 20px; }
+h2 { font: 600 11px 'JetBrains Mono', monospace; letter-spacing: .14em; text-transform: uppercase; color: #8d8fa3; margin: 18px 0 8px; }
+.side { width: 380px; max-width: 100%; }
+.row { display: flex; gap: 6px; flex-wrap: wrap; }
+.side button { font: inherit; padding: 7px 12px; border-radius: 999px; border: 1px solid #3a3c4d; background: transparent; color: #e8e8ef; cursor: pointer; }
+.side button[aria-pressed=true] { background: #ff7a45; border-color: #ff7a45; color: #1a0f08; font-weight: 700; }
+.side button:disabled { opacity: .4; cursor: default; }
+pre { background: #0d0e12; border: 1px solid #2a2c3a; border-radius: 12px; padding: 14px; font: 12px/1.55 'JetBrains Mono', monospace; overflow: auto; color: #c9cbe0; margin: 0; }
+.note { color: #9a9cb0; font-size: 13px; margin: 6px 0 0; }
+
+/* ---------- the phone: everything inside reads only theme variables ---------- */
+.phone { width: 390px; height: 800px; border-radius: 44px; border: 10px solid #000; position: relative; overflow: hidden; display: flex; flex-direction: column;
+  background: linear-gradient(170deg, var(--bg-0), var(--bg-1) 55%, var(--bg-2)); color: var(--text); font-family: var(--font-body); transition: background .6s; box-shadow: 0 30px 80px #0008; }
+.status { height: 46px; flex: none; display: flex; align-items: flex-end; justify-content: space-between; padding: 0 28px 6px; font-weight: 700; font-size: 14px; }
+.scroll { flex: 1; overflow: auto; padding: 8px 20px 24px; scrollbar-width: none; }
+
+/* streak hero: the emotional centre */
+.hero { position: relative; text-align: center; padding: 14px 0 6px; }
+.fire { position: relative; width: 150px; height: 170px; margin: 0 auto; }
+.fire svg { width: 100%; height: 100%; overflow: visible; }
+.glow { position: absolute; inset: 20% 10% 0; border-radius: 50%; background: radial-gradient(closest-side, var(--flame-2), transparent 70%); opacity: .35; filter: blur(14px); animation: glow 3s ease-in-out infinite; }
+.num { font: 400 76px/0.9 var(--font-display); letter-spacing: -.02em; margin-top: -6px; }
+.num small { display: block; font: 700 13px var(--font-body); letter-spacing: .14em; text-transform: uppercase; color: var(--text-muted); margin-top: 8px; }
+.outer { fill: var(--accent); } .inner { fill: var(--flame-2); }
+.flame { transform-origin: 50% 92%; }
+.spark { fill: var(--flame-2); opacity: 0; display: none; }
+
+/* flame styles */
+[data-flame=flicker] .flame { animation: flicker 1.6s ease-in-out infinite; }
+[data-flame=sway] .flame { animation: sway 4.2s ease-in-out infinite; }
+[data-flame=sparks] .flame { animation: flicker 1.1s ease-in-out infinite; }
+[data-flame=sparks] .spark { display: block; animation: rise 2.2s ease-out infinite; }
+[data-flame=sparks] .spark:nth-of-type(2) { animation-delay: .7s; } [data-flame=sparks] .spark:nth-of-type(3) { animation-delay: 1.4s; }
+[data-flame=pulse] .flame { animation: beat 1s ease-in-out infinite; }
+[data-flame=hue] .flame { animation: flicker 1.3s ease-in-out infinite, hue 5s linear infinite; }
+@keyframes beat { 0%,40%,100% { transform: scale(1); } 15% { transform: scale(1.14); } 30% { transform: scale(1.03); } 55% { transform: scale(1.08); } }
+@keyframes hue { to { filter: hue-rotate(360deg); } }
+@keyframes flicker { 50% { transform: scale(1.08,1.16) rotate(-3deg); } }
+@keyframes sway { 0%,100% { transform: skewX(-5deg) scaleY(1); } 50% { transform: skewX(5deg) scaleY(1.07); } }
+@keyframes rise { 0% { opacity: 0; transform: translate(0,0); } 15% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx,10px),-120px); } }
+@keyframes glow { 50% { transform: scale(1.12); opacity: .5; } }
+
+/* streak states */
+.risk .flame { animation: gutter .9s steps(1) infinite !important; transform: scale(.72); }
+.risk .outer { fill: var(--risk); } .risk .inner { fill: var(--risk); opacity: .55; } .risk .glow, .risk .spark { display: none !important; }
+.risk .num { color: var(--risk); }
+@keyframes gutter { 0% { opacity: 1; } 30% { opacity: .55; } 50% { opacity: .9; } 75% { opacity: .5; } }
+.saved .flame { transform: scale(1.18); } .saved .glow { opacity: .7; }
+
+.banner { margin: 14px 0 4px; padding: 14px 16px; border-radius: var(--radius-panel); background: var(--panel); display: flex; flex-direction: column; gap: 10px; }
+.banner b { font-family: var(--font-display); font-size: 22px; font-weight: 400; }
+.banner p { margin: 0; color: var(--text-muted); font-size: 14px; }
+.risk .banner { border: 1.5px solid var(--risk); }
+.risk .banner b { color: var(--risk); }
+.clock { height: 6px; border-radius: 6px; background: var(--track); overflow: hidden; }
+.clock i { display: block; height: 100%; width: 22%; background: var(--risk); border-radius: 6px; }
+.saved .banner { background: var(--accent); color: var(--accent-text); } .saved .banner p { color: inherit; opacity: .85; }
+.week { display: flex; justify-content: center; gap: 8px; margin-top: 12px; }
+.week span { width: 26px; height: 26px; border-radius: var(--radius-circle); border: 1.5px solid var(--ring); display: grid; place-items: center; font-size: 11px; font-weight: 700; color: var(--text-muted); }
+.week .on { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+.week .today { border-style: dashed; color: var(--text); }
+.saved .week .today { background: var(--accent); border-style: solid; color: var(--accent-text); }
+.risk .week .today { border-color: var(--risk); color: var(--risk); animation: gutter .9s steps(1) infinite; }
+
+/* habit list */
+.habits { list-style: none; margin: 18px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.habit { display: flex; align-items: center; gap: 14px; background: var(--panel); border-radius: var(--radius-panel); padding: 12px 16px 12px 12px; }
+.habit .t { flex: 1; font-weight: 600; } .habit .t small { display: block; font-weight: 400; color: var(--text-muted); }
+.tap { position: relative; width: 52px; height: 52px; border-radius: var(--radius-circle); border: 2px solid var(--ring); background: transparent; color: var(--accent-text); cursor: pointer; display: grid; place-items: center; padding: 0; }
+.tap svg { width: 26px; height: 26px; stroke: currentColor; fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
+.tap.done { background: var(--accent); border-color: var(--accent); } .tap.done svg { opacity: 1; }
+.tap .p { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: var(--flame-2); pointer-events: none; }
+/* tap styles */
+[data-tap=pop] .tap.go { animation: pop .42s cubic-bezier(.34,1.56,.64,1); }
+[data-tap=pop] .tap.go::after { content: ''; position: absolute; inset: -2px; border-radius: inherit; border: 2px solid var(--accent); animation: ring .6s ease-out forwards; }
+[data-tap=burst] .tap.go .p { animation: burst .7s ease-out forwards; }
+[data-tap=stamp] .tap.go { animation: stamp .38s cubic-bezier(.2,1.6,.4,1); }
+[data-tap=confetti] .tap.go .p { width: 5px; height: 9px; border-radius: 1px; animation: confetti .95s ease-out forwards; }
+[data-tap=rays] .tap.go::before { content: ''; position: absolute; inset: -16px; border-radius: 50%; z-index: -1; background: repeating-conic-gradient(var(--flame-2) 0 7deg, transparent 7deg 30deg); animation: rays .7s ease-out forwards; }
+[data-tap=flip] .tap.go { animation: flip .55s cubic-bezier(.3,1.4,.5,1); }
+@keyframes confetti { to { transform: translate(var(--x), calc(var(--y) + 46px)) rotate(var(--rot)); opacity: 0; } }
+@keyframes rays { from { transform: scale(.5) rotate(0); opacity: 1; } to { transform: scale(1.5) rotate(50deg); opacity: 0; } }
+@keyframes flip { from { transform: perspective(300px) rotateY(-180deg) scale(.7); } }
+@keyframes pop { 40% { transform: scale(1.22); } } @keyframes ring { to { transform: scale(1.8); opacity: 0; } }
+@keyframes burst { to { transform: translate(var(--x), var(--y)) scale(.3); opacity: 0; } }
+@keyframes stamp { 0% { transform: scale(2) rotate(-14deg); opacity: 0; } 70% { transform: scale(.92) rotate(3deg); opacity: 1; } 100% { transform: none; } }
+
+.mix { margin-top: 18px; display: flex; align-items: center; gap: 8px; color: var(--text-muted); font-size: 12px; justify-content: center; }
+/* current layout (view 'sun-list'), kept as-is */
+/* one container per layout; only the active one shows */
+.scroll > .hero, .scroll > .habits, .scroll > .view { display: none; }
+[data-layout=fire] .hero, [data-layout=sun] #sunview, [data-layout=tiles] #tiles, [data-layout=focus] #focus, [data-layout=heat] #heat { display: block; } [data-layout=fire] .habits { display: flex; }
+.sum { display: flex; align-items: center; gap: 10px; margin: 4px 4px 14px; font: 400 30px/1 var(--font-display); } .sum small { font: 600 13px var(--font-body); color: var(--text-muted); } .sum svg { width: 34px; height: 34px; } .sum.risk { color: var(--risk); } .sum.risk .flame { animation: gutter .9s steps(1) infinite; transform: scale(.8); }
+.sum .outer { fill: var(--accent); } .sum.risk .outer { fill: var(--risk); }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.tile { background: var(--panel); border-radius: var(--radius-panel); padding: 16px; display: flex; flex-direction: column; gap: 6px; min-height: 190px; border: 1.5px solid transparent; }
+.tile.risk { border-color: var(--risk); } .tile .tn { font: 400 54px/1 var(--font-display); } .tile .tn svg { width: 26px; height: 26px; vertical-align: 6px; fill: var(--accent); margin-right: 4px; } .tile.risk .tn svg { fill: var(--risk); }
+.tile .nm { font-weight: 700; flex: 1; } .tile .tap { align-self: flex-end; }
+.focus { text-align: center; padding-top: 6px; } .focus .nm { font: 400 34px/1.1 var(--font-display); margin: 18px 0 4px; } .focus .tap { width: 150px; height: 150px; margin: 18px auto 0; border-width: 3px; } .focus .tap svg { width: 70px; height: 70px; }
+.dots { display: flex; justify-content: center; gap: 8px; margin-top: 26px; } .dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--track); } .dots .d { background: var(--accent); } .dots .c { outline: 2px solid var(--text); outline-offset: 2px; }
+.nav { display: flex; justify-content: center; gap: 12px; margin-top: 20px; } .nav button { font: inherit; width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid var(--ring); background: none; color: var(--text); cursor: pointer; }
+.hrow { background: var(--panel); border-radius: calc(var(--radius-panel) * .6); padding: 12px; margin-bottom: 10px; } .hrow .top { display: flex; align-items: center; gap: 12px; } .hrow .tap { width: 38px; height: 38px; border-width: 2px; } .hrow .tap svg { width: 20px; height: 20px; }
+.hrow .nm { flex: 1; font-weight: 700; } .hrow .sn { font: 400 24px var(--font-display); }
+.heatg { display: grid; grid-template-columns: repeat(28, 1fr); gap: 2px; margin-top: 10px; } .heatg i { aspect-ratio: 1; border-radius: 3px; background: var(--track); } .heatg .l1 { background: color-mix(in srgb, var(--accent) 45%, var(--track)); } .heatg .l2 { background: var(--accent); }
+.sunview h1 { font: 400 40px/1 var(--font-display); margin: 0 4px 4px; } .sunview h1 small { display: block; font: 600 13px var(--font-body); color: var(--text-muted); margin-bottom: 4px; }
+.sunsvg { display: block; width: 100%; height: auto; } .sunsvg .sun { transform: translateY(calc((1 - 2 * var(--r)) * 88px)); transition: transform .7s cubic-bezier(.34,1.56,.64,1); }
+.sunsvg .ring { fill: none; stroke: var(--accent); stroke-opacity: .22; stroke-width: 16; stroke-dasharray: 1.5 12; transform-origin: 215px 170px; animation: spin 90s linear infinite; }
+.sunsvg .halo { fill: var(--accent); opacity: .13; transform-origin: 215px 170px; animation: glow 3.5s ease-in-out infinite; } .sunsvg .hz { stroke: var(--text); stroke-opacity: .16; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.srow { display: flex; align-items: center; gap: 12px; padding: 10px 4px; }
+.srow .m { flex: 1; min-width: 0; } .srow .nm { font-weight: 700; font-size: 17px; display: flex; align-items: center; gap: 8px; }
+.srow .fl { display: inline-flex; gap: 1px; } .srow .fl svg { width: 15px; height: 15px; fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; opacity: .55; } .srow .fl .lit { fill: var(--accent); opacity: 1; }
+.srow .st { display: flex; gap: 3px; margin-top: 6px; } .srow .st i { width: 9px; height: 9px; border-radius: 50%; background: var(--track); } .srow .st .d { background: var(--accent); }
+.srow .sn { font: 400 30px var(--font-display); }
+.gear { position: absolute; top: 52px; right: 16px; z-index: 5; width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid var(--ring); background: var(--panel); color: var(--text); font-size: 18px; cursor: pointer; }
+.sheet { position: absolute; inset: auto 0 0; z-index: 6; background: var(--panel); color: var(--text); border-radius: 28px 28px 0 0; padding: 20px 18px 30px; box-shadow: 0 -20px 60px #0006; animation: up .35s ease-out; max-height: 78%; overflow: auto; }
+@keyframes up { from { transform: translateY(40px); opacity: 0; } }
+.sheet h3 { font: 700 11px var(--font-body); letter-spacing: .14em; text-transform: uppercase; color: var(--text-muted); margin: 16px 0 8px; } .sheet h3:first-child { margin-top: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; } .chip { font: 600 13px var(--font-body); padding: 7px 12px; border-radius: 999px; border: 1.5px solid var(--ring); background: none; color: var(--text); cursor: pointer; display: inline-flex; align-items: center; gap: 7px; }
+.chip[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: var(--accent-text); } .chip i { width: 14px; height: 14px; border-radius: 50%; border: 1px solid #0003; }
+.sheet .done { margin-top: 18px; width: 100%; padding: 12px; border-radius: 999px; border: 0; background: var(--text); color: var(--bg-1); font: 700 15px var(--font-body); cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { .phone * { animation: none !important; } }
+</style>
+</head>
+<body>
+
+<div class="phone" id="phone" data-flame="flicker" data-tap="pop">
+  <button class="gear" data-open="1" aria-label="Appearance">✦</button><div class="sheet" id="sheet" hidden></div>
+  <div class="status"><span>9:41</span><span id="clock">●●●</span></div>
+  <div class="scroll">
+    <div class="hero" id="hero">
+      <div class="fire">
+        <div class="glow"></div>
+        <svg viewBox="0 0 120 140" aria-hidden="true">
+          <g class="flame">
+            <path class="outer" d="M60 4c6 28 36 44 36 82a36 36 0 0 1-72 0c0-16 7-26 15-34 1 14 8 22 15 22C48 52 48 28 60 4z"/>
+            <path class="inner" d="M60 70c4 14 18 22 18 40a18 18 0 0 1-36 0c0-10 5-14 9-19 1 8 5 12 9 12 0-10-3-18 0-33z"/>
+          </g>
+          <circle class="spark" cx="48" cy="40" r="3" style="--dx:-14px"/><circle class="spark" cx="70" cy="48" r="2.5" style="--dx:12px"/><circle class="spark" cx="58" cy="30" r="2" style="--dx:4px"/>
+        </svg>
+      </div>
+      <div class="num"><span id="n">12</span><small>day streak</small></div>
+      <div class="week" id="week"></div>
+      <div class="banner"><b id="bt"></b><p id="bp"></p><div class="clock" id="bar"><i></i></div></div>
+    </div>
+    <div class="sunview view" id="sunview"></div><div class="view" id="tiles"></div><div class="view focus" id="focus"></div><div class="view" id="heat"></div>
+    <ul class="habits" id="habits"></ul>
+    <div class="mix" id="mix"></div>
+  </div>
+</div>
+
+<div class="side">
+  <h2>Layout (the <code>view</code> in a pack)</h2>
+  <div class="row" id="layoutBtns"></div>
+  <p class="note">Sun list is today's UI, untouched. Fire hero, Tile grid, Focus (one habit at a time) and Heat rows (dense, for laptop) are new alternatives. Daily mix only rotates theme and effects, never your layout.</p>
+  <h2>Time of day</h2>
+  <div class="row" id="timeBtns"></div>
+  <p class="note">Evening with habits left = streak at risk. Tap the circles; finishing the last one saves the streak.</p>
+  <h2>Theme pack</h2>
+  <div class="row" id="themeBtns"></div>
+  <h2>Daily mix</h2>
+  <div class="row"><button id="mixBtn" aria-pressed="false">Surprise me each day</button><button id="tomorrow" disabled>Preview next day →</button></div>
+  <p class="note" id="mixNote">Sunrise, Dawn and High contrast stay as they are; Forge and Lantern are additions. Off: you choose the theme. On: theme and tap effect are picked from the date, so they stay put all day.</p>
+  <h2>Theme pack v2 (adds <code>fx</code> + <code>risk</code>)</h2>
+  <pre id="json"></pre>
+  <p class="note">Everything under <code>fx</code> is an enum from a fixed list, never CSS or script from the pack, so imported packs stay safe (same stance as <code>sanitizeSvg</code>). Old packs without <code>fx</code> fall back to flicker / pop.</p>
+</div>
+
+<script>
+const T = {
+  // Existing built-ins, unchanged colours; fx defaults reproduce today's behaviour (flicker flame, pop tap).
+  sunrise: { name: 'Sunrise', c: { 'bg-0':'#cfdcff','bg-1':'#e6ebff','bg-2':'#fff1e6', panel:'#f7f7fc', text:'#1b2142','text-muted':'#667099', accent:'#ff7a45','accent-text':'#fff', ring:'#9da8ca', track:'#e2e5ee', 'flame-2':'#ffd36b', risk:'#b8431a' }, font:['Instrument Sans','Instrument Serif'], fx:{ flame:'flicker', tap:'pop' } },
+  'high-contrast': { name: 'High contrast', c: { 'bg-0':'#fff','bg-1':'#fff','bg-2':'#fff', panel:'#fff', text:'#000','text-muted':'#1f1f1f', accent:'#a32e00','accent-text':'#fff', ring:'#000', track:'#e0e0e0', 'flame-2':'#ffb000', risk:'#0b3d91' }, font:['system-ui','system-ui'], fx:{ flame:'flicker', tap:'pop' } },
+  // New themes
+  neon: { name: 'Neon', c: { 'bg-0':'#0a0014','bg-1':'#1a0536','bg-2':'#001a33', panel:'#170a2b', text:'#f4f0ff','text-muted':'#a999d1', accent:'#00f5d4','accent-text':'#05101a', ring:'#5a3fa0', track:'#2a1650', 'flame-2':'#f15bb5', risk:'#fee440' }, font:['DM Sans','Syne'], fx:{ flame:'hue', tap:'rays' } },
+  matcha: { name: 'Matcha', c: { 'bg-0':'#dfe9c9','bg-1':'#eef3dd','bg-2':'#faf6e6', panel:'#fbfaf0', text:'#24331a','text-muted':'#657256', accent:'#4f7a28','accent-text':'#fff', ring:'#a9b98f', track:'#e1e8cf', 'flame-2':'#e9c46a', risk:'#b5532f' }, font:['DM Sans','Young Serif'], fx:{ flame:'sway', tap:'flip' } },
+  aurora: { name: 'Aurora', c: { 'bg-0':'#04141f','bg-1':'#0b2a3a','bg-2':'#2b1650', panel:'#0e2433', text:'#e6fbff','text-muted':'#8fb8c7', accent:'#7cf2c1','accent-text':'#03140e', ring:'#3d6b7d', track:'#17384a', 'flame-2':'#c4a1ff', risk:'#ff8fa3' }, font:['DM Sans','Unbounded'], fx:{ flame:'pulse', tap:'confetti' } },
+  bubblegum: { name: 'Bubblegum', c: { 'bg-0':'#ffd1e8','bg-1':'#ffe6f3','bg-2':'#d9f7f3', panel:'#fff5fa', text:'#4a1536','text-muted':'#8c4d71', accent:'#ff3d9a','accent-text':'#fff', ring:'#e6a1c7', track:'#f6d6e6', 'flame-2':'#ffe14d', risk:'#2a49c9' }, font:['DM Sans','Shrikhand'], fx:{ flame:'sparks', tap:'confetti' } },
+  ink: { name: 'Ink', c: { 'bg-0':'#f1efe8','bg-1':'#f1efe8','bg-2':'#f1efe8', panel:'#ffffff', text:'#111','text-muted':'#555', accent:'#e11d1d','accent-text':'#fff', ring:'#111', track:'#ddd9cc', 'flame-2':'#111', risk:'#1d4ed8' }, font:['DM Sans','Playfair Display'], fx:{ flame:'flicker', tap:'stamp' } },
+  dawn: { name: 'Dawn', c: { 'bg-0':'#cfdcff','bg-1':'#e6ebff','bg-2':'#fff1e6', panel:'#f7f7fc', text:'#1b2142','text-muted':'#5b6590', accent:'#ff7a45','accent-text':'#fff', ring:'#9da8ca', track:'#e2e5ee', 'flame-2':'#ffd36b', risk:'#b8431a' }, font:['Instrument Sans','Instrument Serif'], fx:{ flame:'flicker', tap:'pop' } },
+  forge: { name: 'Forge', c: { 'bg-0':'#0c0908','bg-1':'#1a100b','bg-2':'#32170a', panel:'#211915', text:'#fbeee0','text-muted':'#b9a08c', accent:'#ff5a1f','accent-text':'#1a0904', ring:'#6b5446', track:'#33261e', 'flame-2':'#ffc23d', risk:'#7fb3ff' }, font:['DM Sans','Bricolage Grotesque'], fx:{ flame:'sparks', tap:'burst' } },
+  lantern: { name: 'Lantern', c: { 'bg-0':'#f2e3c6','bg-1':'#f8eedb','bg-2':'#fff8ec', panel:'#fffaf0', text:'#3a2416','text-muted':'#7d6049', accent:'#d9481c','accent-text':'#fff', ring:'#c2a98a', track:'#eadcc3', 'flame-2':'#f6b73c', risk:'#6d4aa8' }, font:['DM Sans','Fraunces'], fx:{ flame:'sway', tap:'stamp' } },
+};
+const TAPS = ['pop','burst','stamp','confetti','rays','flip'], FLAMES = ['flicker','sway','sparks','pulse','hue'], LAYOUTS = ['sun','fire','tiles','focus','heat'];
+const LNAME = { sun:'Sun list', fire:'Fire hero', tiles:'Tile grid', focus:'Focus', heat:'Heat rows' };
+let st = { sheet: false, mixWhat: { theme: true, fx: true, layout: false }, layout: 'sun', focus: 0, theme: 'sunrise', hour: 20, mix: false, offset: 0, habits: [['Read 20 pages','12 days',12,2],['Walk 8,000 steps','5 days',5,1],['No sugar','3 days',3,0]].map(([a,b,n,f]) => ({a,b,n,f,done:false})) };
+const $ = id => document.getElementById(id), ph = $('phone');
+
+// Same seed -> same pick all day. shortcut: string hash, fine for 3 themes; swap for a seeded PRNG if packs grow.
+function dayKey(off) { const d = new Date(Date.now() + off*864e5); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); }
+function pick(seed, list, salt) { let h = 7; for (const ch of seed+salt) h = (h*31 + ch.charCodeAt(0)) >>> 0; return list[h % list.length]; }
+
+function render() {
+  const eff = (what, list, base) => st.mix && st.mixWhat[what] ? pick(dayKey(st.offset), list, what) : base;
+  const id = eff('theme', Object.keys(T), st.theme), th = T[id], layout = eff('layout', LAYOUTS, st.layout);
+  const tap = eff('fx', TAPS, th.fx.tap), flame = eff('fx', FLAMES, th.fx.flame);
+  for (const [k,v] of Object.entries(th.c)) ph.style.setProperty('--'+k, v);
+  ph.style.setProperty('--font-body', `'${th.font[0]}', sans-serif`); ph.style.setProperty('--font-display', `'${th.font[1]}', serif`);
+  ph.style.setProperty('--radius-circle','50%'); ph.style.setProperty('--radius-panel','26px');
+  ph.dataset.layout = layout; ph.dataset.flame = flame; ph.dataset.tap = tap;
+
+  const left = st.habits.filter(h => !h.done).length, evening = st.hour >= 18;
+  const mode = left === 0 ? 'saved' : evening ? 'risk' : 'open';
+  $('hero').className = 'hero ' + mode;
+  $('n').textContent = mode === 'saved' ? 13 : 12;
+  const hrs = Math.max(0, 24 - st.hour), ttl = {
+    saved: ['Streak saved', 'Back tomorrow. 13 days and counting.'],
+    risk:  [`${left} left. Don't let it go out`, `${hrs}h ${st.hour%1 ? '30m' : '00m'} until midnight resets your 12-day streak.`],
+    open:  [`${left} to go today`, 'Finish them all to make it 13.'],
+  }[mode];
+  $('bt').textContent = ttl[0]; $('bp').textContent = ttl[1];
+  $('bar').style.display = mode === 'risk' ? '' : 'none'; $('bar').firstChild.style.width = (hrs/24*100) + '%';
+  $('week').innerHTML = ['M','T','W','T','F','S','S'].map((d,i) => `<span class="${i<3?'on':i===3?'today':''}">${i<3?'✓':d}</span>`).join('');
+  $('clock').textContent = st.hour >= 18 ? '8:30 pm' : '9:41';
+  $('habits').innerHTML = st.habits.map((h,i) => `<li class="habit"><div class="t">${h.a}<small>${h.b}</small></div>
+    <button class="tap ${h.done?'done':''}" data-i="${i}" aria-label="Toggle ${h.a}"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></li>`).join('');
+  const FL = '<svg viewBox="0 0 24 24"><path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-4-1-6 1-10z"/></svg>';
+  const doneN = st.habits.length - left, days = ['Wed','Thu'][0];
+  $('sunview').innerHTML = `<h1><small>Thursday, 10 December</small>${doneN} of ${st.habits.length} done</h1>
+    <svg class="sunsvg" viewBox="0 -40 430 210" style="--r:${doneN/st.habits.length}"><defs><radialGradient id="sg" cx="50%" cy="35%" r="75%"><stop offset="0" stop-color="#ffd29b"/><stop offset="1" stop-color="${th.c.accent}"/></radialGradient><clipPath id="sky"><rect x="0" y="-40" width="430" height="210"/></clipPath></defs>
+    <g clip-path="url(#sky)"><g class="sun"><circle class="ring" cx="215" cy="170" r="110"/><circle class="halo" cx="215" cy="170" r="100"/><circle cx="215" cy="170" r="88" fill="url(#sg)"/></g></g><line class="hz" x1="0" x2="430" y1="169.5" y2="169.5"/></svg>` +
+    st.habits.map((h,i) => `<div class="srow"><button class="tap ${h.done?'done':''}" data-i="${i}" aria-label="Toggle ${h.a}"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
+      <div class="m"><div class="nm">${h.a}<span class="fl">${[0,1,2].map(k => FL.replace('<svg', k < h.f ? '<svg class="lit"' : '<svg')).join('')}</span></div>
+      <div class="st">${Array.from({length:14},(_,k) => `<i class="${k%5!==2 || k>12 ? 'd' : ''}"></i>`).join('')}</div></div><span class="sn">${h.n + (h.done?1:0)}</span></div>`).join('');
+  const risk = mode === 'risk', FLM = '<svg viewBox="0 0 120 140"><g class="flame"><path class="outer" d="M60 4c6 28 36 44 36 82a36 36 0 0 1-72 0c0-16 7-26 15-34 1 14 8 22 15 22C48 52 48 28 60 4z"/></g></svg>';
+  const chk = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  const tapB = (h,i) => `<button class="tap ${h.done?'done':''}" data-i="${i}" aria-label="Toggle ${h.a}">${chk}</button>`;
+  const summ = `<div class="sum ${risk?'risk':''}">${FLM}<span>${mode==='saved' ? 'Streak saved' : left + ' left'}<br><small>${risk ? 'Evening: finish to keep 12 days' : '12-day streak'}</small></span></div>`;
+  $('tiles').innerHTML = summ + '<div class="grid">' + st.habits.map((h,i) => `<div class="tile ${risk&&!h.done?'risk':''}"><div class="tn">${FLM.replace('<svg','<svg').replace(/<g class="flame">/,'<g>')}${h.n + (h.done?1:0)}</div><div class="nm">${h.a}</div>${tapB(h,i)}</div>`).join('') + '</div>';
+  const f = st.habits[st.focus];
+  $('focus').innerHTML = summ + `<div class="nm">${f.a}</div><small style="color:var(--text-muted)">${f.n + (f.done?1:0)} day streak</small>${tapB(f, st.focus)}
+    <div class="dots">${st.habits.map((h,i) => `<i class="${h.done?'d':''} ${i===st.focus?'c':''}"></i>`).join('')}</div>
+    <div class="nav"><button data-f="-1" aria-label="Previous">‹</button><button data-f="1" aria-label="Next">›</button></div>`;
+  $('heat').innerHTML = summ + st.habits.map((h,i) => `<div class="hrow"><div class="top">${tapB(h,i)}<span class="nm">${h.a}</span><span class="sn">${h.n + (h.done?1:0)}</span></div>
+    <div class="heatg">${Array.from({length:28},(_,k) => `<i class="${(k*7+i*3)%11<2 ? '' : (k*5+i)%4===0 ? 'l1' : 'l2'}"></i>`).join('')}</div></div>`).join('');
+  $('sheet').hidden = !st.sheet;
+  $('sheet').innerHTML = `<h3>Layout</h3><div class="chips">${LAYOUTS.map(k => `<button class="chip" data-l="${k}" aria-pressed="${layout===k}">${LNAME[k]}</button>`).join('')}</div>
+    <h3>Theme</h3><div class="chips">${Object.entries(T).map(([k,v]) => `<button class="chip" data-t="${k}" aria-pressed="${id===k}"><i style="background:linear-gradient(135deg,${v.c['bg-0']} 45%,${v.c.accent} 55%)"></i>${v.name}</button>`).join('')}</div>
+    <h3>Daily mix</h3><div class="chips"><button class="chip" data-mix="1" aria-pressed="${st.mix}">Surprise me each day</button></div>
+    ${st.mix ? `<h3>Rotate</h3><div class="chips">${[['theme','Theme'],['fx','Animations'],['layout','Layout']].map(([k,l]) => `<button class="chip" data-mx="${k}" aria-pressed="${st.mixWhat[k]}">${l}</button>`).join('')}</div>` : ''}
+    <button class="done" data-close="1">Done</button>`;
+  $('layoutBtns').innerHTML = [['sun','Sun list (current)'],['fire','Fire hero'],['tiles','Tile grid'],['focus','Focus'],['heat','Heat rows']].map(([k,l]) => `<button data-l="${k}" aria-pressed="${layout===k}">${l}</button>`).join('');
+  $('mix').textContent = st.mix ? `Today's mix: ${th.name} · ${flame} flame · ${tap} tap · ${LNAME[layout]}` : '';
+  $('themeBtns').innerHTML = Object.entries(T).map(([k,v]) => `<button data-t="${k}" aria-pressed="${!st.mix && st.theme===k}" ${st.mix && st.mixWhat.theme?'disabled':''}>${v.name}</button>`).join('');
+  $('timeBtns').innerHTML = [[9,'Morning 9:00'],[20,'Evening 20:30']].map(([h,l]) => `<button data-h="${h}" aria-pressed="${st.hour===h}">${l}</button>`).join('') + '<button id="reset">Reset</button>';
+  $('mixBtn').setAttribute('aria-pressed', st.mix); $('tomorrow').disabled = !st.mix;
+  $('json').textContent = JSON.stringify({ id: id, themeApi: 2, view: { id: ({sun:'sun-list',fire:'fire-list',tiles:'tile-grid',focus:'focus',heat:'heat-rows'})[layout] }, tokens: { light: { '…existing colours': '…', flame2: th.c['flame-2'], risk: th.c.risk }, fx: { flame: flame, tap: tap, sun: 'glow' } } }, null, 2);
+}
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.i) {
+    const h = st.habits[t.dataset.i]; h.done = !h.done; render();
+    if (h.done) { const b = [...document.querySelectorAll(`.tap[data-i="${t.dataset.i}"]`)].find(x => x.offsetParent); b.classList.add('go');
+      const n = ph.dataset.tap === 'confetti' ? 18 : 8, cols = ['--accent','--flame-2','--text','--ring'];
+      for (let k = 0; k < n; k++) { const p = document.createElement('i'); p.className = 'p'; const a = k/n*6.283, r = 34 + (k%3)*14; p.style.setProperty('--x', Math.cos(a)*r+'px'); p.style.setProperty('--y', Math.sin(a)*r+'px'); p.style.setProperty('--rot', (k*97)%360+'deg'); if (n > 8) p.style.background = `var(${cols[k%4]})`; b.append(p); } }
+  }
+  else if (t.dataset.f) { st.focus = (st.focus + +t.dataset.f + st.habits.length) % st.habits.length; render(); }
+  else if (t.dataset.open) { st.sheet = true; render(); }
+  else if (t.dataset.close) { st.sheet = false; render(); }
+  else if (t.dataset.mix) { st.mix = !st.mix; st.offset = 0; render(); }
+  else if (t.dataset.mx) { st.mixWhat[t.dataset.mx] = !st.mixWhat[t.dataset.mx]; render(); }
+  else if (t.dataset.l) { st.layout = t.dataset.l; render(); }
+  else if (t.dataset.t) { st.theme = t.dataset.t; render(); }
+  else if (t.dataset.h) { st.hour = +t.dataset.h; render(); }
+  else if (t.id === 'reset') { st.habits.forEach(h => h.done = false); render(); }
+  else if (t.id === 'mixBtn') { st.mix = !st.mix; st.offset = 0; render(); }
+  else if (t.id === 'tomorrow') { st.offset++; $('mixNote').textContent = 'Showing ' + dayKey(st.offset); render(); }
+});
+render();
+</script>
+</body>
+</html>

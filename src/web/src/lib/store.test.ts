@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { addSubject, markSeen, newDoc, toggleToday } from './domain/actions'
 import { BACKUP_KEY, STORAGE_KEY } from './domain/persistence'
 import { createStore } from './store.svelte'
+import { effectiveAppearance, setMix } from './theme/appearance'
+import { toLocalDate } from './domain/dates'
 
 const mem = (init: Record<string, string> = {}): Storage => {
   const m = new Map(Object.entries(init))
@@ -13,6 +15,34 @@ const mem = (init: Record<string, string> = {}): Storage => {
 let stores: ReturnType<typeof createStore>[] = []
 const make = (s: Storage, clock: () => Date) => { const st = createStore(s, clock); stores.push(st); return st }
 afterEach(() => { stores.forEach((s) => s.dispose()); stores = [] })
+
+describe('store evening tick', () => {
+  it('re-evaluates at 18:00 so the at-risk state appears without a reload', () => {
+    vi.useFakeTimers()
+    try {
+      vi.setSystemTime(new Date(2026, 11, 9, 17, 30))
+      const s = make(mem(), () => new Date())
+      expect(s.vm.evening).toBe(false)
+      vi.advanceTimersByTime(31 * 60 * 1000)
+      expect(s.vm.evening).toBe(true)
+    } finally { vi.useRealTimers() }
+  })
+})
+
+describe('store appearance', () => {
+  it('paints the daily mix at start and repaints when the day changes', () => {
+    const storage = mem(); setMix(storage, { on: true, rotate: { theme: true, fx: true, layout: false } })
+    const day = (n: number) => new Date(2026, 5, 1 + n, 10)
+    const fxOf = (n: number) => JSON.stringify(effectiveAppearance(storage, toLocalDate(day(n))).fx)
+    const n2 = Array.from({ length: 30 }, (_, i) => i).find((n) => fxOf(n) !== fxOf(0))!
+    let now = day(0)
+    const s = make(storage, () => now)
+    expect(document.documentElement.dataset.flame).toBe(effectiveAppearance(storage, toLocalDate(day(0))).fx.flame)
+    now = day(n2); s.tick()
+    expect(document.documentElement.dataset.flame).toBe(effectiveAppearance(storage, toLocalDate(day(n2))).fx.flame)
+    expect(document.documentElement.dataset.tap).toBe(effectiveAppearance(storage, toLocalDate(day(n2))).fx.tap)
+  })
+})
 
 describe('store', () => {
   it('undo reverts the last undoable dispatch once', () => {

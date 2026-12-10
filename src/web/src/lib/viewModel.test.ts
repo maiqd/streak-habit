@@ -37,4 +37,31 @@ describe('buildViewModel', () => {
     expect(c.amountLabel).toBeNull()
     expect(q.completion).toBeCloseTo(2 / 3)
   })
+  describe('streak at risk', () => {
+    const yesterday = new Date(2026, 11, 8, 10), evening = new Date(2026, 11, 9, 19)
+    const withStreak = () => {
+      let doc = addSubject(addSubject(newDoc(yesterday), { name: 'a', type: 'check' }, yesterday), { name: 'b', type: 'check' }, yesterday)
+      for (const s of doc.subjects) doc = toggleToday(doc, s.id, yesterday).doc // both done yesterday: streak 1 each
+      return doc
+    }
+    it('lists habits undone today that have a running streak', () => {
+      const doc = withStreak()
+      expect(buildViewModel(doc, now).atRisk).toEqual(doc.subjects.map((s) => s.id))
+      const done = toggleToday(doc, doc.subjects[0].id, now).doc
+      expect(buildViewModel(done, now).atRisk).toEqual([doc.subjects[1].id])
+    })
+    it('does not list a habit with no streak', () => {
+      const doc = addSubject(newDoc(now), { name: 'new', type: 'check' }, now)
+      expect(buildViewModel(doc, now).atRisk).toEqual([])
+    })
+    it('minutesLeft counts down to local midnight', () => {
+      expect(buildViewModel(newDoc(now), new Date(2026, 11, 9, 23, 30)).minutesLeft).toBe(30)
+      expect(buildViewModel(newDoc(now), new Date(2026, 11, 9, 18, 0)).minutesLeft).toBe(360)
+    })
+    it('evening is true from 18:00 local and false before', () => {
+      const doc = withStreak()
+      expect(buildViewModel(doc, new Date(2026, 11, 9, 17, 59)).evening).toBe(false)
+      expect(buildViewModel(doc, evening).evening).toBe(true)
+    })
+  })
 })

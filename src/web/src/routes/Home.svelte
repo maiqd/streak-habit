@@ -12,9 +12,18 @@
   import HabitSheet from '../lib/ui/HabitSheet.svelte'
   import Legend from '../lib/ui/Legend.svelte'
   import Welcome from '../lib/ui/Welcome.svelte'
-  import SunListView from '../views/sun-list/SunListView.svelte'
+  import { effectiveLayout, getWarn, type Layout } from '../lib/theme/appearance'
+  import type { Component } from 'svelte'
+  import FireListView from '../views/fire-list/FireListView.svelte'
+  import FocusView from '../views/focus/FocusView.svelte'
+  import HeatRowsView from '../views/heat-rows/HeatRowsView.svelte'
+  import SunListView, { type ViewProps } from '../views/sun-list/SunListView.svelte'
+  import TileGridView from '../views/tile-grid/TileGridView.svelte'
 
-  let { store }: { store: ReturnType<typeof createStore> } = $props()
+  let { store, storage = localStorage }: { store: ReturnType<typeof createStore>; storage?: Storage } = $props()
+  // Chosen in Settings; re-read when the day changes (the daily mix can rotate it).
+  const VIEWS: Record<Layout, Component<ViewProps>> = { 'sun-list': SunListView, 'fire-list': FireListView, 'tile-grid': TileGridView, focus: FocusView, 'heat-rows': HeatRowsView }
+  const View = $derived(VIEWS[effectiveLayout(storage, store.vm.today)])
   const errorText = {
     corrupt: 'Your saved data could not be read. It is kept as a backup and nothing was deleted.',
     'newer-version': 'Your saved data comes from a newer version of Streak. Nothing was changed or saved.',
@@ -92,7 +101,7 @@
 {#if !store.loadError && shouldShowNudge(store.doc, store.now)}
   <ExportNudge onExport={() => downloadExport(store)} onDismiss={() => store.dispatch((d, n) => dismissNudge(d, n))} />
 {/if}
-<SunListView vm={store.vm} {actions} {openId} {toast} />
+<View vm={store.vm} {actions} {openId} {toast} warn={getWarn(storage)} />
 
 {#if !store.doc.onboardingSeen}
   <Welcome onAddHabit={actions.add} onDismiss={() => store.dispatch((d, n) => markSeen(d, 'onboarding', n))} />
