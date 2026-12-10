@@ -54,6 +54,10 @@ describe('buildViewModel', () => {
       const doc = addSubject(newDoc(now), { name: 'new', type: 'check' }, now)
       expect(buildViewModel(doc, now).atRisk).toEqual([])
     })
+    it('minutesLeft counts down to local midnight', () => {
+      expect(buildViewModel(newDoc(now), new Date(2026, 11, 9, 23, 30)).minutesLeft).toBe(30)
+      expect(buildViewModel(newDoc(now), new Date(2026, 11, 9, 18, 0)).minutesLeft).toBe(360)
+    })
     it('evening is true from 18:00 local and false before', () => {
       const doc = withStreak()
       expect(buildViewModel(doc, new Date(2026, 11, 9, 17, 59)).evening).toBe(false)

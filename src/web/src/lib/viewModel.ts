@@ -6,7 +6,7 @@ import type { LocalDate, StreakDoc, Subject } from './domain/types'
 export interface HabitVM { subject: Subject; state: HabitState; completion: number; value: number; amountLabel: string | null; canSpend(date: LocalDate): boolean }
 // From this local hour, a habit that is not done yet and has a running streak counts as "at risk".
 export const EVENING_HOUR = 18
-export interface ViewModel { today: LocalDate; habits: HabitVM[]; progress: number; headline: string; atRisk: string[]; evening: boolean }
+export interface ViewModel { today: LocalDate; habits: HabitVM[]; progress: number; headline: string; atRisk: string[]; evening: boolean; minutesLeft: number }
 
 export function buildViewModel(doc: StreakDoc, now: Date): ViewModel {
   const today = toLocalDate(now)
@@ -31,5 +31,6 @@ export function buildViewModel(doc: StreakDoc, now: Date): ViewModel {
     })
   const done = habits.filter((h) => h.state.todayDone).length
   const atRisk = habits.filter((h) => !h.state.todayDone && h.state.streak > 0).map((h) => h.subject.id)
-  return { today, habits, progress: sunProgress(habits.map((h) => h.completion)), headline: headline(done, habits.length), atRisk, evening: now.getHours() >= EVENING_HOUR }
+  return { today, habits, progress: sunProgress(habits.map((h) => h.completion)), headline: headline(done, habits.length), atRisk, evening: now.getHours() >= EVENING_HOUR,
+    minutesLeft: Math.ceil((new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime() - now.getTime()) / 60000) }
 }

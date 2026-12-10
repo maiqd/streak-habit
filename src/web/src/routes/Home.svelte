@@ -12,9 +12,14 @@
   import HabitSheet from '../lib/ui/HabitSheet.svelte'
   import Legend from '../lib/ui/Legend.svelte'
   import Welcome from '../lib/ui/Welcome.svelte'
+  import { effectiveLayout, type Layout } from '../lib/theme/appearance'
+  import FireListView from '../views/fire-list/FireListView.svelte'
   import SunListView from '../views/sun-list/SunListView.svelte'
 
-  let { store }: { store: ReturnType<typeof createStore> } = $props()
+  let { store, storage = localStorage }: { store: ReturnType<typeof createStore>; storage?: Storage } = $props()
+  // Layouts not built yet fall back to the Sun list. Chosen in Settings; re-read when the day changes (daily mix).
+  const VIEWS: Partial<Record<Layout, typeof SunListView>> = { 'fire-list': FireListView as unknown as typeof SunListView }
+  const View = $derived(VIEWS[effectiveLayout(storage, store.vm.today)] ?? SunListView)
   const errorText = {
     corrupt: 'Your saved data could not be read. It is kept as a backup and nothing was deleted.',
     'newer-version': 'Your saved data comes from a newer version of Streak. Nothing was changed or saved.',
@@ -92,7 +97,7 @@
 {#if !store.loadError && shouldShowNudge(store.doc, store.now)}
   <ExportNudge onExport={() => downloadExport(store)} onDismiss={() => store.dispatch((d, n) => dismissNudge(d, n))} />
 {/if}
-<SunListView vm={store.vm} {actions} {openId} {toast} />
+<View vm={store.vm} {actions} {openId} {toast} />
 
 {#if !store.doc.onboardingSeen}
   <Welcome onAddHabit={actions.add} onDismiss={() => store.dispatch((d, n) => markSeen(d, 'onboarding', n))} />

@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/svelte'
 import { describe, expect, it } from 'vitest'
 import { STORAGE_KEY } from '../lib/domain/persistence'
 import { createStore } from '../lib/store.svelte'
+import { setLayout, type Layout } from '../lib/theme/appearance'
 import Home from './Home.svelte'
 
 const mem = (init: Record<string, string> = {}): Storage => {
@@ -43,5 +44,19 @@ describe('Home', () => {
     expect(alert).not.toHaveTextContent('kept as a backup')
     expect(within(container).queryByRole('button', { name: 'Start fresh' })).toBeNull()
     store.dispose()
+  })
+  it('renders the layout chosen in settings, Sun list by default', () => {
+    const storage = mem()
+    const a = createStore(storage, () => new Date())
+    const first = render(Home, { store: a, storage })
+    expect(first.container.querySelector('[data-layout]')?.getAttribute('data-layout')).toBe('sun-list')
+    first.unmount(); a.dispose()
+    for (const layout of ['fire-list'] as Layout[]) {
+      setLayout(storage, layout)
+      const st = createStore(storage, () => new Date())
+      const r = render(Home, { store: st, storage })
+      expect(r.container.querySelector('[data-layout]')?.getAttribute('data-layout'), layout).toBe(layout)
+      r.unmount(); st.dispose()
+    }
   })
 })

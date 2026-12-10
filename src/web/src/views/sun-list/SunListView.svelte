@@ -77,7 +77,7 @@
 
 <svelte:window onkeydown={onKey} />
 
-<main class:wide>
+<main class:wide data-layout="sun-list">
   <div class="left">
   <header>
     <span class="date">{dateText}</span>
