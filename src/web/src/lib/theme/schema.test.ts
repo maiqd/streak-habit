@@ -26,6 +26,35 @@ describe('parseThemePack', () => {
     expect(r.ok).toBe(true)
     if (r.ok) expect(r.pack.id).toBe('test')
   })
+  it('accepts fx, flame2 and risk', () => {
+    const p = pack(); p.fx = { flame: 'sparks', tap: 'confetti' }
+    p.tokens.light.risk = '#b91c1c'; p.tokens.dark.flame2 = '#fde68a'
+    expect(parse(p).ok).toBe(true)
+  })
+  it('rejects an unknown flame', () => {
+    const p = pack(); p.fx = { flame: 'inferno' }
+    expect(errs(parse(p)).join('\n')).toMatch(/fx\.flame/)
+  })
+  it('rejects a non-string tap', () => {
+    const p = pack(); p.fx = { tap: 5 }
+    expect(errs(parse(p)).join('\n')).toMatch(/fx\.tap/)
+  })
+  it('rejects a flame containing CSS', () => {
+    const p = pack(); p.fx = { flame: 'pop; x' }
+    expect(parse(p).ok).toBe(false)
+  })
+  it('rejects a non-object fx', () => {
+    const p = pack(); p.fx = 'sparks'
+    expect(errs(parse(p)).join('\n')).toMatch(/fx must be an object/)
+  })
+  it('rejects a malformed risk colour', () => {
+    const p = pack(); p.tokens.light.risk = 'red'
+    expect(errs(parse(p)).join('\n')).toMatch(/tokens\.light\.risk/)
+  })
+  it('rejects a risk with low contrast and names the pair', () => {
+    const p = pack(); p.tokens.light.risk = '#f5f5f5'
+    expect(errs(parse(p)).join('\n')).toMatch(/risk on bg\[0\]/)
+  })
   it('rejects 200001-byte input', () => {
     const r = parseThemePack(' '.repeat(200001))
     expect(r.ok).toBe(false)

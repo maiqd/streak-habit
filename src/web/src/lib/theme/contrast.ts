@@ -28,6 +28,7 @@ export function contrastIssues(c: ThemeColors): ContrastIssue[] {
     check('textMuted', bg, `textMuted on ${name}`, 4.5)
     check('accent', bg, `accent on ${name}`, 3)
     check('ring', bg, `ring on ${name}`, 3)
+    if (c.risk !== undefined) check('risk', bg, `risk on ${name}`, 3)
   }
   check('accentText', c.accent, 'accentText on accent', 4.5)
   check('accent', c.track, 'accent on track', 3)
