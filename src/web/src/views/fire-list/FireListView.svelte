@@ -15,7 +15,7 @@
 
 <ViewChrome {vm} {actions} {toast} layout="fire-list">
   <section class="hero" data-state={state}>
-    <div class="fire" aria-hidden="true"><span class="big"><Flame lit /></span><span class="inner"><Flame lit /></span></div>
+    <div class="fire" aria-hidden="true"><Flame lit /></div>
     {#if state === 'risk'}
       <div class="num" role="img" aria-label="{risk} {plural(risk)} at risk">{risk}<small>at risk</small></div>
       <div class="banner"><b>{left} left. Don't let it go out</b><p>{clock} until midnight resets your streak.</p></div>
@@ -41,11 +41,7 @@
 <style>
   .hero { text-align: center; padding: 14px 0 6px; }
   .fire { position: relative; height: 150px; font-size: 150px; color: var(--accent); }
-  .fire :global(svg) { position: absolute; left: 50%; bottom: 0; transform-origin: 50% 90%; }
-  .big { display: contents; }
-  .inner { display: contents; font-size: 80px; color: var(--flame-2); }
-  .inner :global(svg) { width: 80px; height: 80px; margin-left: -40px; bottom: 6px; }
-  .fire :global(svg):first-child { width: 150px; height: 150px; margin-left: -75px; }
+  .fire :global(svg) { position: absolute; left: 50%; bottom: 0; width: 150px; height: 150px; margin-left: -75px; }
   .num { font: 400 76px/0.9 var(--font-display); margin-top: 4px; }
   .num small { display: block; font: 700 13px var(--font-body); letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-muted); margin-top: 8px; }
   .banner { margin: 16px 0 4px; padding: 14px 16px; border-radius: var(--radius-panel); background: var(--panel); text-align: left; }
@@ -57,7 +53,7 @@
   [data-state='saved'] .banner { background: var(--accent); color: var(--accent-text); }
   [data-state='saved'] .banner p { color: inherit; opacity: 0.85; }
   @media (prefers-reduced-motion: no-preference) {
-    [data-state='risk'] .fire :global(svg) { animation: gutter 0.9s steps(1) infinite !important; }
+    [data-state='risk'] .fire :global(svg) { animation: gutter 0.9s steps(1) infinite !important; transform: scale(0.8); }
     [data-state='saved'] .fire { transform: scale(1.12); transition: transform 500ms cubic-bezier(0.34, 1.56, 0.64, 1); }
     @keyframes gutter { 0% { opacity: 1; } 30% { opacity: 0.55; } 50% { opacity: 0.9; } 75% { opacity: 0.5; } }
   }

@@ -71,3 +71,12 @@ Schema tests for the new fields (valid, invalid enum, missing = defaults, old pa
 - Exact `flame2`/`risk` defaults; font loading; whether to include "pairs well".
 - Desktop (LaptopLayout) behaviour per layout; the mockup is phone-only.
 - Decided (user, 2026-12-10): the Fire hero's single number is the **count of habits at risk** (undone today, streak above 0, after the evening hour), not the longest streak. Per-habit streaks stay on the rows. Before the evening hour (nothing at risk yet) the hero needs a calm state; the builder proposes it in step 3 (mockup shows "N to go today").
+
+### Step 3 as built (decisions taken while implementing)
+- Layouts: `sun-list` (default, unchanged), `fire-list`, `tile-grid`, `focus`, `heat-rows`. The choice is `streak.layout`; `Home` picks the view with `effectiveLayout` (re-read when the day changes) and every view takes the same `ViewProps`. Layout is chosen in Settings (radio group) and can rotate in the daily mix ("Rotate layouts", off by default).
+- Pack `view.id` stays `'sun-list'` only: a pack cannot select a layout (layout is a user setting, as decided in approach A).
+- At risk = not done today, streak above 0 (the view model's `atRisk`); evening = local hour 18 or later (`EVENING_HOUR`, a constant, not configurable). The store ticks at 18:00 as well as midnight so the state appears without a reload.
+- Fire hero number = count at risk in the evening; before then it counts habits to go; when everything is done it shows a check and "Streak saved". Tile grid, Focus and Heat rows show the same state in a one-line summary and a risk border on the at-risk habit.
+- Sun list: an opt-out "Evening streak warning" (setting `streak.riskHint`, default on) adds "N left tonight" and tints the at-risk streak numbers after 18:00. The other layouts always show risk.
+- Focus advances to the next undone habit 700 ms after a completing tap. Alternative layouts are phone-width (max 480 px) and have no laptop two-column or keyboard behaviour; the Sun list keeps both.
+- Not done: the quick ✦ appearance sheet; a per-habit calendar or history inside the new layouts (tapping a name opens the edit sheet).
