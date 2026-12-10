@@ -1,0 +1,66 @@
+# Theme fx, layouts and daily mix: design
+
+Status: approach A and the build order approved by the user. Mockup: `docs/design/streak-fire-mockup.html`. Full detail is written for step 1; steps 2 and 3 are outlines, to be detailed when they start.
+
+## Intent
+
+The streak (the fire) is what keeps the user coming back, so the UI should make a streak at risk and a streak saved feel real. The user also wants the app to feel fresh: more themes, more animation, and an optional "surprise me each day". The current UI (Sunrise theme, Sun list layout) must stay available and stay the default.
+
+## Goals / non-goals / anti-goals
+
+- Goals: more built-in palettes; selectable animation styles; layout as a user choice; a date-seeded daily mix; a streak-at-risk signal.
+- Non-goals: packs shipping their own CSS, keyframes or scripts; sync of appearance settings (phase 2); per-habit appearance.
+- Anti-goals: changing how Dawn, High contrast or Sunrise look or behave by default; breaking installed packs; any motion when `prefers-reduced-motion: reduce`.
+
+## Approaches (decided)
+
+- **A (chosen):** packs carry `fx` as fixed enum names; layout is a user setting and the pack's `view` is only a default.
+- B: packs colours-only, animation and layout app-only. Rejected: shared packs can't set their feel.
+- C: packs define animations. Rejected: needs sanitising and is far more work.
+
+## Order
+
+1. Theme foundation (detailed below).
+2. Appearance sheet and daily mix (outline).
+3. Layouts: Fire hero first (carries the at-risk signal), then Tile grid, Focus, Heat rows, each its own change; at-risk hint for Sun list alongside (outline).
+
+## Step 1: theme foundation
+
+### Pack schema: additive, stays `themeApi: 1`
+Correction to the mockup, which said "bump to 2": `parseThemePack` rejects any `themeApi` other than 1, so bumping would invalidate every installed pack. Instead add optional fields; unknown keys are already ignored by the parser, so new packs also load on older builds.
+
+- `tokens.light|dark.flame2?: #rrggbb` (inner flame colour). Default: the accent lightened (or `#ffd36b`).
+- `tokens.light|dark.risk?: #rrggbb` (streak-at-risk colour). Default: `accent`.
+- `fx?: { flame?: Flame; tap?: Tap }` where `Flame = 'flicker'|'sway'|'sparks'|'pulse'|'hue'`, `Tap = 'pop'|'burst'|'stamp'|'confetti'|'rays'|'flip'`. Defaults: `flicker`, `pop` (today's behaviour). Unknown or non-string values are a validation error, never passed to CSS.
+- `view.id` stays `'sun-list'` for now; it widens to the layout ids in step 3.
+- `risk` joins the contrast checks against `panel` and `bg` (large-text threshold) for non-exempt themes; Dawn light and Sunrise stay exempt as today.
+
+### Applying fx
+- `themeVars` emits `--flame-2` and `--risk`. `applyTheme` sets `data-flame` and `data-tap` on the root; CSS in `Flame.svelte` and `TapCircle.svelte` keys off them (as in the mockup). The existing `--rise`/`--fill` motion tokens are untouched.
+- `Flame.svelte` gains the new styles and spark particles; `TapCircle.svelte` gains confetti, rays and flip. Particles are created in the component from a fixed count, not from pack data.
+- Everything animated sits inside `prefers-reduced-motion: no-preference`; reduced motion gets the static lit/unlit flame and no tap animation beyond the colour change.
+
+### Built-in packs
+- Existing Dawn, High contrast and Sunrise: unchanged colours; fx defaults give today's behaviour. Add `flame2`/`risk` values (mockup values are placeholders to check; Sunrise risk `#b8431a`).
+- New: Neon, Matcha, Aurora, Bubblegum, Ink, with the palettes, fonts and default fx from the mockup. Fonts must be added to the app's font loading (Syne, Young Serif, Unbounded, Shrikhand, Playfair Display) or fall back to the stack; builder decides self-host vs Google Fonts (check the CSP and offline PWA caching: the app is offline-first, so prefer self-hosting).
+- New packs must pass `contrastIssues`; where a palette can't (Neon yellow-on-dark is fine, Bubblegum pink accent likely isn't), either adjust it or mark it exempt like Sunrise, with a note.
+
+### Tests
+Schema tests for the new fields (valid, invalid enum, missing = defaults, old pack still valid); `themeVars` test for the new variables; contrast tests for the new packs.
+
+## Step 2 outline: appearance sheet and daily mix
+- A sheet opened from the sun list header (✦ in the mockup, on the Settings route too): layout, theme, daily mix toggle, and "rotate" choices (theme, animations, layout; layout off by default).
+- Settings stored in localStorage next to the active-theme key, not in the synced doc (phase 2 can move them).
+- Daily pick: hash of the local date (`toLocalDate`) plus a per-field salt, as in the mockup. Pure function with a unit test (same date gives same result; different dates vary). The mix only ever picks among installed themes and the fixed fx lists. Open point: a per-theme "pairs well" list so the mix doesn't combine clashing effects; the builder may skip it for v1.
+- A mixed day must still pass contrast, so the mix draws only from themes that do.
+
+## Step 3 outline: layouts
+- Layout registry keyed by id (`sun-list` default, `fire-list`, `tile-grid`, `focus`, `heat-rows`), all reading the same view model; the router/view chooses by the user setting.
+- Fire hero: flame, streak number and the three states (open / at risk / saved) from the mockup. "At risk" = after a configurable evening hour (default 18:00 local) with at least one habit undone and a streak above 0. The client decides the day, as in ADR-0012.
+- Sun list at-risk hint (opt-out): a "2 left tonight" line and streak numbers in `--risk` in the evening; unchanged by day.
+- Each remaining layout is its own change with its own tests; keyboard and screen-reader behaviour must match Sun list.
+
+## Left to the builder / open points
+- Exact `flame2`/`risk` defaults; font loading; whether to include "pairs well".
+- Desktop (LaptopLayout) behaviour per layout; the mockup is phone-only.
+- Streak value for "at risk" when several habits have different streaks (the mockup shows one combined streak; the app has per-habit streaks, so the hero needs a definition, such as the longest current streak or a count of habits at risk). This one needs the user's call before step 3.
