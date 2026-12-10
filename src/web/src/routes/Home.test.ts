@@ -51,7 +51,7 @@ describe('Home', () => {
     const first = render(Home, { store: a, storage })
     expect(first.container.querySelector('[data-layout]')?.getAttribute('data-layout')).toBe('sun-list')
     first.unmount(); a.dispose()
-    for (const layout of ['fire-list'] as Layout[]) {
+    for (const layout of ['fire-list', 'tile-grid', 'focus', 'heat-rows'] as Layout[]) {
       setLayout(storage, layout)
       const st = createStore(storage, () => new Date())
       const r = render(Home, { store: st, storage })
