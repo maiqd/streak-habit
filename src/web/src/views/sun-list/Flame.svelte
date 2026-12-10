@@ -7,6 +7,7 @@
 
 <style>
   .flame { width: 1em; height: 1em; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
-  .flame.lit { fill: currentColor; }
+  .flame.lit { fill: currentColor; transform-origin: 50% 90%; animation: flicker 1.6s ease-in-out infinite; }
+  @keyframes flicker { 50% { transform: scale(1.12, 1.2) rotate(-4deg); } }
   .flame:not(.lit) { opacity: 0.55; }
 </style>

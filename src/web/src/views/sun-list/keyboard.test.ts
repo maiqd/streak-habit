@@ -12,7 +12,7 @@ function makeVm() {
   doc = addSubject(doc, { name: 'Read', type: 'check' }, new Date(2026, 10, 25))
   return buildViewModel(doc, NOW)
 }
-const mkActions = () => ({ toggleToday: vi.fn(), openAmount: vi.fn(), edit: vi.fn(), legend: vi.fn(), undo: vi.fn(), openHabit: vi.fn(), spendFire: vi.fn(), add: vi.fn() })
+const mkActions = () => ({ toggleToday: vi.fn(), openAmount: vi.fn(), increment: vi.fn(), fires: vi.fn(), edit: vi.fn(), legend: vi.fn(), undo: vi.fn(), openHabit: vi.fn(), spendFire: vi.fn(), add: vi.fn() })
 
 const realMatchMedia = window.matchMedia
 function wide(on: boolean) {

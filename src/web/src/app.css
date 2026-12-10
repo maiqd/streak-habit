@@ -13,3 +13,5 @@ button, input { font-family: inherit; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
+input[type='file']::file-selector-button { min-height: 40px; margin-right: 12px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--ring); background: transparent; color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+input[type='file'] { color: var(--text-muted); font-size: 14px; }

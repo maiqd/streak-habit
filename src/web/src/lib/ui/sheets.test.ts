@@ -42,6 +42,14 @@ describe('AmountSheet', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     expect(onSubmit).toHaveBeenCalledWith(expected)
   })
+  it('the + button adds 1 to the amount', async () => {
+    const onSubmit = vi.fn()
+    render(AmountSheet, { habit: habitOf('quantity'), onSubmit, onClose: () => {} })
+    await fireEvent.click(screen.getByRole('button', { name: 'Add 1' }))
+    await fireEvent.click(screen.getByRole('button', { name: 'Add 1' }))
+    await fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(onSubmit).toHaveBeenCalledWith(2)
+  })
   it.each(['', 'abc', '-1', '1e9'])('rejects %j with an error and no submit', async (text) => {
     const onSubmit = vi.fn()
     render(AmountSheet, { habit: habitOf('quantity'), onSubmit, onClose: () => {} })
@@ -201,12 +209,12 @@ describe('Home flows', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Fire earned')
     store.dispose()
   })
-  it('a plain tap that earns no fire shows the normal toast and no explainer', async () => {
+  it('a plain tap that earns no fire shows no toast and no explainer', async () => {
     const store = seeded()
     render(Home, { store })
     await fireEvent.click(screen.getByRole('button', { name: 'Read, mark done' }))
     expect(screen.queryByRole('dialog')).toBeNull()
-    expect(screen.getByRole('status')).toHaveTextContent('Read done')
+    expect(screen.queryByRole('status')).toBeNull()
     store.dispose()
   })
   it('+ opens the add sheet and saving adds a habit', async () => {

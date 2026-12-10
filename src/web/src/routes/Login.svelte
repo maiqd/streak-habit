@@ -16,12 +16,12 @@
 </main>
 
 <style>
-  .login { min-height: 100svh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 24px; box-sizing: border-box; }
+  .login { min-height: 100svh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: calc(env(safe-area-inset-top, 0px) + 24px) 24px 24px; box-sizing: border-box; }
   h1 { font-family: var(--font-display); font-size: 56px; margin: 0; }
   .tag { color: var(--text-muted); margin-bottom: 16px; }
   .card { width: min(360px, 100%); display: flex; flex-direction: column; gap: 12px; background: var(--panel); border-radius: var(--radius-panel); padding: 24px; box-sizing: border-box; }
   label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--text-muted); text-align: left; }
-  input { min-height: 44px; border-radius: 12px; border: 1px solid var(--text-muted); padding: 0 12px; font: inherit; }
+  input { min-height: 44px; border-radius: 12px; border: 1px solid var(--ring); background: var(--track); color: var(--text); padding: 0 12px; font: inherit; }
   button { min-height: 44px; border-radius: 999px; border: 1px solid var(--text-muted); font: inherit; font-weight: 600; cursor: pointer; background: transparent; color: var(--text); }
   button.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
   button:disabled, input:disabled { opacity: 0.55; cursor: not-allowed; }

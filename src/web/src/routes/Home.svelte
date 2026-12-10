@@ -37,21 +37,28 @@
 
   let toast = $state<{ text: string; canUndo: boolean } | null>(null)
   // Runs a write, then compares banked fires before and after (via the view model) to detect an earned fire.
-  function write(id: string, text: string, update: Parameters<typeof store.dispatch>[0]) {
+  function write(id: string, text: string | null, update: Parameters<typeof store.dispatch>[0]) {
     const before = store.vm.habits.find((x) => x.subject.id === id)?.state.fires ?? 0
     const token = store.dispatch(update)
     const earned = (store.vm.habits.find((x) => x.subject.id === id)?.state.fires ?? 0) > before
     const explain = earned && !store.doc.fireExplainerSeen
     if (explain) sheet = { kind: 'explainer' }
-    toast = { text: earned ? 'Fire earned' : text, canUndo: token !== undefined } // a fresh object per tap restarts the timer
+    // Toggling a habit is cheap to redo, so it only toasts (without Undo) when a fire is earned.
+    if (earned) toast = { text: 'Fire earned', canUndo: false }
+    else if (text) toast = { text, canUndo: token !== undefined } // a fresh object per tap restarts the timer
   }
   const closeSheet = () => (sheet = null)
   const actions = {
     toggleToday: (id: string) => {
       const h = store.vm.habits.find((x) => x.subject.id === id)
-      if (h) write(id, `${h.subject.name} ${h.state.todayDone ? 'cleared' : 'done'}`, (d, n) => toggleToday(d, id, n))
+      if (h) write(id, null, (d, n) => toggleToday(d, id, n))
     },
     openAmount: (id: string) => (sheet = { kind: 'amount', id }),
+    increment: (id: string) => {
+      const h = store.vm.habits.find((x) => x.subject.id === id)
+      if (h) write(id, null, (d, n) => setAmount(d, id, Math.min(1000000, h.value + 1), n))
+    },
+    fires: () => (sheet = { kind: 'explainer' }),
     edit: (id: string) => (sheet = { kind: 'edit', id }),
     legend: () => (sheet = { kind: 'legend' }),
     undo: () => { store.undo() },
@@ -67,7 +74,7 @@
     if (sheet?.kind === 'amount') closeSheet()
   }
   function dismissExplainer() {
-    store.dispatch((d, n) => markSeen(d, 'fireExplainer', n))
+    if (!store.doc.fireExplainerSeen) store.dispatch((d, n) => markSeen(d, 'fireExplainer', n))
     closeSheet()
   }
 </script>
@@ -86,8 +93,6 @@
   <ExportNudge onExport={() => downloadExport(store)} onDismiss={() => store.dispatch((d, n) => dismissNudge(d, n))} />
 {/if}
 <SunListView vm={store.vm} {actions} {openId} {toast} />
-
-<a class="settings" href="#/settings">Settings</a>
 
 {#if !store.doc.onboardingSeen}
   <Welcome onAddHabit={actions.add} onDismiss={() => store.dispatch((d, n) => markSeen(d, 'onboarding', n))} />
@@ -111,7 +116,6 @@
 {/if}
 
 <style>
-  .settings { display: flex; align-items: center; justify-content: center; min-height: 44px; margin: 16px auto; color: var(--text); font-weight: 600; }
   .banner { max-width: 480px; margin: 16px auto; border: 2px solid var(--accent); background: var(--panel); border-radius: 12px; padding: 12px; box-sizing: border-box; }
   .banner button { min-height: 44px; margin-top: 8px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--text-muted); background: transparent; color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
 </style>

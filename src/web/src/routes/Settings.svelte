@@ -45,6 +45,12 @@
   </header>
 
   <section>
+    <h2>Account</h2>
+    <p class="muted">Your habits live on this device. Sign in to sync them across devices (coming soon).</p>
+    <button class="primary" onclick={() => router.go('/login')}>Sign in</button>
+  </section>
+
+  <section>
     <h2>Export</h2>
     <p>Save all your habits to a file.</p>
     <button class="primary" disabled={!!store.loadError} onclick={() => downloadExport(store)}>Export data</button>
@@ -74,15 +80,20 @@
 {#if legend}<Legend onClose={() => (legend = false)} />{/if}
 
 <style>
-  main { max-width: 480px; margin: 0 auto; padding: 16px; color: var(--text); display: flex; flex-direction: column; gap: 16px; }
+  main { max-width: 480px; margin: 0 auto; padding: calc(env(safe-area-inset-top, 0px) + 16px) 16px calc(env(safe-area-inset-bottom, 0px) + 32px); color: var(--text); display: flex; flex-direction: column; gap: 16px; }
   header { display: flex; align-items: center; gap: 8px; }
-  h1 { flex: 1; margin: 0; font-family: var(--font-display); }
-  section { background: var(--panel); border-radius: var(--radius-panel); padding: 16px; display: flex; flex-direction: column; gap: 8px; }
-  h2 { margin: 0; font-family: var(--font-display); }
+  h1 { flex: 1; margin: 0; font-family: var(--font-display); font-size: 36px; font-weight: 400; }
+  section { background: var(--panel); border-radius: var(--radius-panel); padding: 20px; display: flex; flex-direction: column; gap: 12px; animation: in 450ms ease-out both; }
+  section:nth-of-type(2) { animation-delay: 60ms; } section:nth-of-type(3) { animation-delay: 120ms; } section:nth-of-type(4) { animation-delay: 180ms; }
+  @keyframes in { from { opacity: 0; transform: translateY(12px); } }
+  .muted { color: var(--text-muted); font-size: 14px; }
+  h2 { margin: 0; font-family: var(--font-display); font-size: 26px; font-weight: 400; }
   p { margin: 0; }
   label { display: flex; flex-direction: column; gap: 4px; }
-  input { min-height: 44px; font: inherit; color: var(--text); }
-  button { min-height: 44px; min-width: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--text-muted); background: transparent; color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+  input { font: inherit; color: var(--text); }
+  button { min-height: 44px; min-width: 44px; padding: 0 20px; border-radius: 999px; border: 1px solid var(--ring); transition: transform 120ms; background: transparent; color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+  button:active:not(:disabled) { transform: scale(0.96); }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
   button.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
   [role='alert'] { border: 2px solid var(--accent); border-radius: 12px; padding: 8px; }
   :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }

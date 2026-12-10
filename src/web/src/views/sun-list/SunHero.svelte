@@ -28,12 +28,17 @@
   .collapsed { height: 56px; }
   .collapsed svg { height: 100%; }
   .ring { fill: none; stroke: var(--accent); stroke-opacity: 0.22; stroke-width: 16; stroke-dasharray: 1.5 12; }
-  .halo { fill: var(--accent); opacity: 0.13; }
+  .halo { fill: var(--accent); opacity: 0.13; transform-origin: 215px 170px; }
+  .ring { transform-origin: 215px 170px; }
   .horizon { stroke: var(--text); stroke-opacity: 0.16; }
   /* Centre starts 88 units below the horizon (hidden) and ends 88 above (sitting on it). */
   .sun { transform: translateY(calc((1 - 2 * var(--rise)) * 88px)); }
   @media (prefers-reduced-motion: no-preference) {
     .sun { transition: transform 700ms cubic-bezier(0.34, 1.56, 0.64, 1); }
     .sun-hero { transition: height 200ms; }
+    .halo { animation: glow 3.5s ease-in-out infinite; }
+    .ring { animation: spin 90s linear infinite; }
+    @keyframes glow { 50% { transform: scale(1.08); opacity: 0.22; } }
+    @keyframes spin { to { transform: rotate(360deg); } }
   }
 </style>

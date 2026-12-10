@@ -72,7 +72,7 @@
 <ul>
   {#each themes as t (t.id)}
     <li>
-      <span class="name">{t.name}{#if t.id === activeId} <strong>Active</strong>{/if}</span>
+      <span class="name">{t.name}{#if t.id === activeId} <strong class="badge">Active</strong>{/if}</span>
       {#if t.id !== activeId}<button onclick={() => select(t.id)} aria-label={`Use ${t.name}`}>Use</button>{/if}
       {#if !['dawn', 'high-contrast'].includes(t.id)}<button onclick={() => uninstall(t.id, t.name)} aria-label={`Uninstall ${t.name}`}>Uninstall</button>{/if}
     </li>
@@ -92,10 +92,16 @@
   ul { list-style: none; margin: 0; padding: 0; }
   li { display: flex; align-items: center; gap: 8px; min-height: 44px; }
   .name { flex: 1; }
-  button { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--text-muted); background: transparent; color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+  .badge { margin-left: 6px; padding: 2px 10px; border-radius: 999px; background: var(--accent); color: var(--accent-text); font-size: 12px; }
+  li { border-bottom: 1px solid var(--track); }
+  li:last-child { border-bottom: 0; }
+  button { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--ring); background: transparent; color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
   label { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
-  input { min-height: 44px; font: inherit; color: var(--text); }
+  input { font: inherit; color: var(--text); }
+  input[type='url'] { min-height: 44px; box-sizing: border-box; padding: 0 14px; border-radius: 12px; border: 1px solid var(--ring); background: var(--track); }
+  input[type='url']::placeholder { color: var(--text-muted); }
   .url { display: flex; gap: 8px; align-items: flex-end; }
+  .url button { flex: none; }
   .url label { flex: 1; margin: 0; }
   [role='alert'] { margin-top: 8px; border: 2px solid var(--accent); border-radius: 12px; padding: 8px; }
   :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
