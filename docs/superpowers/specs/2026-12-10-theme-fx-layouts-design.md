@@ -54,6 +54,13 @@ Schema tests for the new fields (valid, invalid enum, missing = defaults, old pa
 - Daily pick: hash of the local date (`toLocalDate`) plus a per-field salt, as in the mockup. Pure function with a unit test (same date gives same result; different dates vary). The mix only ever picks among installed themes and the fixed fx lists. Open point: a per-theme "pairs well" list so the mix doesn't combine clashing effects; the builder may skip it for v1.
 - A mixed day must still pass contrast, so the mix draws only from themes that do.
 
+### Step 2 as built (decisions taken while implementing)
+- UI lives in a **Daily mix section on the Settings route** (`DailyMix.svelte`); the mockup's quick ✦ sheet on the home header is deferred, since the theme list already sits in Settings.
+- Settings stored under `streak.appearance` as `{on, rotate:{theme, fx}}`; the layout option is absent until step 3 adds a second layout.
+- The pool is **every listed theme** (built-in and installed). The "only themes that pass contrast" filter was dropped: it would have excluded Sunrise and Dawn light, which the user wants in rotation, and installed packs already pass contrast at install.
+- Flame and tap are picked from the full lists independently of the theme (no "pairs well" list).
+- `paintAppearance` runs at start, on every `store.tick()` (midnight, visibility) and after a theme change. Known limit: the pre-paint script replays the last painted palette, so on the first open of a new day the previous day's look can show for a moment before the store repaints.
+
 ## Step 3 outline: layouts
 - Layout registry keyed by id (`sun-list` default, `fire-list`, `tile-grid`, `focus`, `heat-rows`), all reading the same view model; the router/view chooses by the user setting.
 - Fire hero: flame, streak number and the three states (open / at risk / saved) from the mockup. "At risk" = after a configurable evening hour (default 18:00 local) with at least one habit undone and a streak above 0. The client decides the day, as in ADR-0012.
