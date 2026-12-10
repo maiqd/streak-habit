@@ -23,7 +23,7 @@ beforeEach(() => { s = mem() })
 const BUILT_IDS = ['dawn', 'high-contrast', 'sunrise', 'neon', 'matcha', 'aurora', 'bubblegum', 'ink']
 
 describe('registry', () => {
-  it('has exactly the three built-ins in order', () => {
+  it('has exactly the built-ins in order', () => {
     expect(builtInThemes.map((p) => p.id)).toEqual(BUILT_IDS)
   })
   it('getActiveTheme falls back to Dawn: nothing set', () => {
