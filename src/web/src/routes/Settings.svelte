@@ -5,6 +5,7 @@
   import { router } from '../lib/router.svelte'
   import type { createStore } from '../lib/store.svelte'
   import Legend from '../lib/ui/Legend.svelte'
+  import DailyMix from '../lib/ui/DailyMix.svelte'
   import ThemeList from '../lib/ui/ThemeList.svelte'
 
   let { store, storage = localStorage }: { store: ReturnType<typeof createStore>; storage?: Storage } = $props()
@@ -75,6 +76,11 @@
     <h2>Themes</h2>
     <ThemeList {storage} />
   </section>
+
+  <section>
+    <h2>Daily mix</h2>
+    <DailyMix {storage} />
+  </section>
 </main>
 
 {#if legend}<Legend onClose={() => (legend = false)} />{/if}
@@ -84,7 +90,7 @@
   header { display: flex; align-items: center; gap: 8px; }
   h1 { flex: 1; margin: 0; font-family: var(--font-display); font-size: 36px; font-weight: 400; }
   section { background: var(--panel); border-radius: var(--radius-panel); padding: 20px; display: flex; flex-direction: column; gap: 12px; animation: in 450ms ease-out both; }
-  section:nth-of-type(2) { animation-delay: 60ms; } section:nth-of-type(3) { animation-delay: 120ms; } section:nth-of-type(4) { animation-delay: 180ms; }
+  section:nth-of-type(2) { animation-delay: 60ms; } section:nth-of-type(3) { animation-delay: 120ms; } section:nth-of-type(4) { animation-delay: 180ms; } section:nth-of-type(5) { animation-delay: 240ms; }
   @keyframes in { from { opacity: 0; transform: translateY(12px); } }
   .muted { color: var(--text-muted); font-size: 14px; }
   h2 { margin: 0; font-family: var(--font-display); font-size: 26px; font-weight: 400; }

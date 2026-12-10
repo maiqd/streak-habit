@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { applyTheme } from '../theme/apply'
+  import { toLocalDate } from '../domain/dates'
+import { paintAppearance } from '../theme/appearance'
   import { getActiveTheme, installTheme, listThemes, setActiveTheme, uninstallTheme } from '../theme/registry'
 
   let { storage }: { storage: Storage } = $props()
@@ -16,7 +17,7 @@
     errors = []
     try {
       setActiveTheme(storage, id)
-      applyTheme(document.documentElement, getActiveTheme(storage), scheme(), storage)
+      paintAppearance(document.documentElement, storage, scheme(), toLocalDate(new Date()))
     } catch { errors = ['Could not save the theme choice.'] }
     rev++
   }
@@ -25,7 +26,7 @@
     try {
       const wasActive = activeId === id
       uninstallTheme(storage, id)
-      if (wasActive) applyTheme(document.documentElement, getActiveTheme(storage), scheme(), storage)
+      if (wasActive) paintAppearance(document.documentElement, storage, scheme(), toLocalDate(new Date()))
     } catch { errors = [`Could not uninstall ${name}.`] }
     rev++
   }

@@ -1,8 +1,8 @@
 import { applyUndo, newDoc } from './domain/actions'
 import { loadDoc, saveDoc, type LoadError } from './domain/persistence'
 import type { StreakDoc, UndoToken } from './domain/types'
-import { applyTheme } from './theme/apply'
-import { getActiveTheme } from './theme/registry'
+import { toLocalDate } from './domain/dates'
+import { paintAppearance } from './theme/appearance'
 import { buildViewModel } from './viewModel'
 
 type Update = (doc: StreakDoc, now: Date) => StreakDoc | { doc: StreakDoc; undo: UndoToken } | null
@@ -24,6 +24,7 @@ export function createStore(storage: Storage, clock: () => Date) {
   }
   function tick() {
     now = clock()
+    paint()
     scheduleMidnight()
   }
   const onVisible = () => { if (document.visibilityState === 'visible') tick() }
@@ -31,7 +32,7 @@ export function createStore(storage: Storage, clock: () => Date) {
   // Runtime half of the first-paint script in index.html.
   const mq = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : undefined
   const paint = () => {
-    try { applyTheme(document.documentElement, getActiveTheme(storage), mq?.matches ? 'dark' : 'light', storage) } catch { /* storage unavailable */ }
+    try { paintAppearance(document.documentElement, storage, mq?.matches ? 'dark' : 'light', toLocalDate(clock())) } catch { /* storage unavailable */ }
   }
   paint()
   mq?.addEventListener('change', paint)
