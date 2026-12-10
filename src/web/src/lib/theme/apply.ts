@@ -21,5 +21,7 @@ export function applyTheme(root: HTMLElement, pack: ThemePack, scheme: 'light' |
   const v = themeVars(pack, scheme)
   for (const k of BG_KEYS) root.style.removeProperty(k)
   for (const [k, val] of Object.entries(v)) root.style.setProperty(k, val)
+  // The status bar / Dynamic Island area takes this colour, so it must follow the theme.
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', v['--bg-0'])
   storage.setItem('streak.theme.vars', JSON.stringify({ light: themeVars(pack, 'light'), dark: themeVars(pack, 'dark') }))
 }

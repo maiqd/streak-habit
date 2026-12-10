@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="theme-color" content="#2b2140" />
+    <meta name="theme-color" content="#cfdcff" />
     <link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Streak</title>
@@ -14,6 +14,7 @@
           var m = JSON.parse(localStorage.getItem('streak.theme.vars') || 'null')
           var v = m && m[matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light']
           for (var k in v) document.documentElement.style.setProperty(k, v[k])
+          if (v) document.querySelector('meta[name=theme-color]').content = v['--bg-0']
         } catch (e) {}
       })()
     </script>

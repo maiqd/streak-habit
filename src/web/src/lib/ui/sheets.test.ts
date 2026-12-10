@@ -265,6 +265,7 @@ describe('Home flows', () => {
   it('tapping an empty past day opens FireSheet; confirm spends a fire, cancel does not', async () => {
     const store = seeded({ done: ['2026-11-22', '2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26'], seen: true })
     render(Home, { store })
+    await fireEvent.click(screen.getByRole('button', { name: 'Read' })) // the calendar starts collapsed
     const day = screen.getByRole('button', { name: 'Fri 27 Nov, missed, cover with a fire' })
     await fireEvent.click(day)
     await fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
@@ -279,6 +280,7 @@ describe('Home flows', () => {
     vi.useFakeTimers()
     const store = seeded({ done: ['2026-12-08'] })
     render(Home, { store })
+    await fireEvent.click(screen.getByRole('button', { name: 'Read' }))
     const c = screen.getByLabelText('Tue 8 Dec, done')
     await fireEvent.pointerDown(c)
     vi.advanceTimersByTime(500)
