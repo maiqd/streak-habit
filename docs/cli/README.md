@@ -45,3 +45,4 @@ docker build -t streak .
 | 2026-12-12 | The under card uses the same name, streak, and circle placement as the current Focus card. |
 | 2026-12-12 | A right swipe on Focus marks the habit done immediately and plays the check animation before the card flies away. |
 | 2026-12-12 | Brainstormed habit Start + Story: full-screen Start ritual; history-first Habit story sheet. Spec: `docs/superpowers/specs/2026-12-12-habit-start-and-story-design.md`. No implementation yet. |
+| 2026-12-12 | Implementation plan for StartHabit + HabitStory: `docs/superpowers/plans/2026-12-12-habit-start-and-story.md`. Awaiting execution choice. |
