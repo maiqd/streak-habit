@@ -9,7 +9,7 @@ import DayCircle from '../../views/sun-list/DayCircle.svelte'
 import Home from '../../routes/Home.svelte'
 import AmountSheet from './AmountSheet.svelte'
 import FireSheet from './FireSheet.svelte'
-import HabitSheet from './HabitSheet.svelte'
+import HabitStory from './HabitStory.svelte'
 import StartHabit from './StartHabit.svelte'
 import Legend from './Legend.svelte'
 import FullScreen from './FullScreen.svelte'
@@ -62,17 +62,46 @@ describe('AmountSheet', () => {
   })
 })
 
-describe('HabitSheet', () => {
-  it('edit mode: type is read-only; delete needs a second click; Move up calls onMove', async () => {
+describe('HabitStory', () => {
+  it('shows story stats; type is read-only text; delete needs a second click; Move up calls onMove', async () => {
     const onDelete = vi.fn(), onMove = vi.fn()
-    render(HabitSheet, { mode: 'edit', habit: habitOf('check'), today: '2026-12-09', onSave: () => {}, onDelete, onMove, onClose: () => {} })
-    expect(screen.getByLabelText('Type')).toBeDisabled()
+    render(HabitStory, {
+      habit: habitOf('check'), today: '2026-12-09',
+      onSave: () => {}, onDelete, onMove, onClose: () => {},
+    })
+    expect(screen.getByRole('dialog', { name: 'Habit story' })).toBeInTheDocument()
+    expect(screen.getByText('Read')).toBeInTheDocument()
+    expect(screen.getByText(/Streak/i)).toBeInTheDocument()
+    expect(screen.getByText(/Best/i)).toBeInTheDocument()
+    expect(screen.queryByRole('combobox', { name: 'Type' })).toBeNull()
+    expect(screen.getByText('Check off')).toBeInTheDocument()
     await fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
     expect(onDelete).not.toHaveBeenCalled()
     await fireEvent.click(screen.getByRole('button', { name: 'Confirm delete' }))
     expect(onDelete).toHaveBeenCalledTimes(1)
     await fireEvent.click(screen.getByRole('button', { name: 'Move up' }))
     expect(onMove).toHaveBeenCalledWith('up')
+  })
+
+  it('Save updates name; Cancel does not call onSave', async () => {
+    const onSave = vi.fn(), onClose = vi.fn()
+    render(HabitStory, {
+      habit: habitOf('quantity'), today: '2026-12-09',
+      onSave, onDelete: () => {}, onMove: () => {}, onClose,
+    })
+    await fireEvent.input(screen.getByLabelText('Name'), { target: { value: 'Walk' } })
+    await fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(onSave).not.toHaveBeenCalled()
+    expect(onClose).toHaveBeenCalled()
+    // remount to save
+    cleanup()
+    render(HabitStory, {
+      habit: habitOf('quantity'), today: '2026-12-09',
+      onSave, onDelete: () => {}, onMove: () => {}, onClose: () => {},
+    })
+    await fireEvent.input(screen.getByLabelText('Name'), { target: { value: 'Walk' } })
+    await fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(onSave).toHaveBeenCalledWith({ name: 'Walk', unit: 'km', goal: 3 })
   })
 })
 
