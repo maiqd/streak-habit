@@ -1,19 +1,20 @@
 <script lang="ts">
-  let { kind, done, completion, label, onTap }: { kind: 'check' | 'quantity'; done: boolean; completion: number; label: string; onTap: () => void } = $props()
+  let { kind, done, completion, label, onTap, celebrate = false }: { kind: 'check' | 'quantity'; done: boolean; completion: number; label: string; onTap: () => void; celebrate?: boolean } = $props()
   // Particles and the themed tap effect only play for a tap made here, never for a circle that was already done on load.
   let fired = $state(false)
   function tap() { if (!done) fired = true; onTap() }
+  $effect(() => { if (celebrate) fired = true })
   const PARTS = Array.from({ length: 18 }, (_, k) => {
     const a = (k / 18) * Math.PI * 2, r = 34 + (k % 3) * 14
     return `--x:${(Math.cos(a) * r).toFixed(1)}px;--y:${(Math.sin(a) * r).toFixed(1)}px;--rot:${(k * 97) % 360}deg`
   })
 </script>
 
-<button class="tap" class:done class:quantity={kind === 'quantity'} class:fired style:--c="{Math.round(Math.min(1, Math.max(0, completion)) * 360)}deg" aria-pressed={done} aria-label={label} onclick={tap}>
+<button class="tap" class:done class:quantity={kind === 'quantity'} class:fired={fired || celebrate} style:--c="{Math.round(Math.min(1, Math.max(0, completion)) * 360)}deg" aria-pressed={done} aria-label={label} onclick={tap}>
   {#if done}
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" /></svg>
   {/if}
-  {#if done && fired}{#each PARTS as style (style)}<i class="p" {style}></i>{/each}{/if}
+  {#if done && (fired || celebrate)}{#each PARTS as style (style)}<i class="p" {style}></i>{/each}{/if}
 </button>
 
 <style>

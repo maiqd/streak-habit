@@ -19,6 +19,11 @@ describe('TapCircle particles', () => {
     expect(onTap).toHaveBeenCalledTimes(1)
     expect(particles(view.container).length).toBe(18)
   })
+  it('renders particles when celebrate turns on as the circle becomes done', async () => {
+    const view = render(TapCircle, props())
+    await view.rerender(props({ done: true, completion: 1, celebrate: true }))
+    expect(particles(view.container).length).toBe(18)
+  })
   it('does not add particles when a done circle is tapped to undo', async () => {
     const view = render(TapCircle, props({ done: true, completion: 1 }))
     await fireEvent.click(screen.getByRole('button'))

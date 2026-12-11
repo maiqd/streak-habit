@@ -9,7 +9,7 @@
 
   const LOCK = 10
   const COMMIT = 72
-  const FLY_MS = 220
+  const FLY_MS = 280
 
   let { vm, actions, toast }: ViewProps = $props()
   // Start on the first habit still to do. Reset to a valid index if habits are removed.
@@ -23,6 +23,9 @@
   let dx = $state(0)
   let dragging = $state(false)
   let flying = $state(false)
+  let instant = $state(false)
+  let celebrate = $state(false)
+  let markedId = $state<string | null>(null)
   let startX = 0
   let startY = 0
   let tracking = false
@@ -30,7 +33,6 @@
   let suppressClick = false
 
   const rot = $derived(Math.max(-12, Math.min(12, dx / 18)))
-  const behind = $derived(0.94 + Math.min(1, Math.abs(dx) / 160) * 0.06)
   const doneStamp = $derived(Math.min(1, Math.max(0, dx) / COMMIT))
   const skipStamp = $derived(Math.min(1, Math.max(0, -dx) / COMMIT))
 
@@ -45,7 +47,11 @@
     picked = (index + 1) % n
   }
 
-  function settle() {
+  function settle(jump = false) {
+    if (jump) {
+      instant = true
+      requestAnimationFrame(() => requestAnimationFrame(() => { instant = false }))
+    }
     dx = 0
     dragging = false
     flying = false
@@ -53,17 +59,28 @@
     locked = false
   }
 
+  function checkNow() {
+    if (h.state.todayDone || markedId === h.subject.id) return
+    actions.toggleToday(h.subject.id)
+    markedId = h.subject.id
+    celebrate = true
+  }
+
   function markDone() {
     clearAdvance()
-    if (!h.state.todayDone) actions.toggleToday(h.subject.id)
+    const jump = flying
+    if (!h.state.todayDone && markedId !== h.subject.id) actions.toggleToday(h.subject.id)
+    markedId = null
+    celebrate = false
     advance()
-    settle()
+    settle(jump)
   }
 
   function skip() {
     clearAdvance()
+    const jump = flying
     advance()
-    settle()
+    settle(jump)
   }
 
   function rewind() {
@@ -83,6 +100,7 @@
   }
 
   function throwCard(dir: number) {
+    if (dir > 0) checkNow()
     if (n < 2 || reduced()) {
       finish(dir)
       return
@@ -203,22 +221,36 @@
         onclickcapture={onClickCapture}
       >
         {#if next}
-          <article class="card back" class:risk={risky(next)} aria-hidden="true" style:transform="scale({behind})">
+          <article class="card back" class:risk={risky(next)} aria-hidden="true" data-done={next.state.todayDone}>
             <p class="name">{next.subject.name}</p>
             <span class="streak"><Flame lit={next.state.streak > 0} />{next.state.streak} day streak</span>
+            <span class="big">
+              <span
+                class="preview"
+                class:done={next.state.todayDone}
+                class:quantity={next.subject.type === 'quantity'}
+                style:--c="{Math.round(Math.min(1, Math.max(0, next.completion)) * 360)}deg"
+              >
+                {#if next.state.todayDone}
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                {/if}
+              </span>
+            </span>
+            {#if next.amountLabel}<span class="amount-preview">{next.amountLabel}</span>{/if}
           </article>
         {/if}
         <article
           class="card top"
           class:risk={risky(h)}
-          class:snap={!dragging}
+          class:snap={!dragging && !instant}
+          class:fly={flying}
           style:transform="translateX({dx}px) rotate({rot}deg)"
         >
           <span class="stamp done" aria-hidden="true" style:opacity={doneStamp}>Done</span>
           <span class="stamp skip" aria-hidden="true" style:opacity={skipStamp}>Skip</span>
           <h2>{h.subject.name}</h2>
           <span class="streak" role="img" aria-label="Streak {h.state.streak}"><Flame lit={h.state.streak > 0} />{h.state.streak} day streak</span>
-          <span class="big"><TapCircle kind={h.subject.type} done={h.state.todayDone} completion={h.completion} label="{h.subject.name}, mark {h.state.todayDone ? 'not done' : 'done'}" onTap={tap} /></span>
+          <span class="big"><TapCircle kind={h.subject.type} done={h.state.todayDone || markedId === h.subject.id} completion={h.completion} label="{h.subject.name}, mark {h.state.todayDone ? 'not done' : 'done'}" onTap={tap} celebrate={celebrate} /></span>
           <AmountChip habit={h} {actions} />
         </article>
       </div>
@@ -234,18 +266,26 @@
 
 <style>
   .focus { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding-top: 10px; width: 100%; }
-  .stack { position: relative; width: 100%; touch-action: pan-y; user-select: none; }
+  .stack { display: grid; width: 100%; touch-action: pan-y; user-select: none; }
   .card { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; width: 100%; box-sizing: border-box; padding: 18px 16px 22px; background: var(--panel); border-radius: var(--radius-panel); border: 1.5px solid transparent; box-shadow: 0 12px 28px color-mix(in srgb, var(--text) 16%, transparent); }
   .card.risk { border-color: var(--risk); }
-  .back { position: absolute; inset: 0; pointer-events: none; transform-origin: center bottom; }
-  .top { position: relative; z-index: 1; transform-origin: center bottom; }
+  .back { grid-area: 1 / 1; position: relative; height: auto; pointer-events: none; z-index: 0; }
+  .top { grid-area: 1 / 1; position: relative; z-index: 1; transform-origin: center bottom; }
   .top.snap { transition: transform 220ms ease; }
-  @media (prefers-reduced-motion: reduce) { .top.snap { transition: none; } }
+  .top.fly { transition: transform 280ms ease-in, opacity 280ms ease-in; opacity: 0; }
+  @media (prefers-reduced-motion: reduce) { .top.snap, .top.fly { transition: none; } }
   .name, h2 { font: 400 36px/1.1 var(--font-display); margin: 12px 0 0; }
-  .name { min-height: 2.2em; }
   .streak { display: inline-flex; align-items: center; gap: 4px; color: var(--text-muted); font-size: 15px; }
   .card.risk .streak { color: var(--risk); }
-  .big { --size: 150px; margin: 14px 0; }
+  .big { --size: 150px; margin: 14px 0; display: inline-flex; }
+  .preview { position: relative; width: var(--size, 150px); height: var(--size, 150px); box-sizing: border-box; border-radius: var(--radius-circle, 50%); border: 2.5px solid var(--ring); background: transparent; color: var(--accent-text); display: grid; place-items: center; }
+  .preview svg { width: 50%; height: 50%; }
+  .preview.done { background: var(--accent); border-color: var(--accent); }
+  .preview.quantity { border: 0; }
+  .preview.quantity::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: conic-gradient(var(--accent) var(--c), var(--track) var(--c) 360deg); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px)); mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px)); }
+  .preview.quantity.done { background: var(--accent); }
+  .preview.quantity.done::before { display: none; }
+  .amount-preview { color: var(--text-muted); font-size: 14px; min-height: 32px; }
   .stamp { position: absolute; top: 16px; font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; border: 2px solid currentColor; border-radius: 8px; padding: 2px 8px; pointer-events: none; }
   .stamp.done { right: 14px; color: var(--accent); transform: rotate(12deg); }
   .stamp.skip { left: 14px; color: var(--text-muted); transform: rotate(-12deg); }
@@ -253,7 +293,7 @@
   .dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--track); }
   .dots .d { background: var(--accent); }
   .dots .c { outline: 2px solid var(--text); outline-offset: 2px; }
-  .nav { display: flex; gap: 14px; align-items: center; margin-top: 18px; }
+  .nav { display: flex; gap: 14px; align-items: center; margin-top: 18px; position: relative; z-index: 2; }
   .nav button { width: 52px; height: 52px; border-radius: 50%; border: 1.5px solid var(--ring); background: none; color: var(--text); font: inherit; font-size: 22px; cursor: pointer; }
   .nav button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
   .nav .rewind { width: 44px; height: 44px; font-size: 22px; }
