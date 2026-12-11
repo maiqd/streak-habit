@@ -31,6 +31,7 @@
 
   function save(e: Event) {
     e.preventDefault()
+    error = ''
     if (!name.trim()) { error = ERR_NAME; return }
     const g = s.type === 'quantity' && goal.trim() !== '' ? parseAmount(goal) : null
     if (s.type === 'quantity' && goal.trim() !== '' && g === null) { error = ERR_GOAL; return }

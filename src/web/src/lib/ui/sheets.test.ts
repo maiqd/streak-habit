@@ -103,6 +103,30 @@ describe('HabitStory', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     expect(onSave).toHaveBeenCalledWith({ name: 'Walk', unit: 'km', goal: 3 })
   })
+
+  it('blocks an empty name and does not call onSave', async () => {
+    const onSave = vi.fn()
+    render(HabitStory, {
+      habit: habitOf('check'), today: '2026-12-09',
+      onSave, onDelete: () => {}, onMove: () => {}, onClose: () => {},
+    })
+    await fireEvent.input(screen.getByLabelText('Name'), { target: { value: '' } })
+    await fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Give the habit a name')
+    expect(onSave).not.toHaveBeenCalled()
+  })
+
+  it('rejects a bad goal on quantity habits and does not call onSave', async () => {
+    const onSave = vi.fn()
+    render(HabitStory, {
+      habit: habitOf('quantity'), today: '2026-12-09',
+      onSave, onDelete: () => {}, onMove: () => {}, onClose: () => {},
+    })
+    await fireEvent.input(screen.getByLabelText('Daily goal (optional)'), { target: { value: '-4' } })
+    await fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Goal must be a number from 0 to 1,000,000')
+    expect(onSave).not.toHaveBeenCalled()
+  })
 })
 
 describe('StartHabit', () => {
