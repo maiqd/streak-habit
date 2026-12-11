@@ -11,6 +11,7 @@ import AmountSheet from './AmountSheet.svelte'
 import FireSheet from './FireSheet.svelte'
 import HabitSheet from './HabitSheet.svelte'
 import Legend from './Legend.svelte'
+import FullScreen from './FullScreen.svelte'
 import Sheet from './Sheet.svelte'
 
 const NOW = new Date(2026, 11, 9, 12) // Wed 9 Dec 2026
@@ -99,6 +100,23 @@ describe('FireSheet', () => {
     expect(onConfirm).not.toHaveBeenCalled()
     await fireEvent.click(screen.getByRole('button', { name: 'Spend a fire' }))
     expect(onConfirm).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('FullScreen', () => {
+  it('renders a labelled full-screen dialog, closes on Escape, restores focus', async () => {
+    const opener = document.createElement('button')
+    document.body.append(opener)
+    opener.focus()
+    const onClose = vi.fn()
+    const { unmount } = render(FullScreen, { title: 'Start a habit', onclose: onClose, children: (() => {}) as never })
+    const dialog = screen.getByRole('dialog', { name: 'Start a habit' })
+    expect(dialog).toHaveFocus()
+    await fireEvent.keyDown(window, { key: 'Escape' })
+    expect(onClose).toHaveBeenCalled()
+    unmount()
+    expect(opener).toHaveFocus()
+    opener.remove()
   })
 })
 
