@@ -9,8 +9,9 @@
   import ExportNudge from '../lib/ui/ExportNudge.svelte'
   import FireExplainer from '../lib/ui/FireExplainer.svelte'
   import FireSheet from '../lib/ui/FireSheet.svelte'
-  import HabitSheet from '../lib/ui/HabitSheet.svelte'
+  import HabitStory from '../lib/ui/HabitStory.svelte'
   import Legend from '../lib/ui/Legend.svelte'
+  import StartHabit from '../lib/ui/StartHabit.svelte'
   import Welcome from '../lib/ui/Welcome.svelte'
   import { effectiveLayout, getWarn, type Layout } from '../lib/theme/appearance'
   import type { Component } from 'svelte'
@@ -36,7 +37,7 @@
   const openId = $derived(store.vm.habits.find((h) => h.subject.id === stored)?.subject.id ?? store.vm.habits[0]?.subject.id ?? null)
 
   type Sheet =
-    | { kind: 'amount' | 'edit'; id: string }
+    | { kind: 'amount' | 'story'; id: string }
     | { kind: 'fire'; id: string; date: LocalDate }
     | { kind: 'add' | 'legend' | 'explainer' }
   let sheet = $state<Sheet | null>(null)
@@ -68,7 +69,7 @@
       if (h) write(id, null, (d, n) => setAmount(d, id, Math.min(1000000, h.value + 1), n))
     },
     fires: () => (sheet = { kind: 'explainer' }),
-    edit: (id: string) => (sheet = { kind: 'edit', id }),
+    edit: (id: string) => (sheet = { kind: 'story', id }),
     legend: () => (sheet = { kind: 'legend' }),
     undo: () => { store.undo() },
     openHabit: (id: string) => {
@@ -110,12 +111,22 @@
 {#if sheet?.kind === 'amount' && target}
   <AmountSheet habit={target} onSubmit={(v) => submitAmount(target.subject.id, target.subject.name, v)} onClose={closeSheet} />
 {:else if sheet?.kind === 'add'}
-  <HabitSheet mode="add" onClose={closeSheet} onSave={(input) => { store.dispatch((d, n) => addSubject(d, input, n)); closeSheet() }} />
-{:else if sheet?.kind === 'edit' && target}
-  <HabitSheet mode="edit" habit={target} today={store.vm.today} onClose={closeSheet}
-    onSave={(input) => { store.dispatch((d, n) => editSubject(d, target.subject.id, { name: input.name, unit: input.unit, goal: input.goal }, n)); closeSheet() }}
+  <StartHabit
+    onClose={closeSheet}
+    onStart={(input) => { store.dispatch((d, n) => addSubject(d, input, n)); closeSheet() }}
+  />
+{:else if sheet?.kind === 'story' && target}
+  <HabitStory
+    habit={target}
+    today={store.vm.today}
+    onClose={closeSheet}
+    onSave={(input) => {
+      store.dispatch((d, n) => editSubject(d, target.subject.id, { name: input.name, unit: input.unit, goal: input.goal }, n))
+      closeSheet()
+    }}
     onDelete={() => { store.dispatch((d, n) => deleteSubject(d, target.subject.id, n)); closeSheet() }}
-    onMove={(dir) => void store.dispatch((d, n) => moveSubject(d, target.subject.id, dir, n))} />
+    onMove={(dir) => void store.dispatch((d, n) => moveSubject(d, target.subject.id, dir, n))}
+  />
 {:else if sheet?.kind === 'fire' && target}
   <FireSheet date={fireDate} onClose={closeSheet} onConfirm={() => { store.dispatch((d, n) => spendFire(d, target.subject.id, fireDate, n)); closeSheet() }} />
 {:else if sheet?.kind === 'legend'}

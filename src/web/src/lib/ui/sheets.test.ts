@@ -313,28 +313,33 @@ describe('Home flows', () => {
     expect(screen.queryByRole('status')).toBeNull()
     store.dispose()
   })
-  it('+ opens the add sheet and saving adds a habit', async () => {
+  it('+ opens Start and saving adds a habit without logging today', async () => {
     const store = seeded()
     render(Home, { store })
     await fireEvent.click(screen.getByRole('button', { name: 'Add a habit' }))
+    expect(screen.getByRole('dialog', { name: 'Start a habit' })).toBeInTheDocument()
     await fireEvent.input(screen.getByLabelText('Name'), { target: { value: 'Stretch' } })
-    await fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await fireEvent.click(screen.getByRole('button', { name: 'Start' }))
     expect(store.vm.habits.map((h) => h.subject.name)).toEqual(['Read', 'Stretch'])
-    expect(screen.queryByRole('dialog')).toBeNull()
+    const stretch = store.vm.habits.find((h) => h.subject.name === 'Stretch')!
+    expect(store.doc.entries.filter((e) => e.subjectId === stretch.subject.id && e.deletedAt == null)).toHaveLength(0)
+    expect(stretch.state.todayDone).toBe(false)
+    expect(screen.queryByRole('dialog', { name: 'Start a habit' })).toBeNull()
     store.dispose()
   })
-  it('Welcome "Add a habit" opens the add sheet', async () => {
+  it('Welcome "Add a habit" opens Start', async () => {
     const store = createStore(mem(), () => NOW)
     render(Home, { store })
     await fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Add a habit' }))
-    expect(screen.getByRole('dialog', { name: 'Add a habit' })).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'Start a habit' })).toBeInTheDocument()
     store.dispose()
   })
-  it('the "⋯" button opens edit mode; deleting needs confirmation', async () => {
+  it('the "⋯" button opens Habit story; deleting needs confirmation', async () => {
     const store = seeded()
     render(Home, { store })
     await fireEvent.click(screen.getByRole('button', { name: 'Read, edit' }))
-    expect(screen.getByLabelText('Type')).toBeDisabled()
+    expect(screen.getByRole('dialog', { name: 'Habit story' })).toBeInTheDocument()
+    expect(screen.getByText('Check off')).toBeInTheDocument()
     await fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
     expect(store.vm.habits).toHaveLength(1)
     await fireEvent.click(screen.getByRole('button', { name: 'Confirm delete' }))
