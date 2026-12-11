@@ -35,3 +35,15 @@ docker build -t streak .
 | 2026-09-07 | Ran full stack via Docker: `docker build -t streak:local .` then `docker run -d --name streak -p 8080:8080 streak:local`. Open http://localhost:8080 — `/healthz` → `ok`. Stop: `docker rm -f streak`. |
 | 2026-09-07 | PR opened: https://github.com/maiqd/streak-habit/pull/2 (`feat/repo-layout-scaffold` → `master`). |
 | 2026-09-07 | Scaffolded src/api + src/web, Dockerfile, .github workflows (layout plan). |
+| 2026-12-11 | Focus layout is a card stack. Swipe right or the check button marks the habit done and shows the next one. Swipe left or Skip advances without changing done state. Previous rewinds. ArrowRight and ArrowLeft match those actions. From `src/web`: `npm run dev`, `npm test`, `npm run check`. |
+| 2026-12-11 | Added the built-in Tinder theme (`tinder`). Pick it in Settings under Theme. Light uses a blush background, white cards, and a coral accent. Dark uses a warm night palette with a pink accent. |
+| 2026-12-11 | Tinder stays on its light palette in both system schemes, so the light look shows even when the system is dark. |
+| 2026-12-11 | The Focus card underneath a swipe shows the next habit's done state: a filled circle when it is done, an empty ring when it is not. |
+| 2026-12-11 | The under card sizes to its own content so the next habit's circle stays inside the card. |
+| 2026-12-11 | A committed Focus swipe flies the card off that side. The next habit appears in place instead of the card sliding back. |
+| 2026-12-11 | The Focus stack grows to the under card, so that card stays above the rewind, skip, and done buttons. |
+| 2026-12-12 | The under card uses the same name, streak, and circle placement as the current Focus card. |
+| 2026-12-12 | A right swipe on Focus marks the habit done immediately and plays the check animation before the card flies away. |
+| 2026-12-12 | Brainstormed habit Start + Story: full-screen Start ritual; history-first Habit story sheet. Spec: `docs/superpowers/specs/2026-12-12-habit-start-and-story-design.md`. No implementation yet. |
+| 2026-12-12 | Implementation plan for StartHabit + HabitStory: `docs/superpowers/plans/2026-12-12-habit-start-and-story.md`. Awaiting execution choice. |
+| 2026-12-12 | StartHabit + HabitStory shipped: Home wired to full-screen Start and Habit story sheet; HabitSheet removed. From `src/web`: `npm test`, `npm run check`. |

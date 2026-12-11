@@ -9,8 +9,10 @@ import DayCircle from '../../views/sun-list/DayCircle.svelte'
 import Home from '../../routes/Home.svelte'
 import AmountSheet from './AmountSheet.svelte'
 import FireSheet from './FireSheet.svelte'
-import HabitSheet from './HabitSheet.svelte'
+import HabitStory from './HabitStory.svelte'
+import StartHabit from './StartHabit.svelte'
 import Legend from './Legend.svelte'
+import FullScreen from './FullScreen.svelte'
 import Sheet from './Sheet.svelte'
 
 const NOW = new Date(2026, 11, 9, 12) // Wed 9 Dec 2026
@@ -60,11 +62,19 @@ describe('AmountSheet', () => {
   })
 })
 
-describe('HabitSheet', () => {
-  it('edit mode: type is read-only; delete needs a second click; Move up calls onMove', async () => {
+describe('HabitStory', () => {
+  it('shows story stats; type is read-only text; delete needs a second click; Move up calls onMove', async () => {
     const onDelete = vi.fn(), onMove = vi.fn()
-    render(HabitSheet, { mode: 'edit', habit: habitOf('check'), today: '2026-12-09', onSave: () => {}, onDelete, onMove, onClose: () => {} })
-    expect(screen.getByLabelText('Type')).toBeDisabled()
+    render(HabitStory, {
+      habit: habitOf('check'), today: '2026-12-09',
+      onSave: () => {}, onDelete, onMove, onClose: () => {},
+    })
+    expect(screen.getByRole('dialog', { name: 'Habit story' })).toBeInTheDocument()
+    expect(screen.getByText('Read')).toBeInTheDocument()
+    expect(screen.getByText(/Streak/i)).toBeInTheDocument()
+    expect(screen.getByText(/Best/i)).toBeInTheDocument()
+    expect(screen.queryByRole('combobox', { name: 'Type' })).toBeNull()
+    expect(screen.getByText('Check off')).toBeInTheDocument()
     await fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
     expect(onDelete).not.toHaveBeenCalled()
     await fireEvent.click(screen.getByRole('button', { name: 'Confirm delete' }))
@@ -72,19 +82,87 @@ describe('HabitSheet', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Move up' }))
     expect(onMove).toHaveBeenCalledWith('up')
   })
-  it('add mode: type is editable and saves a parsed goal; a bad goal is not saved', async () => {
+
+  it('Save updates name; Cancel does not call onSave', async () => {
+    const onSave = vi.fn(), onClose = vi.fn()
+    render(HabitStory, {
+      habit: habitOf('quantity'), today: '2026-12-09',
+      onSave, onDelete: () => {}, onMove: () => {}, onClose,
+    })
+    await fireEvent.input(screen.getByLabelText('Name'), { target: { value: 'Walk' } })
+    await fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(onSave).not.toHaveBeenCalled()
+    expect(onClose).toHaveBeenCalled()
+    // remount to save
+    cleanup()
+    render(HabitStory, {
+      habit: habitOf('quantity'), today: '2026-12-09',
+      onSave, onDelete: () => {}, onMove: () => {}, onClose: () => {},
+    })
+    await fireEvent.input(screen.getByLabelText('Name'), { target: { value: 'Walk' } })
+    await fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(onSave).toHaveBeenCalledWith({ name: 'Walk', unit: 'km', goal: 3 })
+  })
+
+  it('blocks an empty name and does not call onSave', async () => {
     const onSave = vi.fn()
-    render(HabitSheet, { mode: 'add', onSave, onClose: () => {} })
-    expect(screen.getByLabelText('Type')).toBeEnabled()
-    expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull()
-    await fireEvent.input(screen.getByLabelText('Name'), { target: { value: ' Run ' } })
-    await fireEvent.change(screen.getByLabelText('Type'), { target: { value: 'quantity' } })
+    render(HabitStory, {
+      habit: habitOf('check'), today: '2026-12-09',
+      onSave, onDelete: () => {}, onMove: () => {}, onClose: () => {},
+    })
+    await fireEvent.input(screen.getByLabelText('Name'), { target: { value: '' } })
+    await fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Give the habit a name')
+    expect(onSave).not.toHaveBeenCalled()
+  })
+
+  it('rejects a bad goal on quantity habits and does not call onSave', async () => {
+    const onSave = vi.fn()
+    render(HabitStory, {
+      habit: habitOf('quantity'), today: '2026-12-09',
+      onSave, onDelete: () => {}, onMove: () => {}, onClose: () => {},
+    })
     await fireEvent.input(screen.getByLabelText('Daily goal (optional)'), { target: { value: '-4' } })
     await fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Goal must be a number from 0 to 1,000,000')
     expect(onSave).not.toHaveBeenCalled()
+  })
+})
+
+describe('StartHabit', () => {
+  it('defaults to Check off; Amount reveals unit and goal; Start saves a parsed goal', async () => {
+    const onStart = vi.fn()
+    render(StartHabit, { onStart, onClose: () => {} })
+    expect(screen.getByRole('dialog', { name: 'Start a habit' })).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: 'Check off' })).toBeChecked()
+    expect(screen.queryByLabelText('Unit')).toBeNull()
+    await fireEvent.click(screen.getByRole('radio', { name: 'Amount' }))
+    expect(screen.getByLabelText('Unit')).toBeInTheDocument()
+    await fireEvent.input(screen.getByLabelText('Name'), { target: { value: ' Run ' } })
+    await fireEvent.input(screen.getByLabelText('Daily goal (optional)'), { target: { value: '-4' } })
+    await fireEvent.click(screen.getByRole('button', { name: 'Start' }))
+    expect(onStart).not.toHaveBeenCalled()
+    expect(screen.getByRole('alert')).toHaveTextContent('Goal must be a number from 0 to 1,000,000')
     await fireEvent.input(screen.getByLabelText('Daily goal (optional)'), { target: { value: '5' } })
-    await fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-    expect(onSave).toHaveBeenCalledWith({ name: 'Run', type: 'quantity', unit: null, goal: 5 })
+    await fireEvent.input(screen.getByLabelText('Unit'), { target: { value: 'km' } })
+    await fireEvent.click(screen.getByRole('button', { name: 'Start' }))
+    expect(onStart).toHaveBeenCalledWith({ name: 'Run', type: 'quantity', unit: 'km', goal: 5 })
+  })
+
+  it('blocks an empty name and does not call onStart', async () => {
+    const onStart = vi.fn()
+    render(StartHabit, { onStart, onClose: () => {} })
+    await fireEvent.click(screen.getByRole('button', { name: 'Start' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Give the habit a name')
+    expect(onStart).not.toHaveBeenCalled()
+  })
+
+  it('Cancel calls onClose without onStart', async () => {
+    const onStart = vi.fn(), onClose = vi.fn()
+    render(StartHabit, { onStart, onClose })
+    await fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(onClose).toHaveBeenCalled()
+    expect(onStart).not.toHaveBeenCalled()
   })
 })
 
@@ -99,6 +177,23 @@ describe('FireSheet', () => {
     expect(onConfirm).not.toHaveBeenCalled()
     await fireEvent.click(screen.getByRole('button', { name: 'Spend a fire' }))
     expect(onConfirm).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('FullScreen', () => {
+  it('renders a labelled full-screen dialog, closes on Escape, restores focus', async () => {
+    const opener = document.createElement('button')
+    document.body.append(opener)
+    opener.focus()
+    const onClose = vi.fn()
+    const { unmount } = render(FullScreen, { title: 'Start a habit', onclose: onClose, children: (() => {}) as never })
+    const dialog = screen.getByRole('dialog', { name: 'Start a habit' })
+    expect(dialog).toHaveFocus()
+    await fireEvent.keyDown(window, { key: 'Escape' })
+    expect(onClose).toHaveBeenCalled()
+    unmount()
+    expect(opener).toHaveFocus()
+    opener.remove()
   })
 })
 
@@ -122,13 +217,14 @@ describe('Sheet focus', () => {
     opener.remove()
   })
   it('Tab wraps from last to first and Shift+Tab from first to last', async () => {
-    render(HabitSheet, { mode: 'add', onSave: () => {}, onClose: () => {} })
-    const buttons = screen.getAllByRole('button')
-    const first = screen.getByLabelText('Name'), last = buttons[buttons.length - 1]
+    render(StartHabit, { onStart: () => {}, onClose: () => {} })
+    const dialog = screen.getByRole('dialog', { name: 'Start a habit' })
+    const buttons = within(dialog).getAllByRole('button')
+    const last = buttons[buttons.length - 1]
     last.focus()
     await fireEvent.keyDown(last, { key: 'Tab' })
-    expect(first).toHaveFocus()
-    await fireEvent.keyDown(first, { key: 'Tab', shiftKey: true })
+    expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus()
+    await fireEvent.keyDown(screen.getByRole('button', { name: 'Close' }), { key: 'Tab', shiftKey: true })
     expect(last).toHaveFocus()
   })
   it('renders children inside a labelled dialog', () => {
@@ -217,28 +313,33 @@ describe('Home flows', () => {
     expect(screen.queryByRole('status')).toBeNull()
     store.dispose()
   })
-  it('+ opens the add sheet and saving adds a habit', async () => {
+  it('+ opens Start and saving adds a habit without logging today', async () => {
     const store = seeded()
     render(Home, { store })
     await fireEvent.click(screen.getByRole('button', { name: 'Add a habit' }))
+    expect(screen.getByRole('dialog', { name: 'Start a habit' })).toBeInTheDocument()
     await fireEvent.input(screen.getByLabelText('Name'), { target: { value: 'Stretch' } })
-    await fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await fireEvent.click(screen.getByRole('button', { name: 'Start' }))
     expect(store.vm.habits.map((h) => h.subject.name)).toEqual(['Read', 'Stretch'])
-    expect(screen.queryByRole('dialog')).toBeNull()
+    const stretch = store.vm.habits.find((h) => h.subject.name === 'Stretch')!
+    expect(store.doc.entries.filter((e) => e.subjectId === stretch.subject.id && e.deletedAt == null)).toHaveLength(0)
+    expect(stretch.state.todayDone).toBe(false)
+    expect(screen.queryByRole('dialog', { name: 'Start a habit' })).toBeNull()
     store.dispose()
   })
-  it('Welcome "Add a habit" opens the add sheet', async () => {
+  it('Welcome "Add a habit" opens Start', async () => {
     const store = createStore(mem(), () => NOW)
     render(Home, { store })
     await fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Add a habit' }))
-    expect(screen.getByRole('dialog', { name: 'Add a habit' })).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'Start a habit' })).toBeInTheDocument()
     store.dispose()
   })
-  it('the "⋯" button opens edit mode; deleting needs confirmation', async () => {
+  it('the "⋯" button opens Habit story; deleting needs confirmation', async () => {
     const store = seeded()
     render(Home, { store })
     await fireEvent.click(screen.getByRole('button', { name: 'Read, edit' }))
-    expect(screen.getByLabelText('Type')).toBeDisabled()
+    expect(screen.getByRole('dialog', { name: 'Habit story' })).toBeInTheDocument()
+    expect(screen.getByText('Check off')).toBeInTheDocument()
     await fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
     expect(store.vm.habits).toHaveLength(1)
     await fireEvent.click(screen.getByRole('button', { name: 'Confirm delete' }))
