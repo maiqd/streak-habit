@@ -10,6 +10,7 @@ import Home from '../../routes/Home.svelte'
 import AmountSheet from './AmountSheet.svelte'
 import FireSheet from './FireSheet.svelte'
 import HabitSheet from './HabitSheet.svelte'
+import StartHabit from './StartHabit.svelte'
 import Legend from './Legend.svelte'
 import FullScreen from './FullScreen.svelte'
 import Sheet from './Sheet.svelte'
@@ -73,19 +74,42 @@ describe('HabitSheet', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Move up' }))
     expect(onMove).toHaveBeenCalledWith('up')
   })
-  it('add mode: type is editable and saves a parsed goal; a bad goal is not saved', async () => {
-    const onSave = vi.fn()
-    render(HabitSheet, { mode: 'add', onSave, onClose: () => {} })
-    expect(screen.getByLabelText('Type')).toBeEnabled()
-    expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull()
+})
+
+describe('StartHabit', () => {
+  it('defaults to Check off; Amount reveals unit and goal; Start saves a parsed goal', async () => {
+    const onStart = vi.fn()
+    render(StartHabit, { onStart, onClose: () => {} })
+    expect(screen.getByRole('dialog', { name: 'Start a habit' })).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: 'Check off' })).toBeChecked()
+    expect(screen.queryByLabelText('Unit')).toBeNull()
+    await fireEvent.click(screen.getByRole('radio', { name: 'Amount' }))
+    expect(screen.getByLabelText('Unit')).toBeInTheDocument()
     await fireEvent.input(screen.getByLabelText('Name'), { target: { value: ' Run ' } })
-    await fireEvent.change(screen.getByLabelText('Type'), { target: { value: 'quantity' } })
     await fireEvent.input(screen.getByLabelText('Daily goal (optional)'), { target: { value: '-4' } })
-    await fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-    expect(onSave).not.toHaveBeenCalled()
+    await fireEvent.click(screen.getByRole('button', { name: 'Start' }))
+    expect(onStart).not.toHaveBeenCalled()
+    expect(screen.getByRole('alert')).toHaveTextContent('Goal must be a number from 0 to 1,000,000')
     await fireEvent.input(screen.getByLabelText('Daily goal (optional)'), { target: { value: '5' } })
-    await fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-    expect(onSave).toHaveBeenCalledWith({ name: 'Run', type: 'quantity', unit: null, goal: 5 })
+    await fireEvent.input(screen.getByLabelText('Unit'), { target: { value: 'km' } })
+    await fireEvent.click(screen.getByRole('button', { name: 'Start' }))
+    expect(onStart).toHaveBeenCalledWith({ name: 'Run', type: 'quantity', unit: 'km', goal: 5 })
+  })
+
+  it('blocks an empty name and does not call onStart', async () => {
+    const onStart = vi.fn()
+    render(StartHabit, { onStart, onClose: () => {} })
+    await fireEvent.click(screen.getByRole('button', { name: 'Start' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Give the habit a name')
+    expect(onStart).not.toHaveBeenCalled()
+  })
+
+  it('Cancel calls onClose without onStart', async () => {
+    const onStart = vi.fn(), onClose = vi.fn()
+    render(StartHabit, { onStart, onClose })
+    await fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(onClose).toHaveBeenCalled()
+    expect(onStart).not.toHaveBeenCalled()
   })
 })
 
@@ -140,13 +164,14 @@ describe('Sheet focus', () => {
     opener.remove()
   })
   it('Tab wraps from last to first and Shift+Tab from first to last', async () => {
-    render(HabitSheet, { mode: 'add', onSave: () => {}, onClose: () => {} })
-    const buttons = screen.getAllByRole('button')
-    const first = screen.getByLabelText('Name'), last = buttons[buttons.length - 1]
+    render(StartHabit, { onStart: () => {}, onClose: () => {} })
+    const dialog = screen.getByRole('dialog', { name: 'Start a habit' })
+    const buttons = within(dialog).getAllByRole('button')
+    const last = buttons[buttons.length - 1]
     last.focus()
     await fireEvent.keyDown(last, { key: 'Tab' })
-    expect(first).toHaveFocus()
-    await fireEvent.keyDown(first, { key: 'Tab', shiftKey: true })
+    expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus()
+    await fireEvent.keyDown(screen.getByRole('button', { name: 'Close' }), { key: 'Tab', shiftKey: true })
     expect(last).toHaveFocus()
   })
   it('renders children inside a labelled dialog', () => {
