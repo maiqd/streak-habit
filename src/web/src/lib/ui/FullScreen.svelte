@@ -43,6 +43,8 @@
 <style>
   .scrim {
     position: fixed; inset: 0; z-index: 10;
+    overflow-y: auto;
+    overscroll-behavior: contain;
     background: color-mix(in srgb, var(--bg-0, #000) 88%, transparent);
     display: flex; align-items: stretch; justify-content: center;
   }

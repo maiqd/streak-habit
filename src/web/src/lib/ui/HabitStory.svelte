@@ -92,10 +92,12 @@
   .stats dt { margin: 0; color: var(--text-muted); font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
   .stats dd { margin: 0; font-size: 1.25rem; font-weight: 700; }
   .fires { display: inline-flex; gap: 2px; color: var(--accent); }
-  .strip { display: flex; gap: 3px; min-height: 10px; }
-  .strip i { flex: 1; height: 8px; border-radius: 2px; background: var(--ring, var(--text-muted)); opacity: 0.35; }
-  .strip i.done, .strip i.fire { background: var(--accent); opacity: 1; }
-  .strip i.today-open { opacity: 0.55; }
+  .strip { display: grid; grid-template-columns: repeat(14, minmax(0, 9px)); gap: 5px; }
+  .strip i { width: 100%; aspect-ratio: 1; border-radius: 50%; box-sizing: border-box; background: var(--track); }
+  .strip .done { background: var(--accent); }
+  .strip .fire { border: 2px solid var(--accent); }
+  .strip .today-open { border: 1.5px dashed var(--accent); }
+  .strip .before-start, .strip .future { opacity: 0.35; }
   .adjust { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; }
   .adjust h3 { margin: 0; font-size: 1rem; }
   .type { margin: 0; color: var(--text-muted); }
