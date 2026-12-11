@@ -20,7 +20,7 @@ const install = (s: Storage, p: unknown) => installTheme(s, JSON.stringify(p))
 let s: Storage
 beforeEach(() => { s = mem() })
 
-const BUILT_IDS = ['dawn', 'high-contrast', 'sunrise', 'neon', 'matcha', 'aurora', 'bubblegum', 'ink']
+const BUILT_IDS = ['dawn', 'high-contrast', 'sunrise', 'neon', 'matcha', 'aurora', 'bubblegum', 'ink', 'tinder']
 
 describe('registry', () => {
   it('has exactly the built-ins in order', () => {
@@ -86,6 +86,11 @@ describe('registry', () => {
     expect(fx.aurora).toEqual(['pulse', 'confetti'])
     expect(fx.bubblegum).toEqual(['sparks', 'confetti'])
     expect(fx.ink).toEqual(['flicker', 'stamp'])
+    expect(fx.tinder).toEqual(['sparks', 'burst'])
+    expect(builtInThemes.find((p) => p.id === 'tinder')?.name).toBe('Tinder')
+    const tinder = builtInThemes.find((p) => p.id === 'tinder')!
+    expect(tinder.tokens.dark).toEqual(tinder.tokens.light)
+    expect(tinder.tokens.light.bg[0]).toBe('#fff7f4')
   })
   it('High contrast text, textMuted and accent pairs are >= 7:1', () => {
     for (const m of ['light', 'dark'] as const) {

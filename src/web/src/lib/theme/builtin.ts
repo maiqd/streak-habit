@@ -84,4 +84,16 @@ export const builtInThemes: ThemePack[] = [
       font: { body: 'system-ui, sans-serif', display: "'Playfair Display', Georgia, serif" }, radius, motion,
     },
   },
+  {
+    // Single-scheme palette (like Sunrise): the light Tinder look in both schemes, so a dark system still shows it.
+    id: 'tinder', name: 'Tinder', version: '1.0.0', themeApi: 1, view,
+    fx: { flame: 'sparks', tap: 'burst' },
+    tokens: {
+      light: { bg: ['#fff7f4', '#ffe8e0', '#ffd4c8'], panel: '#ffffff', text: '#2a1418', textMuted: '#6e454c', accent: '#c4184a', accentText: '#ffffff', ring: '#9a4a58', track: '#f3ddd8', flame2: '#ff8a4c', risk: '#9a3412' },
+      dark: { bg: ['#fff7f4', '#ffe8e0', '#ffd4c8'], panel: '#ffffff', text: '#2a1418', textMuted: '#6e454c', accent: '#c4184a', accentText: '#ffffff', ring: '#9a4a58', track: '#f3ddd8', flame2: '#ff8a4c', risk: '#9a3412' },
+      font: { body: "'Instrument Sans', system-ui, sans-serif", display: "'Instrument Serif', Georgia, serif" },
+      radius: { circle: '50%', panel: '28px' },
+      motion,
+    },
+  },
 ]
