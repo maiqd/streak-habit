@@ -34,6 +34,13 @@ const habitOf = (type: 'check' | 'quantity') => {
   const doc = addSubject(newDoc(CREATED), { name: 'Read', type, unit: 'km', goal: 3 }, CREATED)
   return buildViewModel(doc, NOW).habits[0]
 }
+const noop = { onSpend: () => {}, onLegend: () => {} }
+// A 5-day run banks a fire; Fri 27 Nov is then an empty day that a fire can cover.
+const habitWithFire = (banked = true) => {
+  const base = addSubject(newDoc(CREATED), { name: 'Read', type: 'check', unit: null, goal: null }, CREATED)
+  const run = banked ? ['2026-11-22', '2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26'] : ['2026-11-22']
+  return buildViewModel({ ...base, entries: run.map((d) => entry(base.subjects[0].id, d)) }, NOW).habits[0]
+}
 afterEach(() => { cleanup(); vi.useRealTimers() })
 
 describe('AmountSheet', () => {
@@ -67,7 +74,7 @@ describe('HabitStory', () => {
     const onDelete = vi.fn(), onMove = vi.fn()
     render(HabitStory, {
       habit: habitOf('check'), today: '2026-12-09',
-      onSave: () => {}, onDelete, onMove, onClose: () => {},
+      onSave: () => {}, onDelete, onMove, onClose: () => {}, ...noop,
     })
     expect(screen.getByRole('dialog', { name: 'Habit story' })).toBeInTheDocument()
     expect(screen.getByText('Read')).toBeInTheDocument()
@@ -83,11 +90,32 @@ describe('HabitStory', () => {
     expect(onMove).toHaveBeenCalledWith('up')
   })
 
+  it('a missed day a fire can cover is tappable and calls onSpend', async () => {
+    const onSpend = vi.fn()
+    render(HabitStory, { habit: habitWithFire(), today: '2026-12-09', onSave: () => {}, onDelete: () => {}, onMove: () => {}, onClose: () => {}, onSpend, onLegend: () => {} })
+    await fireEvent.click(screen.getByRole('button', { name: 'Fri 27 Nov, missed, cover with a fire' }))
+    expect(onSpend).toHaveBeenCalledWith('2026-11-27')
+    expect(screen.getByText('Tap a pale day to cover it with a fire.')).toBeInTheDocument()
+  })
+
+  it('with no fire banked no day is tappable and there is no hint', () => {
+    render(HabitStory, { habit: habitWithFire(false), today: '2026-12-09', onSave: () => {}, onDelete: () => {}, onMove: () => {}, onClose: () => {}, ...noop })
+    expect(screen.queryByRole('button', { name: /cover with a fire/ })).toBeNull()
+    expect(screen.queryByText(/Tap a pale day/)).toBeNull()
+  })
+
+  it('Earlier shows another week of history', async () => {
+    render(HabitStory, { habit: habitWithFire(), today: '2026-12-09', onSave: () => {}, onDelete: () => {}, onMove: () => {}, onClose: () => {}, ...noop })
+    expect(screen.queryByLabelText(/^Mon 16 Nov,/)).toBeNull()
+    await fireEvent.click(screen.getByRole('button', { name: 'Earlier' }))
+    expect(screen.getByLabelText(/^Mon 16 Nov,/)).toBeInTheDocument()
+  })
+
   it('Save updates name; Cancel does not call onSave', async () => {
     const onSave = vi.fn(), onClose = vi.fn()
     render(HabitStory, {
       habit: habitOf('quantity'), today: '2026-12-09',
-      onSave, onDelete: () => {}, onMove: () => {}, onClose,
+      onSave, onDelete: () => {}, onMove: () => {}, onClose, ...noop,
     })
     await fireEvent.input(screen.getByLabelText('Name'), { target: { value: 'Walk' } })
     await fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
@@ -97,7 +125,7 @@ describe('HabitStory', () => {
     cleanup()
     render(HabitStory, {
       habit: habitOf('quantity'), today: '2026-12-09',
-      onSave, onDelete: () => {}, onMove: () => {}, onClose: () => {},
+      onSave, onDelete: () => {}, onMove: () => {}, onClose: () => {}, ...noop,
     })
     await fireEvent.input(screen.getByLabelText('Name'), { target: { value: 'Walk' } })
     await fireEvent.click(screen.getByRole('button', { name: 'Save' }))
@@ -108,7 +136,7 @@ describe('HabitStory', () => {
     const onSave = vi.fn()
     render(HabitStory, {
       habit: habitOf('check'), today: '2026-12-09',
-      onSave, onDelete: () => {}, onMove: () => {}, onClose: () => {},
+      onSave, onDelete: () => {}, onMove: () => {}, onClose: () => {}, ...noop,
     })
     await fireEvent.input(screen.getByLabelText('Name'), { target: { value: '' } })
     await fireEvent.click(screen.getByRole('button', { name: 'Save' }))
@@ -120,7 +148,7 @@ describe('HabitStory', () => {
     const onSave = vi.fn()
     render(HabitStory, {
       habit: habitOf('quantity'), today: '2026-12-09',
-      onSave, onDelete: () => {}, onMove: () => {}, onClose: () => {},
+      onSave, onDelete: () => {}, onMove: () => {}, onClose: () => {}, ...noop,
     })
     await fireEvent.input(screen.getByLabelText('Daily goal (optional)'), { target: { value: '-4' } })
     await fireEvent.click(screen.getByRole('button', { name: 'Save' }))

@@ -42,6 +42,16 @@ describe('FocusView', () => {
     await vi.advanceTimersByTimeAsync(800)
     expect(heading()).toHaveTextContent('Walk')
   })
+  it('the more button opens the habit sheet without swiping or toggling', async () => {
+    const actions = mkActions(), doc = docWithStreaks()
+    show(doc, EVENING, actions)
+    const more = screen.getByRole('button', { name: 'Read, edit' })
+    expect(stack().contains(more)).toBe(false)
+    await fireEvent.click(more)
+    expect(actions.edit).toHaveBeenCalledWith(doc.subjects[0].id)
+    expect(actions.toggleToday).not.toHaveBeenCalled()
+    expect(heading()).toHaveTextContent('Read')
+  })
   it('shows how many streaks are at risk', () => {
     show(docWithStreaks(), EVENING)
     expect(screen.getByText('3 at risk')).toBeInTheDocument()

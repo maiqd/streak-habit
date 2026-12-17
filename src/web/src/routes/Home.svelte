@@ -126,6 +126,8 @@
     }}
     onDelete={() => { store.dispatch((d, n) => deleteSubject(d, target.subject.id, n)); closeSheet() }}
     onMove={(dir) => void store.dispatch((d, n) => moveSubject(d, target.subject.id, dir, n))}
+    onSpend={(date) => actions.spendFire(target.subject.id, date)}
+    onLegend={actions.legend}
   />
 {:else if sheet?.kind === 'fire' && target}
   <FireSheet date={fireDate} onClose={closeSheet} onConfirm={() => { store.dispatch((d, n) => spendFire(d, target.subject.id, fireDate, n)); closeSheet() }} />
