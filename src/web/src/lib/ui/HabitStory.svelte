@@ -1,20 +1,27 @@
 <script lang="ts">
-  import { addDays } from '../domain/dates'
+  import { addDays, mondayOf } from '../domain/dates'
   import { parseAmount } from '../domain/actions'
   import { goalOn } from '../domain/streak'
+  import type { LocalDate } from '../domain/types'
   import type { HabitVM } from '../viewModel'
   import Flame from '../../views/sun-list/Flame.svelte'
+  import HistoryCalendar from '../../views/sun-list/HistoryCalendar.svelte'
+  import { dayCell } from '../../views/sun-list/labels'
   import Sheet from './Sheet.svelte'
 
   const TITLE = 'Habit story'
   const ADJUST = 'Adjust'
+  const SPEND_HINT = 'Tap a pale day to cover it with a fire.'
+  const START_WEEKS = 3
+  const MAX_WEEKS = 20
   const ERR_NAME = 'Give the habit a name'
   const ERR_GOAL = 'Goal must be a number from 0 to 1,000,000'
 
-  let { habit, today, onSave, onDelete, onMove, onClose }: {
-    habit: HabitVM; today: string
+  let { habit, today, onSave, onDelete, onMove, onClose, onSpend, onLegend }: {
+    habit: HabitVM; today: LocalDate
     onSave: (input: { name: string; unit: string | null; goal: number | null }) => void
     onDelete: () => void; onMove: (direction: 'up' | 'down') => void; onClose: () => void
+    onSpend: (date: LocalDate) => void; onLegend: () => void
   } = $props()
 
   /* svelte-ignore state_referenced_locally */
@@ -26,7 +33,9 @@
   let error = $state('')
   let confirming = $state(false)
 
-  const strip = $derived(Array.from({ length: 14 }, (_, i) => addDays(today, i - 13)))
+  let weeksShown = $state(START_WEEKS)
+  const firstShown = $derived(addDays(mondayOf(today), -7 * (weeksShown - 1)))
+  const canCover = $derived(habit.state.fires > 0 && Array.from({ length: weeksShown * 7 }, (_, i) => addDays(firstShown, i)).some((d) => dayCell(habit, d).spend))
   const typeLabel = $derived(s.type === 'check' ? 'Check off' : 'Amount')
 
   function save(e: Event) {
@@ -56,9 +65,8 @@
         </dd>
       </div>
     </dl>
-    <span class="strip" role="img" aria-label="Last 14 days">
-      {#each strip as d (d)}<i class={habit.state.status(d)}></i>{/each}
-    </span>
+    <HistoryCalendar {habit} {today} {weeksShown} {onSpend} {onLegend} onEarlier={() => (weeksShown = Math.min(MAX_WEEKS, weeksShown + 1))} />
+    {#if canCover}<p class="hint">{SPEND_HINT}</p>{/if}
   </section>
 
   <form class="adjust" onsubmit={save}>
@@ -92,12 +100,7 @@
   .stats dt { margin: 0; color: var(--text-muted); font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
   .stats dd { margin: 0; font-size: 1.25rem; font-weight: 700; }
   .fires { display: inline-flex; gap: 2px; color: var(--accent); }
-  .strip { display: grid; grid-template-columns: repeat(14, minmax(0, 9px)); gap: 5px; }
-  .strip i { width: 100%; aspect-ratio: 1; border-radius: 50%; box-sizing: border-box; background: var(--track); }
-  .strip .done { background: var(--accent); }
-  .strip .fire { border: 2px solid var(--accent); }
-  .strip .today-open { border: 1.5px dashed var(--accent); }
-  .strip .before-start, .strip .future { opacity: 0.35; }
+  .hint { margin: 0; color: var(--text-muted); font-size: 0.875rem; }
   .adjust { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; }
   .adjust h3 { margin: 0; font-size: 1rem; }
   .type { margin: 0; color: var(--text-muted); }

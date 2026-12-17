@@ -427,3 +427,9 @@ FodyWeavers.xsd
 
 # Fly.io deployment files
 .fly/
+
+# Playwright MCP snapshots and screenshots
+.playwright-mcp/
+
+# Superpowers local session state (brainstorm mockups, tokens, SDD scratch)
+.superpowers/

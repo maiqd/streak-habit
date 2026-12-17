@@ -258,6 +258,7 @@
         <button class="rewind" aria-label="Previous habit" onclick={rewind}>‹</button>
         <button class="skip" aria-label="Skip habit" onclick={skip}>✕</button>
         <button class="go" aria-label="Mark done and continue" onclick={markDone}>✓</button>
+        <button class="more" aria-label="{h.subject.name}, edit" onclick={() => actions.edit(h.subject.id)}>⋯</button>
       </div>
       <div class="dots" aria-hidden="true">{#each vm.habits as x, i (x.subject.id)}<i class:d={x.state.todayDone} class:c={i === index}></i>{/each}</div>
     </section>
@@ -296,6 +297,6 @@
   .nav { display: flex; gap: 14px; align-items: center; margin-top: 18px; position: relative; z-index: 2; }
   .nav button { width: 52px; height: 52px; border-radius: 50%; border: 1.5px solid var(--ring); background: none; color: var(--text); font: inherit; font-size: 22px; cursor: pointer; }
   .nav button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-  .nav .rewind { width: 44px; height: 44px; font-size: 22px; }
+  .nav .rewind, .nav .more { width: 44px; height: 44px; font-size: 22px; }
   .nav .go { border-color: var(--accent); color: var(--accent); }
 </style>
