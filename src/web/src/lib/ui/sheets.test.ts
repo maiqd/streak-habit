@@ -41,7 +41,8 @@ const habitWithFire = (banked = true) => {
   const run = banked ? ['2026-11-22', '2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26'] : ['2026-11-22']
   return buildViewModel({ ...base, entries: run.map((d) => entry(base.subjects[0].id, d)) }, NOW).habits[0]
 }
-afterEach(() => { cleanup(); vi.useRealTimers() })
+const realMatchMedia = window.matchMedia
+afterEach(() => { cleanup(); vi.useRealTimers(); window.matchMedia = realMatchMedia })
 
 describe('AmountSheet', () => {
   it.each([['3000', 3000], ['0', 0]])('submits %s as %s', async (text, expected) => {
@@ -164,8 +165,10 @@ describe('StartHabit', () => {
     expect(screen.getByRole('dialog', { name: 'Start a habit' })).toBeInTheDocument()
     expect(screen.getByRole('radio', { name: 'Check off' })).toBeChecked()
     expect(screen.queryByLabelText('Unit')).toBeNull()
+    expect(document.querySelector('.amount-reveal')).toBeNull()
     await fireEvent.click(screen.getByRole('radio', { name: 'Amount' }))
     expect(screen.getByLabelText('Unit')).toBeInTheDocument()
+    expect(document.querySelector('.amount-reveal')).toBeInTheDocument()
     await fireEvent.input(screen.getByLabelText('Name'), { target: { value: ' Run ' } })
     await fireEvent.input(screen.getByLabelText('Daily goal (optional)'), { target: { value: '-4' } })
     await fireEvent.click(screen.getByRole('button', { name: 'Start' }))
@@ -187,6 +190,11 @@ describe('StartHabit', () => {
 
   it('Cancel calls onClose without onStart', async () => {
     const onStart = vi.fn(), onClose = vi.fn()
+    // Instant close under reduced motion so Cancel does not wait on exit animation.
+    window.matchMedia = ((q: string) => ({
+      matches: q.includes('prefers-reduced-motion: reduce'),
+      media: q, addEventListener() {}, removeEventListener() {},
+    })) as unknown as typeof window.matchMedia
     render(StartHabit, { onStart, onClose })
     await fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(onClose).toHaveBeenCalled()
@@ -209,7 +217,15 @@ describe('FireSheet', () => {
 })
 
 describe('FullScreen', () => {
+  function stubMotion(reduce: boolean) {
+    window.matchMedia = ((q: string) => ({
+      matches: reduce && q.includes('prefers-reduced-motion: reduce'),
+      media: q, addEventListener() {}, removeEventListener() {},
+    })) as unknown as typeof window.matchMedia
+  }
+
   it('renders a labelled full-screen dialog, closes on Escape, restores focus', async () => {
+    stubMotion(true)
     const opener = document.createElement('button')
     document.body.append(opener)
     opener.focus()
@@ -222,6 +238,28 @@ describe('FullScreen', () => {
     unmount()
     expect(opener).toHaveFocus()
     opener.remove()
+  })
+
+  it('marks the panel closing and delays onclose until the exit animation ends', async () => {
+    stubMotion(false)
+    const onClose = vi.fn()
+    render(FullScreen, { title: 'Start a habit', onclose: onClose, children: (() => {}) as never })
+    const dialog = screen.getByRole('dialog', { name: 'Start a habit' })
+    await fireEvent.keyDown(window, { key: 'Escape' })
+    expect(dialog).toHaveClass('closing')
+    expect(onClose).not.toHaveBeenCalled()
+    await fireEvent.animationEnd(dialog, { animationName: 'sink' })
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('closes immediately under prefers-reduced-motion without a closing class', async () => {
+    stubMotion(true)
+    const onClose = vi.fn()
+    render(FullScreen, { title: 'Start a habit', onclose: onClose, children: (() => {}) as never })
+    const dialog = screen.getByRole('dialog', { name: 'Start a habit' })
+    await fireEvent.keyDown(window, { key: 'Escape' })
+    expect(dialog).not.toHaveClass('closing')
+    expect(onClose).toHaveBeenCalledTimes(1)
   })
 })
 
@@ -342,6 +380,11 @@ describe('Home flows', () => {
     store.dispose()
   })
   it('+ opens Start and saving adds a habit without logging today', async () => {
+    // Instant dismiss so the sheet unmounts without waiting on exit animation.
+    window.matchMedia = ((q: string) => ({
+      matches: q.includes('prefers-reduced-motion: reduce'),
+      media: q, addEventListener() {}, removeEventListener() {},
+    })) as unknown as typeof window.matchMedia
     const store = seeded()
     render(Home, { store })
     await fireEvent.click(screen.getByRole('button', { name: 'Add a habit' }))
