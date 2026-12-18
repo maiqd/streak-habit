@@ -12,6 +12,10 @@
   const TITLE = 'Habit story'
   const ADJUST = 'Adjust'
   const SPEND_HINT = 'Tap a pale day to cover it with a fire.'
+  const STREAK_UNIT = 'day streak'
+  const BEST_PREFIX = 'Best'
+  const DELETE = 'Delete'
+  const CONFIRM_DELETE = 'Confirm delete'
   const START_WEEKS = 3
   const MAX_WEEKS = 20
   const ERR_NAME = 'Give the habit a name'
@@ -55,16 +59,16 @@
 <Sheet title={TITLE} onclose={onClose}>
   <section class="story" aria-label="Story">
     <h3 class="habit-name">{s.name}</h3>
-    <dl class="stats">
-      <div><dt>Streak</dt><dd>{habit.state.streak}</dd></div>
-      <div><dt>Best</dt><dd>{habit.state.best}</dd></div>
-      <div>
-        <dt>Fires</dt>
-        <dd class="fires" aria-label="{habit.state.fires} fires banked">
-          {#each [0, 1, 2] as i (i)}<Flame lit={i < habit.state.fires} />{/each}
-        </dd>
-      </div>
-    </dl>
+    <p class="streak" aria-label="Streak {habit.state.streak}">
+      <span class="streak-n">{habit.state.streak}</span>
+      <span class="streak-unit">{STREAK_UNIT}</span>
+    </p>
+    <p class="aside">
+      <span>{BEST_PREFIX} {habit.state.best}</span>
+      <span class="fires" aria-label="{habit.state.fires} fires banked">
+        {#each [0, 1, 2] as i (i)}<Flame lit={i < habit.state.fires} />{/each}
+      </span>
+    </p>
     <HistoryCalendar {habit} {today} {weeksShown} {onSpend} {onLegend} onEarlier={() => (weeksShown = Math.min(MAX_WEEKS, weeksShown + 1))} />
     {#if canCover}<p class="hint">{SPEND_HINT}</p>{/if}
   </section>
@@ -78,27 +82,34 @@
       <label>Daily goal (optional) <input inputmode="decimal" bind:value={goal} aria-label="Daily goal (optional)" /></label>
     {/if}
     {#if error}<p role="alert">{error}</p>{/if}
-    <button class="primary" type="submit">Save</button>
+    <div class="actions">
+      <button class="primary" type="submit">Save</button>
+      {#if confirming}
+        <button type="button" class="danger" onclick={() => onDelete()}>{CONFIRM_DELETE}</button>
+      {:else}
+        <button type="button" class="danger" onclick={() => (confirming = true)}>{DELETE}</button>
+      {/if}
+    </div>
     <div class="pair">
       <button type="button" onclick={() => onMove('up')}>Move up</button>
       <button type="button" onclick={() => onMove('down')}>Move down</button>
     </div>
-    {#if confirming}
-      <button type="button" class="danger" onclick={() => onDelete()}>Confirm delete</button>
-    {:else}
-      <button type="button" class="danger" onclick={() => (confirming = true)}>Delete</button>
-    {/if}
-    <button type="button" onclick={onClose}>Cancel</button>
   </form>
 </Sheet>
 
 <style>
   .story { display: flex; flex-direction: column; gap: 10px; }
   .habit-name { margin: 0; font-family: var(--font-display); font-size: 1.5rem; }
-  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0; }
-  .stats div { display: flex; flex-direction: column; gap: 2px; }
-  .stats dt { margin: 0; color: var(--text-muted); font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
-  .stats dd { margin: 0; font-size: 1.25rem; font-weight: 700; }
+  .streak {
+    display: flex; align-items: baseline; gap: 0.35em; margin: 0;
+    font-family: var(--font-display); line-height: 1;
+  }
+  .streak-n { font-size: 2.25rem; font-weight: 600; letter-spacing: -0.02em; }
+  .streak-unit { color: var(--text-muted); font-size: 1rem; font-weight: 500; }
+  .aside {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    margin: 0; color: var(--text-muted); font-size: 0.9375rem; font-weight: 500;
+  }
   .fires { display: inline-flex; gap: 2px; color: var(--accent); }
   .hint { margin: 0; color: var(--text-muted); font-size: 0.875rem; }
   .adjust { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; }
@@ -111,6 +122,7 @@
     border: 1px solid var(--text-muted); background: var(--bg-0); color: var(--text);
   }
   p[role='alert'] { margin: 0; font-weight: 600; }
+  .actions { display: flex; flex-direction: column; gap: 8px; }
   .pair { display: flex; gap: 8px; }
   .pair button { flex: 1; }
   button {
