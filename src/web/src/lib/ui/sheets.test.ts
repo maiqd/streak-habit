@@ -83,12 +83,27 @@ describe('HabitStory', () => {
     expect(screen.getByText(/Best/i)).toBeInTheDocument()
     expect(screen.queryByRole('combobox', { name: 'Type' })).toBeNull()
     expect(screen.getByText('Check off')).toBeInTheDocument()
-    await fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    const deleteBtn = screen.getByRole('button', { name: 'Delete' })
+    const moveUp = screen.getByRole('button', { name: 'Move up' })
+    expect(deleteBtn.compareDocumentPosition(moveUp) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    await fireEvent.click(deleteBtn)
     expect(onDelete).not.toHaveBeenCalled()
     await fireEvent.click(screen.getByRole('button', { name: 'Confirm delete' }))
     expect(onDelete).toHaveBeenCalledTimes(1)
-    await fireEvent.click(screen.getByRole('button', { name: 'Move up' }))
+    await fireEvent.click(moveUp)
     expect(onMove).toHaveBeenCalledWith('up')
+  })
+
+  it('header Close dismisses without scrolling to a bottom Cancel', async () => {
+    const onClose = vi.fn(), onSave = vi.fn()
+    render(HabitStory, {
+      habit: habitOf('check'), today: '2026-12-09',
+      onSave, onDelete: () => {}, onMove: () => {}, onClose, ...noop,
+    })
+    expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull()
+    await fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    expect(onClose).toHaveBeenCalledTimes(1)
+    expect(onSave).not.toHaveBeenCalled()
   })
 
   it('a missed day a fire can cover is tappable and calls onSpend', async () => {
@@ -112,14 +127,14 @@ describe('HabitStory', () => {
     expect(screen.getByLabelText(/^Mon 16 Nov,/)).toBeInTheDocument()
   })
 
-  it('Save updates name; Cancel does not call onSave', async () => {
+  it('Save updates name; Close does not call onSave', async () => {
     const onSave = vi.fn(), onClose = vi.fn()
     render(HabitStory, {
       habit: habitOf('quantity'), today: '2026-12-09',
       onSave, onDelete: () => {}, onMove: () => {}, onClose, ...noop,
     })
     await fireEvent.input(screen.getByLabelText('Name'), { target: { value: 'Walk' } })
-    await fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    await fireEvent.click(screen.getByRole('button', { name: 'Close' }))
     expect(onSave).not.toHaveBeenCalled()
     expect(onClose).toHaveBeenCalled()
     // remount to save
@@ -272,15 +287,23 @@ describe('Sheet focus', () => {
     const { unmount } = render(Legend, { onClose })
     const dialog = screen.getByRole('dialog')
     expect(dialog).toHaveFocus()
-    const close = screen.getByRole('button', { name: 'Close' })
+    const close = within(dialog).getByRole('button', { name: 'Close' })
     close.focus()
     await fireEvent.keyDown(close, { key: 'Tab' })
-    expect(close).toHaveFocus() // the only focusable element: Tab wraps back to it
+    expect(close).toHaveFocus() // header Close is the only focusable control: Tab wraps
     await fireEvent.keyDown(window, { key: 'Escape' })
     expect(onClose).toHaveBeenCalled()
     unmount()
     expect(opener).toHaveFocus()
     opener.remove()
+  })
+  it('Sheet header Close is sticky and dismisses', async () => {
+    const onClose = vi.fn()
+    render(Sheet, { title: 'T', onclose: onClose, children: (() => {}) as never })
+    const close = screen.getByRole('button', { name: 'Close' })
+    expect(close.classList.contains('close')).toBe(true)
+    await fireEvent.click(close)
+    expect(onClose).toHaveBeenCalledTimes(1)
   })
   it('Tab wraps from last to first and Shift+Tab from first to last', async () => {
     render(StartHabit, { onStart: () => {}, onClose: () => {} })

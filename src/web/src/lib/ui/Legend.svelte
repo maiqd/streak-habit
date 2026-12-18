@@ -18,12 +18,9 @@
       <li><span aria-hidden="true"><DayCircle status={r.status} intensity={1} label="" /></span><span>{r.text}</span></li>
     {/each}
   </ul>
-  <button onclick={onClose}>Close</button>
 </Sheet>
 
 <style>
   ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
   li { display: flex; align-items: center; gap: 12px; min-height: 44px; }
-  button { min-height: 44px; border-radius: 999px; border: 1px solid var(--text-muted); font: inherit; font-weight: 600; cursor: pointer; background: transparent; color: var(--text); }
-  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 </style>
