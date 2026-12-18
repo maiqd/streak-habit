@@ -113,7 +113,7 @@
 {:else if sheet?.kind === 'add'}
   <StartHabit
     onClose={closeSheet}
-    onStart={(input) => { store.dispatch((d, n) => addSubject(d, input, n)); closeSheet() }}
+    onStart={(input) => { store.dispatch((d, n) => addSubject(d, input, n)) }}
   />
 {:else if sheet?.kind === 'story' && target}
   <HabitStory

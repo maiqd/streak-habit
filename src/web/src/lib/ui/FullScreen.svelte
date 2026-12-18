@@ -1,8 +1,33 @@
 <script lang="ts">
   import type { Snippet } from 'svelte'
-  let { title, onclose, children }: { title: string; onclose: () => void; children: Snippet } = $props()
+
+  let { title, onclose, children }: {
+    title: string
+    onclose: () => void
+    children: Snippet<[{ close: () => void }]>
+  } = $props()
+
   let dialog = $state<HTMLElement>()
+  let closing = $state(false)
   const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
+
+  function reducedMotion() {
+    return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
+  }
+
+  function requestClose() {
+    if (closing) return
+    if (reducedMotion()) {
+      onclose()
+      return
+    }
+    closing = true
+  }
+
+  function onExitEnd() {
+    if (!closing) return
+    onclose()
+  }
 
   $effect(() => {
     const opener = document.activeElement as HTMLElement | null
@@ -20,10 +45,11 @@
   }
 </script>
 
-<svelte:window onkeydown={(e) => e.key === 'Escape' && onclose()} />
-<div class="scrim" role="presentation" onclick={onclose}>
+<svelte:window onkeydown={(e) => e.key === 'Escape' && requestClose()} />
+<div class="scrim" role="presentation" onclick={requestClose}>
   <div
     class="panel"
+    class:closing
     bind:this={dialog}
     role="dialog"
     aria-modal="true"
@@ -31,12 +57,13 @@
     tabindex="-1"
     onclick={(e) => e.stopPropagation()}
     onkeydown={trap}
+    onanimationend={onExitEnd}
   >
     <div class="top">
       <h2>{title}</h2>
-      <button type="button" class="close" onclick={onclose}>Close</button>
+      <button type="button" class="close" onclick={requestClose}>Close</button>
     </div>
-    {@render children()}
+    {@render children({ close: requestClose })}
   </div>
 </div>
 
@@ -64,7 +91,9 @@
   }
   @media (prefers-reduced-motion: no-preference) {
     .panel { animation: rise calc(var(--rise, 400) * 1ms) ease-out; }
+    .panel.closing { animation: sink calc(var(--rise, 400) * 1ms) ease-in forwards; }
   }
   @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+  @keyframes sink { to { opacity: 0; transform: translateY(12px); } }
   :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 </style>
