@@ -1,3 +1,7 @@
-@Streak.Api_HostAddress = http://localhost:5086
+@Streak.Api_HostAddress = http://localhost:8080
 
-GET {{Streak.Api_HostAddress}}/
+GET {{Streak.Api_HostAddress}}/healthz
+
+###
+
+GET {{Streak.Api_HostAddress}}/readyz
