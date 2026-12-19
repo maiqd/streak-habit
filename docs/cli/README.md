@@ -52,3 +52,4 @@ docker build -t streak .
 | 2026-12-18 | Backend design: ops-first modular monolith, one SQLite DB, Litestream + Aspire deferred. Spec: `docs/superpowers/specs/2026-12-18-backend-ops-modular-monolith-design.md`. No implementation until spec approved. |
 | 2026-12-19 | Spec approved. Implementation plan: `docs/superpowers/plans/2026-12-18-backend-ops-modular-monolith.md`. No code until execution mode is chosen. |
 | 2026-12-19 | Backend ops slice implemented: modular monolith, SQLite, /healthz + /readyz, API-only Docker. From `src/api`: `dotnet test`. From repo root: `docker build -t streak:local .` then `docker run --rm -p 8080:8080 -v streak-data:/app/data streak:local`. |
+| 2026-12-19 | `/readyz` now runs `SELECT COUNT(*) FROM "__EFMigrationsHistory"` after connect; corrupt DB returns 503. Local `dotnet run` is http://localhost:5042; Docker stays 8080. |
