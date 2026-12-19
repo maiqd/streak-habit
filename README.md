@@ -12,7 +12,9 @@ Offline-first habit / streak PWA (Svelte) + ASP.NET Core API.
 
 ```bash
 # API
-cd src/api && dotnet run --project Streak.Api
+cd src/api && ASPNETCORE_ENVIRONMENT=Development dotnet run --project Streak.Api
+# GET http://localhost:8080/healthz → ok
+# GET http://localhost:8080/readyz → ok  (creates Streak.Api/data/streak.dev.db)
 
 # Web (separate terminal)
 cd src/web && npm run dev
@@ -28,7 +30,7 @@ cd src/web && npm run build && npm run check
 ## Docker
 
 ```bash
+# Docker (API-only)
 docker build -t streak:local .
-docker run --rm -p 8080:8080 streak:local
-# GET http://localhost:8080/healthz → ok
+docker run --rm -p 8080:8080 -v streak-data:/app/data streak:local
 ```
