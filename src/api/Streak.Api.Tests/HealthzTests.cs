@@ -1,13 +1,12 @@
 using System.Net;
-using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace Streak.Api.Tests;
 
-public sealed class HealthzTests : IClassFixture<WebApplicationFactory<Program>>
+public sealed class HealthzTests : IClassFixture<StreakApiFactory>
 {
-    private readonly HttpClient _client;
+    readonly HttpClient _client;
 
-    public HealthzTests(WebApplicationFactory<Program> factory)
+    public HealthzTests(StreakApiFactory factory)
     {
         _client = factory.CreateClient();
     }

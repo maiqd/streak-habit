@@ -4,13 +4,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-Streak is an offline-first habit/streak PWA (Svelte 5 + Vite SPA) served by an ASP.NET Core (.NET 10) API. The repo is at phase 1: the web app is a local-only PWA deployed to GitHub Pages (`pages.yml`), the API's only endpoint is `/healthz`, the `Dockerfile` still copies the UI into the API's `wwwroot` until phase 2, and `deploy.yml` is manual only. `docs/` holds the intended design and is the source of truth for what to build next.
+Streak is an offline-first habit/streak PWA (Svelte 5 + Vite SPA) with an ASP.NET Core (.NET 10) API. The repo is at phase 1: the web app is a local-only PWA deployed to GitHub Pages (`pages.yml`); the API is an API-only modular monolith with `/healthz`, `/readyz`, and SQLite via Persistence (UI is not served by the API). The API `Dockerfile` builds and runs the host only; `deploy.yml` is manual only. `docs/` holds the intended design and is the source of truth for what to build next.
 
 ## Commands
 
 ```bash
 # API (from src/api)
-dotnet run --project Streak.Api          # listens on http://0.0.0.0:8080 (override with "Urls" config)
+dotnet run --project Streak.Api          # default profile → http://localhost:5042 (override with "Urls"; Docker uses 8080)
 dotnet test                              # all tests
 dotnet test --filter "FullyQualifiedName~HealthzTests.Healthz_returns_ok"   # single test
 
@@ -20,8 +20,8 @@ npm run build
 npm test                                 # vitest
 npm run check                            # svelte-check + tsc; CI and pages.yml run this
 
-# Docker (from repo root)
-docker build -t streak:local . && docker run --rm -p 8080:8080 streak:local   # GET /healthz -> ok
+# Docker (from repo root, API-only)
+docker build -t streak:local . && docker run --rm -p 8080:8080 -v streak-data:/app/data streak:local   # GET /healthz, /readyz
 ```
 
 ## Architecture
@@ -32,7 +32,7 @@ docker build -t streak:local . && docker run --rm -p 8080:8080 streak:local   # 
   - `lib/store.svelte.ts`: the single runes store. `dispatch(update)` applies an action, persists to localStorage, and re-derives `vm` via `lib/viewModel.ts` (`buildViewModel`). A timer re-ticks at the evening hour (at-risk state) and at midnight. Hash router in `lib/router.svelte.ts` (`#/login`, `#/settings`).
   - `routes/Home.svelte` picks one of five interchangeable layouts: `views/{sun-list,fire-list,tile-grid,focus,heat-rows}`, chosen via `effectiveLayout` in `lib/theme/appearance`. All take the same `ViewProps` (exported from `SunListView.svelte`), so a new action or field must be wired through every view. Sheets and shared widgets live in `lib/ui`.
   - `lib/theme`: theme packs (ADR-0014): schema validation, SVG sanitising, contrast checks, registry, and `appearance` (layout, warn, light/dark), which is also painted by a first-paint script in `index.html`.
-- **Single deployable (phase 2 target; the Dockerfile still does this).** The `Dockerfile` builds `src/web` and copies `dist/` into `Streak.Api/wwwroot/`. The API serves it via `UseDefaultFiles`/`UseStaticFiles` and `MapFallbackToFile("index.html")` (SPA routing). `wwwroot/` is empty in git (`.gitkeep`), so run `npm run build` and copy `dist/` there if you want to see the SPA through the API locally.
+- **API host (`src/api`).** Modular monolith: `Streak.Api` runs EF migrations at startup, exposes `/healthz` (liveness) and `/readyz` (readiness; opens SQLite and runs a trivial query). Persistence owns the database; connection string `ConnectionStrings:Default` (required). Development uses `Streak.Api/data/streak.dev.db`; Docker mounts `streak-data` at `/app/data`. Empty `Streak.Api/wwwroot/.gitkeep` is kept so stale `obj/` static-web-asset manifests from earlier builds do not throw; the API serves no static files.
 - **Tests** use `WebApplicationFactory<Program>`. `Program.cs` ends with `public partial class Program;` to make that work, so keep it.
 - **CI/CD.** `ci.yml` builds and tests the API, and builds, tests and type-checks the web app, on PRs and non-main pushes. `pages.yml` deploys the UI on push to `master`. `deploy.yml` (manual only for now) builds a linux/arm64 image, pushes it to GHCR, then SSHes into the VPS to restart it. `docs/` contains deploy examples (Caddyfile, compose files).
 - The default branch is `master`; `ci.yml` runs on other branches, and `pages.yml` deploys from `master`. The deploy build runs on the native ARM runner `ubuntu-24.04-arm`.
