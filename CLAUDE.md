@@ -10,7 +10,7 @@ Streak is an offline-first habit/streak PWA (Svelte 5 + Vite SPA) with an ASP.NE
 
 ```bash
 # API (from src/api)
-dotnet run --project Streak.Api          # listens on http://0.0.0.0:8080 (override with "Urls" config)
+dotnet run --project Streak.Api          # default profile → http://localhost:5042 (override with "Urls"; Docker uses 8080)
 dotnet test                              # all tests
 dotnet test --filter "FullyQualifiedName~HealthzTests.Healthz_returns_ok"   # single test
 
@@ -32,7 +32,7 @@ docker build -t streak:local . && docker run --rm -p 8080:8080 -v streak-data:/a
   - `lib/store.svelte.ts`: the single runes store. `dispatch(update)` applies an action, persists to localStorage, and re-derives `vm` via `lib/viewModel.ts` (`buildViewModel`). A timer re-ticks at the evening hour (at-risk state) and at midnight. Hash router in `lib/router.svelte.ts` (`#/login`, `#/settings`).
   - `routes/Home.svelte` picks one of five interchangeable layouts: `views/{sun-list,fire-list,tile-grid,focus,heat-rows}`, chosen via `effectiveLayout` in `lib/theme/appearance`. All take the same `ViewProps` (exported from `SunListView.svelte`), so a new action or field must be wired through every view. Sheets and shared widgets live in `lib/ui`.
   - `lib/theme`: theme packs (ADR-0014): schema validation, SVG sanitising, contrast checks, registry, and `appearance` (layout, warn, light/dark), which is also painted by a first-paint script in `index.html`.
-- **API host (`src/api`).** Modular monolith: `Streak.Api` exposes `/healthz` (liveness) and `/readyz` (readiness; applies EF migrations and opens SQLite). Persistence owns the database; connection string `ConnectionStrings:Default` (required). Development uses `Streak.Api/data/streak.dev.db`; Docker mounts `streak-data` at `/app/data`. `Streak.Api/wwwroot/` stays in git as `.gitkeep` only because the Web SDK host expects the directory—the API does not serve static files or the SPA.
+- **API host (`src/api`).** Modular monolith: `Streak.Api` runs EF migrations at startup, exposes `/healthz` (liveness) and `/readyz` (readiness; opens SQLite and runs a trivial query). Persistence owns the database; connection string `ConnectionStrings:Default` (required). Development uses `Streak.Api/data/streak.dev.db`; Docker mounts `streak-data` at `/app/data`. Empty `Streak.Api/wwwroot/.gitkeep` is kept so stale `obj/` static-web-asset manifests from earlier builds do not throw; the API serves no static files.
 - **Tests** use `WebApplicationFactory<Program>`. `Program.cs` ends with `public partial class Program;` to make that work, so keep it.
 - **CI/CD.** `ci.yml` builds and tests the API, and builds, tests and type-checks the web app, on PRs and non-main pushes. `pages.yml` deploys the UI on push to `master`. `deploy.yml` (manual only for now) builds a linux/arm64 image, pushes it to GHCR, then SSHes into the VPS to restart it. `docs/` contains deploy examples (Caddyfile, compose files).
 - The default branch is `master`; `ci.yml` runs on other branches, and `pages.yml` deploys from `master`. The deploy build runs on the native ARM runner `ubuntu-24.04-arm`.

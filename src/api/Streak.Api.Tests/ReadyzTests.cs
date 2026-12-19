@@ -1,4 +1,5 @@
 using System.Net;
+using Microsoft.Data.Sqlite;
 
 namespace Streak.Api.Tests;
 
@@ -22,6 +23,50 @@ public sealed class ReadyzTests : IClassFixture<StreakApiFactory>
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("ok", await response.Content.ReadAsStringAsync());
+    }
+}
+
+public sealed class ReadyzCorruptDatabaseTests : IClassFixture<StreakApiFactory>
+{
+    readonly StreakApiFactory _factory;
+    readonly HttpClient _client;
+
+    public ReadyzCorruptDatabaseTests(StreakApiFactory factory)
+    {
+        _factory = factory;
+        _client = factory.CreateClient();
+    }
+
+    [Fact]
+    public async Task Readyz_returns_503_when_database_file_is_corrupt()
+    {
+        Assert.True(File.Exists(_factory.DbPath));
+
+        SqliteConnection.ClearAllPools();
+        await File.WriteAllBytesAsync(_factory.DbPath, "not-a-sqlite-database"u8.ToArray());
+        TryDeleteSidecar(_factory.DbPath + "-wal");
+        TryDeleteSidecar(_factory.DbPath + "-shm");
+        SqliteConnection.ClearAllPools();
+
+        var ready = await _client.GetAsync("/readyz");
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, ready.StatusCode);
+        Assert.Equal("unavailable", await ready.Content.ReadAsStringAsync());
+
+        var health = await _client.GetAsync("/healthz");
+        Assert.Equal(HttpStatusCode.OK, health.StatusCode);
+        Assert.Equal("ok", await health.Content.ReadAsStringAsync());
+    }
+
+    static void TryDeleteSidecar(string path)
+    {
+        try
+        {
+            if (File.Exists(path))
+                File.Delete(path);
+        }
+        catch (IOException)
+        {
+        }
     }
 }
 
