@@ -1,6 +1,6 @@
 # Design: Backend ops foundation (modular monolith + SQLite)
 
-**Status:** Draft for review (2026-12-18)  
+**Status:** Approved (2026-12-19)  
 **Scope:** First real backend slice — modular project layout, single SQLite DB, health/ready, API-only deploy. Not auth, sync, push, Aspire, or Litestream.  
 **Related:** ADR-0002, ADR-0003, ADR-0005, ADR-0008, ADR-0009, ADR-0013; `docs/SCHEMA.md`; `docs/PRD.md` phases; inventory in Project store `internal/backend-inventory.md`
 
