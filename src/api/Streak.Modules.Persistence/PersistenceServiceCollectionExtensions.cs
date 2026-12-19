@@ -3,6 +3,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Streak.Modules.Platform;
 
 namespace Streak.Modules.Persistence;
 
@@ -20,6 +21,7 @@ public static class PersistenceServiceCollectionExtensions
         EnsureDatabaseDirectory(connectionString);
 
         services.AddDbContext<AppDbContext>(options => options.UseSqlite(connectionString));
+        services.AddScoped<IReadinessProbe, SqliteReadinessProbe>();
         return services;
     }
 
