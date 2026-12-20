@@ -56,3 +56,4 @@ docker build -t streak .
 | 2026-12-20 | Password-auth design drafted (no implementation). Spec: `docs/superpowers/specs/2026-12-20-backend-password-auth-design.md`. Cookie session for the PWA, token API for a future native client, 90-day sliding sessions. Habits stay local. |
 | 2026-12-20 | Synced root `README.md` and `CLAUDE.md` with the modular monolith: Pages UI, API-only host, module projects, `/healthz` + `/readyz`, path-filtered deploys. Auth still unimplemented. |
 | 2026-12-20 | Password-auth spec: Decisions now explain cookie flags `HttpOnly`, `Secure`, and `SameSite=Lax`. |
+| 2026-12-20 | Spec approved. Implementation plan: `docs/superpowers/plans/2026-12-20-backend-password-auth.md`. No code until execution mode is chosen. |

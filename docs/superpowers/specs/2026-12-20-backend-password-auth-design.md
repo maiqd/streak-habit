@@ -1,6 +1,6 @@
 # Design: Password auth (cookie PWA + token API)
 
-**Status:** Draft — awaiting user review (2026-12-20)  
+**Status:** Approved (2026-12-20)  
 **Scope:** First product API slice after the ops foundation. Password register/login/logout, long-lived PWA cookie session, and a parallel token API for a future native client. Habits stay local. No sync, Google, passkey, email, or reminders.  
 **Related:** ADR-0006, ADR-0008, ADR-0011, ADR-0013; `docs/SCHEMA.md`; `docs/PRD.md` phase 2; ops spec `docs/superpowers/specs/2026-12-18-backend-ops-modular-monolith-design.md`
 
