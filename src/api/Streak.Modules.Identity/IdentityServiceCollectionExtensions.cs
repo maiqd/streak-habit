@@ -1,7 +1,93 @@
+using System.Text;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.IdentityModel.Tokens;
+
 namespace Streak.Modules.Identity;
 
 public static class IdentityServiceCollectionExtensions
 {
-    public static IServiceCollection AddIdentityModule(this IServiceCollection services, IConfiguration configuration) =>
-        services;
+    public const string JwtSigningKeyConfigPath = "Authentication:Jwt:SigningKey";
+    public const string DataProtectionKeysPathConfigPath = "DataProtection:KeysPath";
+
+    public static IServiceCollection AddIdentityModule(this IServiceCollection services, IConfiguration configuration)
+    {
+        var signingKey = configuration[JwtSigningKeyConfigPath];
+        if (string.IsNullOrWhiteSpace(signingKey) || signingKey.Length < 32)
+            throw new InvalidOperationException($"{JwtSigningKeyConfigPath} must be at least 32 characters.");
+
+        var environmentName = configuration["ASPNETCORE_ENVIRONMENT"] ?? Environments.Production;
+        var isDevelopment = environmentName == Environments.Development;
+
+        var keysPath = configuration[DataProtectionKeysPathConfigPath];
+        if (string.IsNullOrWhiteSpace(keysPath))
+            keysPath = isDevelopment ? "data/keys" : "/app/data/keys";
+
+        Directory.CreateDirectory(keysPath);
+        services.AddDataProtection().PersistKeysToFileSystem(new DirectoryInfo(keysPath));
+
+        services.Configure<IdentityOptions>(options =>
+        {
+            options.Password.RequiredLength = 8;
+            options.Password.RequireDigit = false;
+            options.Password.RequireLowercase = false;
+            options.Password.RequireUppercase = false;
+            options.Password.RequireNonAlphanumeric = false;
+            options.User.RequireUniqueEmail = true;
+            options.SignIn.RequireConfirmedEmail = false;
+        });
+
+        var securePolicy = isDevelopment ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
+        services.ConfigureApplicationCookie(options =>
+        {
+            options.Cookie.HttpOnly = true;
+            options.Cookie.SameSite = SameSiteMode.Lax;
+            options.ExpireTimeSpan = TimeSpan.FromDays(90);
+            options.SlidingExpiration = true;
+            options.Cookie.SecurePolicy = securePolicy;
+        });
+
+        services
+            .AddAuthentication(options =>
+            {
+                options.DefaultAuthenticateScheme = IdentityConstants.ApplicationScheme;
+                options.DefaultChallengeScheme = IdentityConstants.ApplicationScheme;
+                options.DefaultSignInScheme = IdentityConstants.ApplicationScheme;
+            })
+            .AddCookie(IdentityConstants.ApplicationScheme)
+            .AddJwtBearer(JwtBearerDefaults.AuthenticationScheme, options =>
+            {
+                options.MapInboundClaims = false;
+                options.TokenValidationParameters = new TokenValidationParameters
+                {
+                    ValidateIssuer = true,
+                    ValidateAudience = true,
+                    ValidateLifetime = true,
+                    ValidateIssuerSigningKey = true,
+                    ValidIssuer = AuthConstants.JwtIssuer,
+                    ValidAudience = AuthConstants.JwtAudience,
+                    IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(signingKey)),
+                };
+            });
+
+        services.AddAuthorization();
+
+        services.AddCors(options =>
+        {
+            options.AddPolicy(AuthConstants.CorsPolicyName, policy =>
+            {
+                policy
+                    .WithOrigins("https://habit.datmai.net", "http://localhost:5173")
+                    .WithHeaders("Content-Type", AuthConstants.RequestHeaderName)
+                    .WithMethods("GET", "POST", "OPTIONS")
+                    .AllowCredentials();
+            });
+        });
+
+        return services;
+    }
 }

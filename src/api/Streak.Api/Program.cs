@@ -18,7 +18,11 @@ var app = builder.Build();
 
 await app.MigratePersistenceAsync();
 
+app.UseCors(AuthConstants.CorsPolicyName);
+app.UseAuthentication();
+app.UseAuthorization();
 app.MapPlatform();
+app.MapIdentityModule();
 
 app.Run();
 

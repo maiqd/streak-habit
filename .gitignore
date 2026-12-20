@@ -411,6 +411,8 @@ FodyWeavers.xsd
 # Built Visual Studio Code Extensions
 *.vsix
 
+**/data/keys/
+
 # SQLite database files
 *.db
 *.db-shm
