@@ -81,12 +81,30 @@ jobs:
             cd /opt/streak
             sed -i "s#^IMAGE_TAG=.*#IMAGE_TAG=${{ needs.build-and-push.outputs.image_tag }}#" .env
             docker compose pull
-            docker compose up -d --remove-orphans
 
-            # Give the container a moment, then confirm it's actually healthy
-            # rather than assuming success just because the commands exited 0.
-            sleep 5
-            docker compose ps --format json | grep -q '"Health":"healthy"' \
-              || (echo "::error::Deployed container did not report healthy" && exit 1)
+            # Compose healthchecks use a 30s interval, so a 5s sleep is too
+            # short. --wait blocks until services are healthy or the timeout.
+            HEALTH_WAIT_TIMEOUT_SECONDS=90
+            API_SERVICE=streak-api
+            HEALTHY_STATUS=healthy
+
+            dump_deploy_state() {
+              docker compose ps
+              docker compose logs --tail 80
+            }
+
+            if ! docker compose up -d --remove-orphans --wait --wait-timeout "$HEALTH_WAIT_TIMEOUT_SECONDS"; then
+              echo "::error::Deployed stack did not become healthy within ${HEALTH_WAIT_TIMEOUT_SECONDS}s"
+              dump_deploy_state
+              exit 1
+            fi
+
+            container_id="$(docker compose ps -q "$API_SERVICE")"
+            health="$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{end}}' "$container_id")"
+            if [ "$health" != "$HEALTHY_STATUS" ]; then
+              echo "::error::${API_SERVICE} health is '${health:-unknown}'"
+              dump_deploy_state
+              exit 1
+            fi
 
             docker image prune -f
