@@ -10,7 +10,7 @@ builder.WebHost.UseUrls(builder.Configuration["Urls"] ?? "http://0.0.0.0:8080");
 
 builder.Services.AddPlatform();
 builder.Services.AddPersistence(builder.Configuration);
-builder.Services.AddIdentityModule(builder.Configuration);
+builder.Services.AddIdentityModule(builder.Configuration, builder.Environment);
 builder.Services.AddSyncModule(builder.Configuration);
 builder.Services.AddRemindersModule(builder.Configuration);
 

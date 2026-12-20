@@ -17,15 +17,18 @@
     if (busy) return
     error = ''
     busy = true
-    const result = signIn
-      ? await auth.login(emailInput, password)
-      : await auth.register(emailInput, password)
-    busy = false
-    if (!result.ok) {
-      error = result.error
-      return
+    try {
+      const result = signIn
+        ? await auth.login(emailInput, password)
+        : await auth.register(emailInput, password)
+      if (!result.ok) {
+        error = result.error
+        return
+      }
+      router.go('/')
+    } finally {
+      busy = false
     }
-    router.go('/')
   }
 </script>
 

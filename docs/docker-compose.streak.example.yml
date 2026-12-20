@@ -12,8 +12,7 @@ services:
     env_file:
       - .env # DB connection string, Google OAuth, VAPID keys, etc. (ADR-0008)
     volumes:
-      - streak_data:/app/data          # SQLite DB file (ADR-0003)
-      - streak_dp_keys:/app/dp-keys    # ASP.NET Core Data Protection key ring (ADR-0008)
+      - streak_data:/app/data          # SQLite DB file (ADR-0003) and Data Protection key ring at /app/data/keys (ADR-0008)
     networks:
       - web       # so the shared Caddy proxy can reach it
       - internal  # app-private network, e.g. if a cache/queue is added later
@@ -32,4 +31,3 @@ networks:
 
 volumes:
   streak_data:
-  streak_dp_keys:

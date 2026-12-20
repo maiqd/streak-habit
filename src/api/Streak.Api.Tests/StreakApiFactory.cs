@@ -3,8 +3,10 @@ using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace Streak.Api.Tests;
 
-public sealed class StreakApiFactory : WebApplicationFactory<Program>
+public class StreakApiFactory : WebApplicationFactory<Program>
 {
+    protected virtual string EnvironmentName => "Development";
+
     public string DbPath { get; } = Path.Combine(Path.GetTempPath(), $"streak-test-{Guid.NewGuid():N}.db");
     public string KeysPath { get; } = Path.Combine(Path.GetTempPath(), $"streak-keys-{Guid.NewGuid():N}");
 
@@ -13,7 +15,7 @@ public sealed class StreakApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("ConnectionStrings:Default", $"Data Source={DbPath}");
         builder.UseSetting("Authentication:Jwt:SigningKey", "test-signing-key-32-characters!!");
         builder.UseSetting("DataProtection:KeysPath", KeysPath);
-        builder.UseSetting("ASPNETCORE_ENVIRONMENT", "Development");
+        builder.UseEnvironment(EnvironmentName);
     }
 
     protected override void Dispose(bool disposing)

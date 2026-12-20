@@ -107,5 +107,27 @@ public sealed class CookieAuthTests : IClassFixture<StreakApiFactory>
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    [Fact]
+    public async Task Logout_without_session_returns_401_json_not_redirect()
+    {
+        var response = await _client.SendAsync(CookieWrite(HttpMethod.Post, "/auth/logout"));
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Null(response.Headers.Location);
+        Assert.Contains("Unauthorized.", await response.Content.ReadAsStringAsync());
+    }
+
+    [Theory]
+    [InlineData("/auth/register")]
+    [InlineData("/auth/login")]
+    public async Task Missing_password_returns_400(string path)
+    {
+        var response = await _client.SendAsync(CookieWrite(HttpMethod.Post, path,
+            new { email = "nopw@example.com" }));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("Password is required.", await response.Content.ReadAsStringAsync());
+    }
+
     sealed record EmailBody(string Email);
 }

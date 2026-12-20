@@ -6,8 +6,13 @@ public sealed class EmailPasswordRequestValidator : AbstractValidator<EmailPassw
 {
     public EmailPasswordRequestValidator()
     {
-        RuleFor(x => x.Email).NotEmpty();
-        RuleFor(x => x.Email).EmailAddress().WithMessage(AuthConstants.InvalidEmail);
-        RuleFor(x => x.Password).MinimumLength(8).WithMessage(AuthConstants.PasswordTooShort);
+        RuleFor(x => x.Email)
+            .Cascade(CascadeMode.Stop)
+            .NotEmpty().WithMessage(AuthConstants.EmailRequired)
+            .EmailAddress().WithMessage(AuthConstants.InvalidEmail);
+        RuleFor(x => x.Password)
+            .Cascade(CascadeMode.Stop)
+            .NotEmpty().WithMessage(AuthConstants.PasswordRequired)
+            .MinimumLength(8).WithMessage(AuthConstants.PasswordTooShort);
     }
 }

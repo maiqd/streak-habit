@@ -14,14 +14,14 @@ public static class IdentityServiceCollectionExtensions
     public const string JwtSigningKeyConfigPath = "Authentication:Jwt:SigningKey";
     public const string DataProtectionKeysPathConfigPath = "DataProtection:KeysPath";
 
-    public static IServiceCollection AddIdentityModule(this IServiceCollection services, IConfiguration configuration)
+    public static IServiceCollection AddIdentityModule(
+        this IServiceCollection services, IConfiguration configuration, IHostEnvironment environment)
     {
         var signingKey = configuration[JwtSigningKeyConfigPath];
         if (string.IsNullOrWhiteSpace(signingKey) || signingKey.Length < 32)
             throw new InvalidOperationException($"{JwtSigningKeyConfigPath} must be at least 32 characters.");
 
-        var environmentName = configuration["ASPNETCORE_ENVIRONMENT"] ?? Environments.Production;
-        var isDevelopment = environmentName == Environments.Development;
+        var isDevelopment = environment.IsDevelopment();
 
         var keysPath = configuration[DataProtectionKeysPathConfigPath];
         if (string.IsNullOrWhiteSpace(keysPath))
@@ -49,6 +49,8 @@ public static class IdentityServiceCollectionExtensions
             options.ExpireTimeSpan = TimeSpan.FromDays(90);
             options.SlidingExpiration = true;
             options.Cookie.SecurePolicy = securePolicy;
+            options.Events.OnRedirectToLogin = context => WriteJsonStatus(context.Response, StatusCodes.Status401Unauthorized);
+            options.Events.OnRedirectToAccessDenied = context => WriteJsonStatus(context.Response, StatusCodes.Status403Forbidden);
         });
 
         services
@@ -75,6 +77,7 @@ public static class IdentityServiceCollectionExtensions
                     ValidateAudience = true,
                     ValidateLifetime = true,
                     ValidateIssuerSigningKey = true,
+                    ClockSkew = TimeSpan.FromSeconds(AuthConstants.AccessTokenClockSkewSeconds),
                     ValidIssuer = AuthConstants.JwtIssuer,
                     ValidAudience = AuthConstants.JwtAudience,
                     IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(signingKey)),
@@ -84,12 +87,16 @@ public static class IdentityServiceCollectionExtensions
         services.AddSingleton(new JwtTokenService(signingKey));
         services.AddAuthorization();
 
+        var corsOrigins = isDevelopment
+            ? new[] { AuthConstants.ProductionCorsOrigin, AuthConstants.DevelopmentCorsOrigin }
+            : new[] { AuthConstants.ProductionCorsOrigin };
+
         services.AddCors(options =>
         {
             options.AddPolicy(AuthConstants.CorsPolicyName, policy =>
             {
                 policy
-                    .WithOrigins("https://habit.datmai.net", "http://localhost:5173")
+                    .WithOrigins(corsOrigins)
                     .WithHeaders("Content-Type", AuthConstants.RequestHeaderName)
                     .WithMethods("GET", "POST", "OPTIONS")
                     .AllowCredentials();
@@ -97,5 +104,11 @@ public static class IdentityServiceCollectionExtensions
         });
 
         return services;
+    }
+
+    static Task WriteJsonStatus(HttpResponse response, int statusCode)
+    {
+        response.StatusCode = statusCode;
+        return response.WriteAsJsonAsync(new { error = AuthConstants.Unauthorized });
     }
 }

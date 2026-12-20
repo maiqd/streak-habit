@@ -2,6 +2,8 @@ import { AUTH_PATHS, authRequest } from './api'
 
 type AuthResult = { ok: true } | { ok: false; error: string }
 
+const NETWORK_ERROR = 'Could not reach the server.'
+
 let email = $state<string | null>(null)
 
 async function readError(res: Response): Promise<string> {
@@ -16,23 +18,27 @@ async function readError(res: Response): Promise<string> {
 }
 
 async function postAuth(path: string, emailInput: string, password: string): Promise<AuthResult> {
-  const res = await authRequest(path, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email: emailInput, password }),
-  })
+  try {
+    const res = await authRequest(path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: emailInput, password }),
+    })
 
-  if (res.ok) {
-    const body: unknown = await res.json()
-    if (body && typeof body === 'object' && 'email' in body && typeof (body as { email: unknown }).email === 'string') {
-      email = (body as { email: string }).email
+    if (res.ok) {
+      const body: unknown = await res.json()
+      if (body && typeof body === 'object' && 'email' in body && typeof (body as { email: unknown }).email === 'string') {
+        email = (body as { email: string }).email
+        return { ok: true }
+      }
+      email = emailInput.trim()
       return { ok: true }
     }
-    email = emailInput.trim()
-    return { ok: true }
-  }
 
-  return { ok: false, error: await readError(res) }
+    return { ok: false, error: await readError(res) }
+  } catch {
+    return { ok: false, error: NETWORK_ERROR }
+  }
 }
 
 export const auth = {
@@ -63,7 +69,11 @@ export const auth = {
   },
 
   async logout() {
-    await authRequest(AUTH_PATHS.logout, { method: 'POST' })
+    try {
+      await authRequest(AUTH_PATHS.logout, { method: 'POST' })
+    } catch {
+      /* offline: still clear local session state */
+    }
     email = null
   },
 }
