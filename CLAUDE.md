@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-Streak is an offline-first habit/streak PWA (Svelte 5 + Vite SPA) with an ASP.NET Core (.NET 10) API. The repo is at phase 1: the web app is a local-only PWA deployed to GitHub Pages (`pages.yml`); the API is an API-only modular monolith with `/healthz`, `/readyz`, and SQLite via Persistence (UI is not served by the API). The API `Dockerfile` builds and runs the host only. `pages.yml` and `deploy.yml` deploy on `master` only when their path filters match; both still allow `workflow_dispatch`. `docs/` holds the intended design and is the source of truth for what to build next.
+Streak is an offline-first habit/streak PWA (Svelte 5 + Vite SPA) with an ASP.NET Core (.NET 10) API. The live UI is still a local-only PWA on GitHub Pages at `habit.datmai.net`. The API is an API-only modular monolith at `api.habit.datmai.net` with `/healthz`, `/readyz`, and one SQLite file via Persistence. Identity, Sync, and Reminders are empty module shells. The UI does not call the API yet. The API `Dockerfile` builds and runs the host only. `pages.yml` and `deploy.yml` deploy on `master` only when their path filters match; both still allow `workflow_dispatch`. `docs/` holds the intended design and is the source of truth for what to build next. Password auth is specified in `docs/superpowers/specs/2026-12-20-backend-password-auth-design.md` and is not implemented.
 
 ## Commands
 
@@ -26,13 +26,19 @@ docker build -t streak:local . && docker run --rm -p 8080:8080 -v streak-data:/a
 
 ## Architecture
 
-- **Phase 1 (current): the UI deploys to GitHub Pages** at `habit.datmai.net` via `pages.yml` (check, test, build, then upload `src/web/dist`; ADR-0013). Pages runs on `master` only for `src/web/**` or `pages.yml`. API `deploy.yml` runs on `master` only for `src/api/**`, `Dockerfile`, `.dockerignore`, or `deploy.yml`. Docs-only pushes deploy neither. Both workflows still allow `workflow_dispatch`. The data stays local; the API is not used by the UI yet.
+- **Hosting split (ADR-0013).** The UI deploys to GitHub Pages at `habit.datmai.net` via `pages.yml` (check, test, build, then upload `src/web/dist`). Pages runs on `master` only for `src/web/**` or `pages.yml`. The API deploys to the VPS at `api.habit.datmai.net`. `deploy.yml` runs on `master` only for `src/api/**`, `Dockerfile`, `.dockerignore`, or `deploy.yml`. Docs-only pushes deploy neither. Both workflows still allow `workflow_dispatch`. Habit data stays local; the API is not used by the UI yet. ADR-0013 still names the API `api.datmai.net`; the live host is `api.habit.datmai.net`.
 - **Web layout** (`src/web/src`):
   - `lib/domain`: pure domain (streaks, fires, progress, merge, import/export `transfer`, `persistence`, `actions`). Actions are pure `(doc, now) => doc | {doc, undo}` functions; `streak.test.ts` is driven by the shared `test-vectors/streak.json`.
   - `lib/store.svelte.ts`: the single runes store. `dispatch(update)` applies an action, persists to localStorage, and re-derives `vm` via `lib/viewModel.ts` (`buildViewModel`). A timer re-ticks at the evening hour (at-risk state) and at midnight. Hash router in `lib/router.svelte.ts` (`#/login`, `#/settings`).
   - `routes/Home.svelte` picks one of five interchangeable layouts: `views/{sun-list,fire-list,tile-grid,focus,heat-rows}`, chosen via `effectiveLayout` in `lib/theme/appearance`. All take the same `ViewProps` (exported from `SunListView.svelte`), so a new action or field must be wired through every view. Sheets and shared widgets live in `lib/ui`.
   - `lib/theme`: theme packs (ADR-0014): schema validation, SVG sanitising, contrast checks, registry, and `appearance` (layout, warn, light/dark), which is also painted by a first-paint script in `index.html`.
-- **API host (`src/api`).** Modular monolith: `Streak.Api` runs EF migrations at startup, exposes `/healthz` (liveness) and `/readyz` (readiness; opens SQLite and runs a trivial query). Persistence owns the database; connection string `ConnectionStrings:Default` (required). Development uses `Streak.Api/data/streak.dev.db`; Docker mounts `streak-data` at `/app/data`. Empty `Streak.Api/wwwroot/.gitkeep` is kept so stale `obj/` static-web-asset manifests from earlier builds do not throw; the API serves no static files.
+- **API host (`src/api`).** Modular monolith, one process, one SQLite database:
+  - `Streak.Api`: host only. Registers Platform, Persistence, Identity, Sync, Reminders. Runs EF migrations at startup. Maps platform endpoints.
+  - `Streak.Modules.Platform`: `GET /healthz` (liveness) and `GET /readyz` (readiness).
+  - `Streak.Modules.Persistence`: EF Core + SQLite, `AppDbContext`, migrations, readiness probe. Connection string `ConnectionStrings:Default` is required; missing value or migrate failure fails fast. `/readyz` opens SQLite and runs `SELECT COUNT(*) FROM "__EFMigrationsHistory"`.
+  - `Streak.Modules.Identity`, `Streak.Modules.Sync`, `Streak.Modules.Reminders`: `AddX` shells with no endpoints.
+  - Host references modules; modules do not reference the host. Persistence owns the DB file. Development uses `Streak.Api/data/streak.dev.db`; Docker mounts `streak-data` at `/app/data`. Empty `Streak.Api/wwwroot/.gitkeep` is kept so stale `obj/` static-web-asset manifests from earlier builds do not throw; the API serves no static files.
+  - Litestream and .NET Aspire are deferred.
 - **Tests** use `WebApplicationFactory<Program>`. `Program.cs` ends with `public partial class Program;` to make that work, so keep it.
 - **CI/CD.** `ci.yml` builds and tests the API, and builds, tests and type-checks the web app, on PRs and non-main pushes (no path filter). `pages.yml` deploys the UI on `master` when `src/web` or the Pages workflow changes. `deploy.yml` builds a linux/arm64 image, pushes it to GHCR, then SSHes into the VPS to restart it, on `master` when API image/runtime paths change. The VPS job uses Environment `production`; required reviewers are configured in repo Settings, not YAML. Docs-only pushes skip both deploys. `docs/` contains deploy examples (Caddyfile, compose files).
 - The default branch is `master`; `ci.yml` runs on other branches. `pages.yml` and `deploy.yml` deploy from `master` when their path filters match. The deploy build runs on the native ARM runner `ubuntu-24.04-arm`.
@@ -43,6 +49,6 @@ docker build -t streak:local . && docker run --rm -p 8080:8080 -v streak-data:/a
 - **Optimistic concurrency.** `POST /sync` must carry `baseVersion`, which is the server-incremented `syncVersion` (never a client timestamp). A mismatch returns HTTP 409. The client then pulls, reconciles per row by `UpdatedAt` last-write-wins, and retries.
 - **Data model (ADR-0012).** Deletes are tombstones (`DeletedAt`) that merge like any other row. Fires and streaks are derived from entries, not stored. The client decides the calendar day. `Value` and `Goal` are `double` in EF, because SQLite has no real decimal.
 - **Storage and ops.** SQLite on a Docker volume (Litestream for backup) rather than Postgres. Secrets live in a `.env` file. Deployment uses Docker Compose behind a shared reverse proxy for HTTPS. Reminders use server-triggered Web Push.
-- **Auth** is planned to support Google OAuth, password, and passkey.
+- **Auth** is planned to support Google OAuth, password, and passkey (ADR-0006). The first auth slice, if the draft spec is approved, is password-only: cookie session for the PWA plus a token API for a future native client. That slice is not in `src/api` yet.
 - **Frontend** is Svelte + Vite with no SvelteKit, and it is an SPA with no SSR (ADR-0001/0007).
 - `docs/streak-tracker.html` and `docs/login.html` are standalone prototypes, not part of the build.
