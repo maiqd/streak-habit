@@ -1,17 +1,48 @@
 <script lang="ts">
+  import { onMount } from 'svelte'
+  import { auth } from '../lib/auth.svelte'
   import { router } from '../lib/router.svelte'
+
+  let emailInput = $state('')
+  let password = $state('')
+  let error = $state('')
+  let busy = $state(false)
+
+  onMount(async () => {
+    await auth.refresh()
+    if (auth.email) router.go('/')
+  })
+
+  async function submit(signIn: boolean) {
+    if (busy) return
+    error = ''
+    busy = true
+    const result = signIn
+      ? await auth.login(emailInput, password)
+      : await auth.register(emailInput, password)
+    busy = false
+    if (!result.ok) {
+      error = result.error
+      return
+    }
+    router.go('/')
+  }
 </script>
 
 <main class="login">
   <h1>Streak</h1>
   <p class="tag">One tap a day. Don't break the chain.</p>
   <div class="card">
-    <button class="alt" disabled>Continue with Google</button>
-    <label>Email or username <input type="text" disabled autocomplete="username" /></label>
-    <label>Password <input type="password" disabled autocomplete="current-password" /></label>
-    <button class="alt" disabled>Sign in with a passkey</button>
-    <p class="note">Accounts coming soon</p>
-    <button class="primary" onclick={() => router.go('/')}>Use without login</button>
+    <button type="button" class="alt" disabled>Continue with Google</button>
+    <label>Email <input type="email" bind:value={emailInput} autocomplete="username" /></label>
+    <label>Password <input type="password" bind:value={password} autocomplete="current-password" /></label>
+    {#if error}
+      <p role="alert" class="error">{error}</p>
+    {/if}
+    <button type="button" class="primary" disabled={busy} onclick={() => submit(true)}>Sign in</button>
+    <button type="button" disabled={busy} onclick={() => submit(false)}>Create account</button>
+    <button type="button" class="alt" disabled>Sign in with a passkey</button>
+    <button type="button" class="primary" onclick={() => router.go('/')}>Use without login</button>
   </div>
 </main>
 
@@ -25,6 +56,6 @@
   button { min-height: 44px; border-radius: 999px; border: 1px solid var(--text-muted); font: inherit; font-weight: 600; cursor: pointer; background: transparent; color: var(--text); }
   button.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
   button:disabled, input:disabled { opacity: 0.55; cursor: not-allowed; }
-  .note { text-align: center; font-size: 14px; color: var(--text-muted); }
+  .error { margin: 0; font-size: 14px; color: #c62828; text-align: center; }
   :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 </style>
