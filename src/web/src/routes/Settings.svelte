@@ -9,6 +9,7 @@
   import LayoutPicker from '../lib/ui/LayoutPicker.svelte'
   import LookStrip from '../lib/ui/LookStrip.svelte'
   import ThemeList from '../lib/ui/ThemeList.svelte'
+  import { auth } from '../lib/auth.svelte'
 
   let { store, storage = localStorage }: { store: ReturnType<typeof createStore>; storage?: Storage } = $props()
   let error = $state('')
@@ -85,8 +86,13 @@
   </section>
 
   <section class="account">
-    <p class="muted">Your habits live on this device. Sign in to sync them across devices (coming soon).</p>
-    <button onclick={() => router.go('/login')}>Sign in</button>
+    {#if auth.email}
+      <p>{auth.email}</p>
+      <button onclick={() => void auth.logout()}>Sign out</button>
+    {:else}
+      <p class="muted">Your habits live on this device. Sign in to sync them across devices (coming soon).</p>
+      <button onclick={() => router.go('/login')}>Sign in</button>
+    {/if}
   </section>
 </main>
 

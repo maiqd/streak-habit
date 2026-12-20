@@ -39,15 +39,19 @@ export const auth = {
   get email() { return email },
 
   async refresh() {
-    const res = await authRequest(AUTH_PATHS.me)
-    if (!res.ok) {
+    try {
+      const res = await authRequest(AUTH_PATHS.me)
+      if (!res.ok) {
+        email = null
+        return
+      }
+      const body: unknown = await res.json()
+      if (body && typeof body === 'object' && 'email' in body && typeof (body as { email: unknown }).email === 'string')
+        email = (body as { email: string }).email
+      else email = null
+    } catch {
       email = null
-      return
     }
-    const body: unknown = await res.json()
-    if (body && typeof body === 'object' && 'email' in body && typeof (body as { email: unknown }).email === 'string')
-      email = (body as { email: string }).email
-    else email = null
   },
 
   login(emailInput: string, password: string) {
