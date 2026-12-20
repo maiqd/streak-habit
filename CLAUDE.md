@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-Streak is an offline-first habit/streak PWA (Svelte 5 + Vite SPA) with an ASP.NET Core (.NET 10) API. The repo is at phase 1: the web app is a local-only PWA deployed to GitHub Pages (`pages.yml`); the API is an API-only modular monolith with `/healthz`, `/readyz`, and SQLite via Persistence (UI is not served by the API). The API `Dockerfile` builds and runs the host only; `deploy.yml` is manual only. `docs/` holds the intended design and is the source of truth for what to build next.
+Streak is an offline-first habit/streak PWA (Svelte 5 + Vite SPA) with an ASP.NET Core (.NET 10) API. The repo is at phase 1: the web app is a local-only PWA deployed to GitHub Pages (`pages.yml`); the API is an API-only modular monolith with `/healthz`, `/readyz`, and SQLite via Persistence (UI is not served by the API). The API `Dockerfile` builds and runs the host only. `pages.yml` and `deploy.yml` deploy on `master` only when their path filters match; both still allow `workflow_dispatch`. `docs/` holds the intended design and is the source of truth for what to build next.
 
 ## Commands
 
@@ -26,7 +26,7 @@ docker build -t streak:local . && docker run --rm -p 8080:8080 -v streak-data:/a
 
 ## Architecture
 
-- **Phase 1 (current): the UI deploys to GitHub Pages** at `habit.datmai.net` via `pages.yml` (check, test, build, then upload `src/web/dist`; ADR-0013). `deploy.yml` is `workflow_dispatch` only until phase 2. The data stays local; the API is not used by the UI yet.
+- **Phase 1 (current): the UI deploys to GitHub Pages** at `habit.datmai.net` via `pages.yml` (check, test, build, then upload `src/web/dist`; ADR-0013). Pages runs on `master` only for `src/web/**` or `pages.yml`. API `deploy.yml` runs on `master` only for `src/api/**`, `Dockerfile`, `.dockerignore`, or `deploy.yml`. Docs-only pushes deploy neither. Both workflows still allow `workflow_dispatch`. The data stays local; the API is not used by the UI yet.
 - **Web layout** (`src/web/src`):
   - `lib/domain`: pure domain (streaks, fires, progress, merge, import/export `transfer`, `persistence`, `actions`). Actions are pure `(doc, now) => doc | {doc, undo}` functions; `streak.test.ts` is driven by the shared `test-vectors/streak.json`.
   - `lib/store.svelte.ts`: the single runes store. `dispatch(update)` applies an action, persists to localStorage, and re-derives `vm` via `lib/viewModel.ts` (`buildViewModel`). A timer re-ticks at the evening hour (at-risk state) and at midnight. Hash router in `lib/router.svelte.ts` (`#/login`, `#/settings`).
@@ -34,8 +34,8 @@ docker build -t streak:local . && docker run --rm -p 8080:8080 -v streak-data:/a
   - `lib/theme`: theme packs (ADR-0014): schema validation, SVG sanitising, contrast checks, registry, and `appearance` (layout, warn, light/dark), which is also painted by a first-paint script in `index.html`.
 - **API host (`src/api`).** Modular monolith: `Streak.Api` runs EF migrations at startup, exposes `/healthz` (liveness) and `/readyz` (readiness; opens SQLite and runs a trivial query). Persistence owns the database; connection string `ConnectionStrings:Default` (required). Development uses `Streak.Api/data/streak.dev.db`; Docker mounts `streak-data` at `/app/data`. Empty `Streak.Api/wwwroot/.gitkeep` is kept so stale `obj/` static-web-asset manifests from earlier builds do not throw; the API serves no static files.
 - **Tests** use `WebApplicationFactory<Program>`. `Program.cs` ends with `public partial class Program;` to make that work, so keep it.
-- **CI/CD.** `ci.yml` builds and tests the API, and builds, tests and type-checks the web app, on PRs and non-main pushes. `pages.yml` deploys the UI on push to `master`. `deploy.yml` (manual only for now) builds a linux/arm64 image, pushes it to GHCR, then SSHes into the VPS to restart it. `docs/` contains deploy examples (Caddyfile, compose files).
-- The default branch is `master`; `ci.yml` runs on other branches, and `pages.yml` deploys from `master`. The deploy build runs on the native ARM runner `ubuntu-24.04-arm`.
+- **CI/CD.** `ci.yml` builds and tests the API, and builds, tests and type-checks the web app, on PRs and non-main pushes (no path filter). `pages.yml` deploys the UI on `master` when `src/web` or the Pages workflow changes. `deploy.yml` builds a linux/arm64 image, pushes it to GHCR, then SSHes into the VPS to restart it, on `master` when API image/runtime paths change. Docs-only pushes skip both deploys. `docs/` contains deploy examples (Caddyfile, compose files).
+- The default branch is `master`; `ci.yml` runs on other branches. `pages.yml` and `deploy.yml` deploy from `master` when their path filters match. The deploy build runs on the native ARM runner `ubuntu-24.04-arm`.
 
 ## Design decisions to respect (see `docs/ADR.md`, `docs/PRD.md`, `docs/SCHEMA.md`)
 

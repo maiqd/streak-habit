@@ -1,10 +1,15 @@
 # Deploys the web app (src/web) to GitHub Pages at habit.datmai.net (ADR-0013).
 # Owner setup: Pages source = "GitHub Actions", DNS CNAME habit -> maiqd.github.io.
+# Push deploys only when the web app or this workflow changes. Docs-only and
+# API-only pushes skip Pages. workflow_dispatch still deploys on demand.
 name: Pages
 
 on:
   push:
     branches: [master]
+    paths:
+      - 'src/web/**'
+      - '.github/workflows/pages.yml'
   workflow_dispatch:
 
 permissions:
