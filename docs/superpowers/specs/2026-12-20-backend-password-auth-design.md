@@ -19,13 +19,27 @@ Let a person create an account and stay signed in on the installed PWA without l
 | Password reset | Deferred. No mail provider in this slice. |
 | UI origin | `https://habit.datmai.net` (GitHub Pages) |
 | API origin | `https://api.habit.datmai.net` (live Caddy host; ADR-0013 still says `api.datmai.net`) |
-| PWA session | ASP.NET Identity application cookie, `HttpOnly` |
+| PWA session | ASP.NET Identity application cookie: `HttpOnly`, `Secure` in Production, `SameSite=Lax` (see Cookie flags) |
 | Native-ready session | Short-lived access JWT + refresh token |
 | Endpoint split | Cookie routes never return tokens. Token routes never set the auth cookie. |
 | Session length | Cookie and refresh token: **90 days, sliding on use**. Access JWT: **15 minutes**. |
 | CSRF | Cookie writes require header `X-Streak-Request: 1` |
 | Data Protection | Persist keys on the data volume. Certificate protection deferred. |
 | Litestream / Aspire | Still deferred |
+
+### Cookie flags
+
+These three flags are why the PWA can stay signed in without putting the session in JavaScript.
+
+| Flag | Meaning | Why this slice uses it |
+|---|---|---|
+| `HttpOnly` | The browser stores the cookie and sends it on requests. Page JavaScript cannot read it (`document.cookie` does not see it). | An XSS bug on the Pages app cannot copy the session out of the cookie. The PWA never needs to read the cookie; `fetch(..., { credentials: 'include' })` attaches it. |
+| `Secure` | The browser sends the cookie only on HTTPS. | Production UI and API are HTTPS (`habit.datmai.net`, `api.habit.datmai.net`). Local `dotnet run` is `http://localhost:5042`, so Development sets `Secure = false`. |
+| `SameSite=Lax` | The browser sends the cookie on same-site requests. It withholds the cookie on most cross-site POSTs from another site. | `habit.datmai.net` and `api.habit.datmai.net` share `datmai.net`, so they are **same-site** and different **origins**. Lax lets the Pages app call the API with the cookie. `SameSite=None` is unnecessary here and would send the cookie on more cross-site requests. CORS still applies because the origins differ. |
+
+Host-only (no `Domain=` attribute): the cookie belongs to `api.habit.datmai.net` only. The Pages origin never stores it.
+
+`SameSite=Lax` does not replace the CSRF header. Another `*.datmai.net` site would still be same-site. Cookie writes still require `X-Streak-Request: 1`.
 
 ## Architecture
 
@@ -111,7 +125,7 @@ Token routes do **not** require `X-Streak-Request`. They do not read or write th
 
 ## Cookies, CORS, CSRF
 
-- Application cookie: `HttpOnly`, `Secure` in Production, `SameSite=Lax`, host-only on the API host (no `Domain=` attribute). Persistent (`IsPersistent = true`). `ExpireTimeSpan` = 90 days. `SlidingExpiration = true`.
+- Application cookie flags: see **Cookie flags** under Decisions. Host-only on the API host (no `Domain=` attribute). Persistent (`IsPersistent = true`). `ExpireTimeSpan` = 90 days. `SlidingExpiration = true`.
 - Local Development: `Secure = false` so `http://localhost:5042` works. CORS allows `http://localhost:5173`.
 - Production CORS: allow origin `https://habit.datmai.net` only, with credentials. No wildcard.
 - Browser `fetch` uses `credentials: 'include'`.
