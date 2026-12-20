@@ -1,7 +1,12 @@
-# Deploy (API image to the VPS) — DISABLED until phase 2: manual workflow_dispatch
-# only. The UI deploys from pages.yml (ADR-0013). Builds a linux/arm64 image (matching the
-# Oracle Cloud Ampere A1 VPS), pushes it to GHCR, then SSHes into the VPS to
-# pull and restart the container via the existing docker-compose.yml (ADR-0005).
+# Deploy (API image to the VPS). The UI deploys from pages.yml (ADR-0013).
+# Push to master deploys only when API image/runtime paths change. Docs-only
+# and web-only pushes skip this workflow. workflow_dispatch still deploys on
+# demand. The VPS job uses the `production` GitHub Environment so a required
+# reviewer can gate the SSH push. Create that Environment and add yourself as
+# a required reviewer in repo Settings; YAML cannot create the protection rule.
+# Builds a linux/arm64 image (matching the Oracle Cloud Ampere A1 VPS),
+# pushes it to GHCR, then SSHes into the VPS to pull and restart the container
+# via the existing docker-compose.yml (ADR-0005).
 #
 # Required repo secrets (Settings > Secrets and variables > Actions):
 #   VPS_HOST     — the VPS's public IP or hostname
@@ -16,6 +21,13 @@
 name: Deploy
 
 on:
+  push:
+    branches: [master]
+    paths:
+      - 'src/api/**'
+      - 'Dockerfile'
+      - '.dockerignore'
+      - '.github/workflows/deploy.yml'
   workflow_dispatch:
 
 # Prevents two deploys racing each other if pushes land in quick succession.
@@ -68,7 +80,7 @@ jobs:
     name: Deploy to VPS
     needs: build-and-push
     runs-on: ubuntu-latest
-    environment: production # attach required reviewers here if you want a manual gate
+    environment: production
     steps:
       - name: Pull new image and restart the stack
         uses: appleboy/ssh-action@v1.0.3

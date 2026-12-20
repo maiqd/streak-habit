@@ -18,7 +18,7 @@ Checked on 2026-12-20 after Deploy run [50633114914](https://github.com/maiqd/st
 | API | `https://api.habit.datmai.net/healthz` and `/readyz` return `ok` through Caddy. |
 | Image | GHCR has `494929304d21` and `latest` from that Deploy run. |
 | First Deploy job | **Build & push** succeeded. **Deploy to VPS** started `streak-api`, then failed the old 5s health grep. The API stayed up. |
-| `deploy.yml` | Manual `workflow_dispatch`. Expects `/opt/streak`, `.env` with `IMAGE_TAG`, compose pull/up. This change waits up to 90s for Compose health. |
+| `deploy.yml` | Push to `master` when `src/api/**`, `Dockerfile`, `.dockerignore`, or `deploy.yml` change. `workflow_dispatch` still works. Image build can run immediately; the VPS job waits on the `production` Environment. Expects `/opt/streak`, `.env` with `IMAGE_TAG`, compose pull/up `--wait`. Docs-only and web-only pushes skip API deploy. Pages stays automatic. |
 
 The first-boot runbook below is still the rebuild path if the VPS needs to be set up again.
 
@@ -201,7 +201,7 @@ EOF
 chmod 600 /opt/streak/.env
 ```
 
-### 5. GitHub secrets, then run Deploy
+### 5. GitHub secrets, Environment approval, then run Deploy
 
 | Secret | Value |
 |---|---|
@@ -214,7 +214,22 @@ ssh-keygen -t ed25519 -f ~/.ssh/streak-deploy -C "streak-habit-deploy" -N ""
 ssh-copy-id -i ~/.ssh/streak-deploy.pub ubuntu@140.245.106.224
 ```
 
-GitHub → Actions → **Deploy** → Run workflow → `master`.
+The VPS job uses GitHub Environment `production`. YAML can name the Environment; it cannot add required reviewers. Configure that in repo Settings, or API deploys will SSH to the VPS with no approval:
+
+1. Open `https://github.com/maiqd/streak-habit/settings/environments`
+2. If `production` is missing, click **New environment**, name it `production`, then **Configure environment**
+3. Open `production`
+4. Enable **Required reviewers**
+5. Add yourself (`maiqd`)
+6. Leave **Prevent self-review** off if you need to approve your own merge or manual **Deploy** run
+7. Click **Save protection rules**
+8. Optional: **Deployment branches** → **Selected branches** → `master`
+
+Do not put the Pages workflow on this Environment. Pages stays automatic and uses `github-pages`.
+
+GitHub → Actions → **Deploy** → Run workflow → `master` when you need a manual run.
+
+On `master`, Deploy also starts automatically when `src/api/**`, `Dockerfile`, `.dockerignore`, or `.github/workflows/deploy.yml` change. **Build & push image** can finish first. **Deploy to VPS** then waits for a `production` approval. Docs-only pushes do not deploy the API. Pages deploys only for `src/web/**` or `.github/workflows/pages.yml`.
 
 The SSH half needs `/opt/streak` to exist. After this workflow change, Deploy:
 
@@ -254,7 +269,7 @@ Leave firecrawl running.
 
 ## What `deploy.yml` still needs from you
 
-The workflow SSHs in and runs `cd /opt/streak`, edits `IMAGE_TAG` in `.env`, then `docker compose pull` and `up --wait`. Create `/opt/streak` first. Deploy stays manual.
+The workflow SSHs in and runs `cd /opt/streak`, edits `IMAGE_TAG` in `.env`, then `docker compose pull` and `up --wait`. Create `/opt/streak` first. Manual **Deploy** still works. Auto deploy on `master` uses the API path filter above. The VPS job still needs a `production` Environment approval after you configure required reviewers.
 
 ---
 
@@ -262,9 +277,8 @@ The workflow SSHs in and runs `cd /opt/streak`, edits `IMAGE_TAG` in `.env`, the
 
 | Follow-up | Why wait |
 |---|---|
-| Path-filter CI | Does not block deploy. |
+| Path-filter CI | CI still runs on every PR and non-`master` push. |
 | Litestream | Before real synced user data lives on `streak_data`. |
-| Auto CD on `master` | `deploy.yml` is still manual. |
 | ADR-0013 hostname in git | Docs still say `api.datmai.net`. |
 | Auth / CORS / sync | UI does not call the API yet. |
 | Delete habitkit data dir | After you no longer want `/home/ubuntu/bak/habitkit-app.db.*` or the original files. |
