@@ -63,6 +63,7 @@ src/api/
 - Host registration order: `AddPersistence` then `AddIdentityModule`. Identity exposes `MapIdentityModule`. Host calls `MapIdentityModule` next to `MapPlatform`. JWT bearer authentication is registered so `/auth/me` can accept either scheme.
 - Request validation uses FluentValidation. Mapping from request DTOs to Identity calls uses static methods on the DTO or a dedicated mapper type.
 - Magic strings (header name, cookie scheme, CORS policy name, claim types) are constants.
+- EF mapping uses the Fluent API only. Each entity has its own `IEntityTypeConfiguration<T>` file. `AppDbContext.OnModelCreating` calls `base.OnModelCreating` and `ApplyConfigurationsFromAssembly`. Do not put entity mapping inline in `AppDbContext`. Do not use data annotations for table mapping.
 
 ### Why Persistence holds the user types
 

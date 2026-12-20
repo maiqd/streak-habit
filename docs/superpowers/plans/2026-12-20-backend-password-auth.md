@@ -22,6 +22,7 @@
 - Data Protection keys: `/app/data/keys` in container, `data/keys` locally. No certificate protection.
 - Password: minimum 8 characters. No extra composition rules.
 - Error JSON: `{ "error": "<message>" }` with the spec’s exact strings.
+- EF mapping: Fluent API only. One `IEntityTypeConfiguration<T>` file per entity. `AppDbContext.OnModelCreating` only calls `base.OnModelCreating` and `builder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly)`. No inline `builder.Entity<...>` mapping. No data annotations for keys, indexes, or column lengths.
 - Keep `public partial class Program;`.
 - `dotnet-ef` version `10.0.16`.
 - Commands run from repo root unless a step says otherwise.
@@ -40,8 +41,10 @@
 | `src/api/Streak.Modules.Identity/IdentityEndpointRouteBuilderExtensions.cs` | Cookie + token routes + `/auth/me` |
 | `src/api/Streak.Modules.Identity/JwtTokenService.cs` | Issue access JWT |
 | `src/api/Streak.Modules.Persistence/RefreshToken.cs` | Refresh token row |
+| `src/api/Streak.Modules.Persistence/Configurations/ApplicationUserConfiguration.cs` | Fluent map for `ApplicationUser.CreatedAt` |
+| `src/api/Streak.Modules.Persistence/Configurations/RefreshTokenConfiguration.cs` | Fluent map for `RefreshToken` keys and indexes |
 | `src/api/Streak.Modules.Persistence/EfRefreshTokenStore.cs` | `IRefreshTokenStore` |
-| `src/api/Streak.Modules.Persistence/AppDbContext.cs` | `IdentityDbContext<ApplicationUser>` + `RefreshTokens` |
+| `src/api/Streak.Modules.Persistence/AppDbContext.cs` | `IdentityDbContext<ApplicationUser>` + `ApplyConfigurationsFromAssembly` |
 | `src/api/Streak.Modules.Persistence/PersistenceServiceCollectionExtensions.cs` | DbContext, Identity stores, refresh store |
 | `src/api/Streak.Modules.Persistence/Migrations/` | `IdentityAndRefreshTokens` |
 | `src/api/Streak.Api/Program.cs` | CORS, auth middleware, `MapIdentityModule` |
@@ -67,6 +70,8 @@
 **Files:**
 - Create: `src/api/Streak.Modules.Identity/ApplicationUser.cs`
 - Create: `src/api/Streak.Modules.Persistence/RefreshToken.cs`
+- Create: `src/api/Streak.Modules.Persistence/Configurations/ApplicationUserConfiguration.cs`
+- Create: `src/api/Streak.Modules.Persistence/Configurations/RefreshTokenConfiguration.cs`
 - Modify: `src/api/Streak.Modules.Identity/Streak.Modules.Identity.csproj`
 - Modify: `src/api/Streak.Modules.Persistence/Streak.Modules.Persistence.csproj`
 - Modify: `src/api/Streak.Modules.Persistence/AppDbContext.cs`
@@ -150,6 +155,47 @@ public sealed class RefreshToken
 }
 ```
 
+`Configurations/ApplicationUserConfiguration.cs`:
+
+```csharp
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Streak.Modules.Identity;
+
+namespace Streak.Modules.Persistence.Configurations;
+
+public sealed class ApplicationUserConfiguration : IEntityTypeConfiguration<ApplicationUser>
+{
+    public void Configure(EntityTypeBuilder<ApplicationUser> builder)
+    {
+        builder.Property(x => x.CreatedAt).IsRequired();
+    }
+}
+```
+
+`Configurations/RefreshTokenConfiguration.cs`:
+
+```csharp
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace Streak.Modules.Persistence.Configurations;
+
+public sealed class RefreshTokenConfiguration : IEntityTypeConfiguration<RefreshToken>
+{
+    public void Configure(EntityTypeBuilder<RefreshToken> builder)
+    {
+        builder.HasKey(x => x.Id);
+        builder.HasIndex(x => x.TokenHash).IsUnique();
+        builder.HasIndex(x => x.UserId);
+        builder.Property(x => x.UserId).HasMaxLength(450).IsRequired();
+        builder.Property(x => x.TokenHash).HasMaxLength(64).IsRequired();
+        builder.Property(x => x.ExpiresAt).IsRequired();
+        builder.Property(x => x.CreatedAt).IsRequired();
+    }
+}
+```
+
 `AppDbContext.cs`:
 
 ```csharp
@@ -170,18 +216,7 @@ public sealed class AppDbContext : IdentityDbContext<ApplicationUser>
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
-        builder.Entity<RefreshToken>(entity =>
-        {
-            entity.HasKey(x => x.Id);
-            entity.HasIndex(x => x.TokenHash).IsUnique();
-            entity.HasIndex(x => x.UserId);
-            entity.Property(x => x.UserId).HasMaxLength(450).IsRequired();
-            entity.Property(x => x.TokenHash).HasMaxLength(64).IsRequired();
-        });
-        builder.Entity<ApplicationUser>(entity =>
-        {
-            entity.Property(x => x.CreatedAt).IsRequired();
-        });
+        builder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
     }
 }
 ```
