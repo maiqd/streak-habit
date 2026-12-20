@@ -24,6 +24,19 @@ public sealed class ReadyzTests : IClassFixture<StreakApiFactory>
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("ok", await response.Content.ReadAsStringAsync());
     }
+
+    [Fact]
+    public async Task Migrate_creates_identity_and_refresh_tables()
+    {
+        using var factory = new StreakApiFactory();
+        _ = factory.CreateClient();
+        await using var connection = new SqliteConnection($"Data Source={factory.DbPath}");
+        await connection.OpenAsync();
+        await using var command = connection.CreateCommand();
+        command.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN ('AspNetUsers','RefreshTokens')";
+        var count = (long)(await command.ExecuteScalarAsync())!;
+        Assert.Equal(2, count);
+    }
 }
 
 public sealed class ReadyzCorruptDatabaseTests : IClassFixture<StreakApiFactory>
