@@ -7,6 +7,12 @@ public static class AuthConstants
     public const string CorsPolicyName = "Pages";
     public const string JwtIssuer = "streak-api";
     public const string JwtAudience = "streak-clients";
+    public const string AuthPolicyScheme = "StreakAuth";
+    public const string BearerPrefix = "Bearer ";
+    public const string SubjectClaim = "sub";
+    public const string EmailClaim = "email";
+    public const int AccessTokenLifetimeSeconds = 900;
+    public const int RefreshTokenLifetimeDays = 90;
 
     public const string MissingHeader = "Missing request header.";
     public const string InvalidCredentials = "Email or password is incorrect.";

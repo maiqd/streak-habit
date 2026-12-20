@@ -16,3 +16,7 @@ public sealed record EmailPasswordRequest(string Email, string Password)
 }
 
 public sealed record AuthEmailResponse(string Email);
+
+public sealed record RefreshTokenRequest(string? RefreshToken);
+
+public sealed record TokenResponse(string AccessToken, string RefreshToken, int ExpiresIn, string Email);

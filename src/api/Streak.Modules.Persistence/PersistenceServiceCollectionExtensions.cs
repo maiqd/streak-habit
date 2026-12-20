@@ -28,6 +28,7 @@ public static class PersistenceServiceCollectionExtensions
             .AddEntityFrameworkStores<AppDbContext>()
             .AddSignInManager()
             .AddDefaultTokenProviders();
+        services.AddScoped<IRefreshTokenStore, EfRefreshTokenStore>();
         services.AddScoped<IReadinessProbe, SqliteReadinessProbe>();
         return services;
     }

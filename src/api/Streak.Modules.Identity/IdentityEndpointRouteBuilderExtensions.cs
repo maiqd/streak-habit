@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
@@ -19,6 +20,11 @@ public static class IdentityEndpointRouteBuilderExtensions
         auth.MapPost("/logout", Logout).RequireAuthorization();
         auth.MapGet("/me", Me);
 
+        auth.MapPost("/token/register", TokenRegister);
+        auth.MapPost("/token", TokenLogin);
+        auth.MapPost("/token/refresh", TokenRefresh);
+        auth.MapPost("/token/logout", TokenLogout);
+
         return endpoints;
     }
 
@@ -31,24 +37,12 @@ public static class IdentityEndpointRouteBuilderExtensions
         if (RequireCsrf(http.Request) is { } csrfFail)
             return csrfFail;
 
-        if (ValidateEmailPassword(request) is { } validationFail)
-            return validationFail;
+        var (user, fail) = await CreateUserAsync(request, userManager);
+        if (fail is not null)
+            return fail;
 
-        var email = request.Email.Trim();
-        if (await userManager.FindByEmailAsync(email) is not null)
-            return Results.Json(new { error = AuthConstants.DuplicateEmail }, statusCode: StatusCodes.Status409Conflict);
-
-        var user = request.ToNewUser();
-        var create = await userManager.CreateAsync(user, request.Password);
-        if (!create.Succeeded)
-        {
-            if (create.Errors.Any(e => e.Code is "DuplicateUserName" or "DuplicateEmail"))
-                return Results.Json(new { error = AuthConstants.DuplicateEmail }, statusCode: StatusCodes.Status409Conflict);
-            return Results.Json(new { error = create.Errors.First().Description }, statusCode: StatusCodes.Status400BadRequest);
-        }
-
-        await signInManager.SignInAsync(user, isPersistent: true);
-        return Results.Json(new AuthEmailResponse(email));
+        await signInManager.SignInAsync(user!, isPersistent: true);
+        return Results.Json(new AuthEmailResponse(user!.Email!));
     }
 
     static async Task<IResult> Login(
@@ -67,10 +61,117 @@ public static class IdentityEndpointRouteBuilderExtensions
             email, request.Password, isPersistent: true, lockoutOnFailure: true);
 
         if (!signIn.Succeeded)
-            return Results.Json(new { error = AuthConstants.InvalidCredentials }, statusCode: StatusCodes.Status401Unauthorized);
+            return InvalidCredentials();
 
         return Results.Json(new AuthEmailResponse(email));
     }
+
+    static async Task<IResult> TokenRegister(
+        [FromBody] EmailPasswordRequest request,
+        UserManager<ApplicationUser> userManager,
+        JwtTokenService jwt,
+        IRefreshTokenStore refreshTokens,
+        CancellationToken cancellationToken)
+    {
+        var (user, fail) = await CreateUserAsync(request, userManager);
+        if (fail is not null)
+            return fail;
+
+        return await IssueTokensAsync(user!, jwt, refreshTokens, cancellationToken);
+    }
+
+    static async Task<IResult> TokenLogin(
+        [FromBody] EmailPasswordRequest request,
+        UserManager<ApplicationUser> userManager,
+        SignInManager<ApplicationUser> signInManager,
+        JwtTokenService jwt,
+        IRefreshTokenStore refreshTokens,
+        CancellationToken cancellationToken)
+    {
+        if (ValidateEmailPassword(request) is { } validationFail)
+            return validationFail;
+
+        var user = await userManager.FindByEmailAsync(request.Email.Trim());
+        if (user is null)
+            return InvalidCredentials();
+
+        var check = await signInManager.CheckPasswordSignInAsync(user, request.Password, lockoutOnFailure: true);
+        if (!check.Succeeded)
+            return InvalidCredentials();
+
+        return await IssueTokensAsync(user, jwt, refreshTokens, cancellationToken);
+    }
+
+    static async Task<IResult> TokenRefresh(
+        [FromBody] RefreshTokenRequest request,
+        UserManager<ApplicationUser> userManager,
+        JwtTokenService jwt,
+        IRefreshTokenStore refreshTokens,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(request.RefreshToken))
+            return UnauthorizedResult();
+
+        var rotated = await refreshTokens.RotateAsync(request.RefreshToken, cancellationToken);
+        if (rotated is null)
+            return UnauthorizedResult();
+
+        var user = await userManager.FindByIdAsync(rotated.Value.UserId);
+        if (user?.Email is null)
+            return UnauthorizedResult();
+
+        return Results.Json(NewTokenResponse(user, jwt, rotated.Value.NewRawToken));
+    }
+
+    static async Task<IResult> TokenLogout(
+        [FromBody] RefreshTokenRequest request,
+        IRefreshTokenStore refreshTokens,
+        CancellationToken cancellationToken)
+    {
+        if (!string.IsNullOrWhiteSpace(request.RefreshToken))
+            await refreshTokens.RevokeAsync(request.RefreshToken, cancellationToken);
+
+        return Results.NoContent();
+    }
+
+    static async Task<(ApplicationUser? User, IResult? Fail)> CreateUserAsync(
+        EmailPasswordRequest request, UserManager<ApplicationUser> userManager)
+    {
+        if (ValidateEmailPassword(request) is { } validationFail)
+            return (null, validationFail);
+
+        var email = request.Email.Trim();
+        if (await userManager.FindByEmailAsync(email) is not null)
+            return (null, DuplicateEmail());
+
+        var user = request.ToNewUser();
+        var create = await userManager.CreateAsync(user, request.Password);
+        if (create.Succeeded)
+            return (user, null);
+
+        if (create.Errors.Any(e => e.Code is "DuplicateUserName" or "DuplicateEmail"))
+            return (null, DuplicateEmail());
+        return (null, Results.Json(new { error = create.Errors.First().Description }, statusCode: StatusCodes.Status400BadRequest));
+    }
+
+    static async Task<IResult> IssueTokensAsync(
+        ApplicationUser user, JwtTokenService jwt, IRefreshTokenStore refreshTokens, CancellationToken cancellationToken)
+    {
+        var refresh = await refreshTokens.IssueAsync(user.Id, cancellationToken);
+        return Results.Json(NewTokenResponse(user, jwt, refresh));
+    }
+
+    static TokenResponse NewTokenResponse(ApplicationUser user, JwtTokenService jwt, string refreshToken) =>
+        new(jwt.CreateAccessToken(user), refreshToken, AuthConstants.AccessTokenLifetimeSeconds, user.Email!);
+
+    static IResult DuplicateEmail() =>
+        Results.Json(new { error = AuthConstants.DuplicateEmail }, statusCode: StatusCodes.Status409Conflict);
+
+    static IResult InvalidCredentials() =>
+        Results.Json(new { error = AuthConstants.InvalidCredentials }, statusCode: StatusCodes.Status401Unauthorized);
+
+    static IResult UnauthorizedResult() =>
+        Results.Json(new { error = AuthConstants.Unauthorized }, statusCode: StatusCodes.Status401Unauthorized);
 
     static async Task<IResult> Logout(
         HttpContext http,
@@ -88,11 +189,16 @@ public static class IdentityEndpointRouteBuilderExtensions
         UserManager<ApplicationUser> userManager)
     {
         if (http.User.Identity?.IsAuthenticated != true)
-            return Results.Json(new { error = AuthConstants.Unauthorized }, statusCode: StatusCodes.Status401Unauthorized);
+            return UnauthorizedResult();
 
-        var user = await userManager.GetUserAsync(http.User);
+        var userId = http.User.FindFirstValue(AuthConstants.SubjectClaim)
+            ?? http.User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (userId is null)
+            return UnauthorizedResult();
+
+        var user = await userManager.FindByIdAsync(userId);
         if (user?.Email is null)
-            return Results.Json(new { error = AuthConstants.Unauthorized }, statusCode: StatusCodes.Status401Unauthorized);
+            return UnauthorizedResult();
 
         return Results.Json(new AuthEmailResponse(user.Email));
     }

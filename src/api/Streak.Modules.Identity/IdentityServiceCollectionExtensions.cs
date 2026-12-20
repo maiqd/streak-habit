@@ -54,9 +54,16 @@ public static class IdentityServiceCollectionExtensions
         services
             .AddAuthentication(options =>
             {
-                options.DefaultAuthenticateScheme = IdentityConstants.ApplicationScheme;
-                options.DefaultChallengeScheme = IdentityConstants.ApplicationScheme;
+                options.DefaultScheme = AuthConstants.AuthPolicyScheme;
                 options.DefaultSignInScheme = IdentityConstants.ApplicationScheme;
+            })
+            .AddPolicyScheme(AuthConstants.AuthPolicyScheme, displayName: null, options =>
+            {
+                options.ForwardDefaultSelector = context =>
+                    context.Request.Headers.Authorization.ToString()
+                        .StartsWith(AuthConstants.BearerPrefix, StringComparison.OrdinalIgnoreCase)
+                        ? JwtBearerDefaults.AuthenticationScheme
+                        : IdentityConstants.ApplicationScheme;
             })
             .AddCookie(IdentityConstants.ApplicationScheme)
             .AddJwtBearer(JwtBearerDefaults.AuthenticationScheme, options =>
@@ -74,6 +81,7 @@ public static class IdentityServiceCollectionExtensions
                 };
             });
 
+        services.AddSingleton(new JwtTokenService(signingKey));
         services.AddAuthorization();
 
         services.AddCors(options =>
