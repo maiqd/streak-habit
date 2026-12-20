@@ -53,3 +53,4 @@ docker build -t streak .
 | 2026-12-19 | Spec approved. Implementation plan: `docs/superpowers/plans/2026-12-18-backend-ops-modular-monolith.md`. No code until execution mode is chosen. |
 | 2026-12-19 | Backend ops slice implemented: modular monolith, SQLite, /healthz + /readyz, API-only Docker. From `src/api`: `dotnet test`. From repo root: `docker build -t streak:local .` then `docker run --rm -p 8080:8080 -v streak-data:/app/data streak:local`. |
 | 2026-12-19 | `/readyz` now runs `SELECT COUNT(*) FROM "__EFMigrationsHistory"` after connect; corrupt DB returns 503. Local `dotnet run` is http://localhost:5042; Docker stays 8080. |
+| 2026-12-20 | Password-auth design drafted (no implementation). Spec: `docs/superpowers/specs/2026-12-20-backend-password-auth-design.md`. Cookie session for the PWA, token API for a future native client, 90-day sliding sessions. Habits stay local. |
