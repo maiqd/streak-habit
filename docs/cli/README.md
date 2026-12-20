@@ -58,3 +58,4 @@ docker build -t streak .
 | 2026-12-20 | Password-auth spec: Decisions now explain cookie flags `HttpOnly`, `Secure`, and `SameSite=Lax`. |
 | 2026-12-20 | Spec approved. Implementation plan: `docs/superpowers/plans/2026-12-20-backend-password-auth.md`. No code until execution mode is chosen. |
 | 2026-12-20 | Auth plan/spec: EF mapping uses Fluent API, one `IEntityTypeConfiguration<T>` file per entity. |
+| 2026-12-20 | Password auth implemented. Cookie routes for the PWA; token routes for a future native client. Habits still local (no `/sync`). Local API `http://localhost:5042` with JWT key in `appsettings.Development.json`; `npm run dev` uses that origin. Production UI calls `https://api.habit.datmai.net`. VPS `.env` needs `Authentication__Jwt__SigningKey` and `DataProtection__KeysPath=/app/data/keys`. From repo: `dotnet test src/api`; `cd src/web && npm test && npm run check`. |
