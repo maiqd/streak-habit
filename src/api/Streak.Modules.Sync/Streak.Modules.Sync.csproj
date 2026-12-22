@@ -15,4 +15,9 @@
     <Using Include="Microsoft.Extensions.DependencyInjection" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="FluentValidation" Version="12.2.0" />
+    <ProjectReference Include="..\Streak.Modules.Identity\Streak.Modules.Identity.csproj" />
+  </ItemGroup>
+
 </Project>

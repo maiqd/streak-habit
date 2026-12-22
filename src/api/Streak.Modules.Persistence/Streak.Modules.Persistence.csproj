@@ -18,5 +18,6 @@
   <ItemGroup>
     <ProjectReference Include="..\Streak.Modules.Platform\Streak.Modules.Platform.csproj" />
     <ProjectReference Include="..\Streak.Modules.Identity\Streak.Modules.Identity.csproj" />
+    <ProjectReference Include="..\Streak.Modules.Sync\Streak.Modules.Sync.csproj" />
   </ItemGroup>
 </Project>
