@@ -99,6 +99,8 @@ public static class IdentityServiceCollectionExtensions
                     .WithOrigins(corsOrigins)
                     .WithHeaders("Content-Type", AuthConstants.RequestHeaderName)
                     .WithMethods("GET", "POST", "OPTIONS")
+                    // A sync sent while the app is closing should not have to wait for a preflight.
+                    .SetPreflightMaxAge(TimeSpan.FromHours(1))
                     .AllowCredentials();
             });
         });
