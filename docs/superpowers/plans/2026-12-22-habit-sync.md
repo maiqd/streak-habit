@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status:** Draft. Do not start until Dat approves the spec and its decisions table.
+**Status:** Spec approved 2026-12-22. In progress.
 
 **Goal:** Sync a signed-in person's habits across devices through `GET /sync` and `POST /sync`, without ever blocking logging or mixing accounts.
 
@@ -14,7 +14,7 @@
 
 ## Global Constraints
 
-- Two pull requests: Tasks 1 to 4 (API), then Tasks 5 to 10 (web and docs). The web one merges after `/sync` answers `401` in production.
+- Two pull requests: Tasks 1 to 4 (API, together with the spec and this plan), then Tasks 5 to 10 (web and docs). The web one merges after `/sync` answers `401` in production.
 - Persistence owns entities and migrations. Sync must not reference Persistence. Fluent API only, one `IEntityTypeConfiguration<T>` file per entity, no data annotations for mapping.
 - Error bodies are `{ "error": "<message>" }` with the spec's exact strings, as constants.
 - `POST /sync` requires `X-Streak-Request: 1`. Sync responses send `Cache-Control: no-store`.

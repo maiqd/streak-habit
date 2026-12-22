@@ -1,6 +1,6 @@
 # Design: Habit sync across devices
 
-**Status:** Draft, waiting for Dat's review (2026-12-22)
+**Status:** Approved (2026-12-22)  
 **Scope:** Second product API slice, after password auth (#16). `GET /sync` and `POST /sync`, the tables behind them, and the PWA sync engine, including what happens to local habits on sign-in and sign-out. No reminders, Google, passkey, email or native client.
 **Related:** ADR-0002, ADR-0012, ADR-0013; `docs/SCHEMA.md` §2.3, §2.4, §4; `docs/PRD.md` §7.7; auth spec `docs/superpowers/specs/2026-12-20-backend-password-auth-design.md`
 **Plan:** `docs/superpowers/plans/2026-12-22-habit-sync.md`
@@ -11,9 +11,9 @@ A signed-in person sees the same habits on every device. Logging stays instant a
 
 **Not goals:** live updates while two devices are both open, server-side streaks, per-user quotas, syncing themes or layout.
 
-## Decisions for Dat
+## Decisions
 
-The rest of this document assumes the recommended answer to each.
+Dat approved the recommended answer to each of these on 2026-12-22.
 
 | # | Question | Recommendation | Main alternative and its cost |
 |---|---|---|---|
