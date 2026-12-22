@@ -6,6 +6,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Streak.Modules.Identity;
 using Streak.Modules.Platform;
+using Streak.Modules.Sync;
 
 namespace Streak.Modules.Persistence;
 
@@ -29,6 +30,7 @@ public static class PersistenceServiceCollectionExtensions
             .AddSignInManager()
             .AddDefaultTokenProviders();
         services.AddScoped<IRefreshTokenStore, EfRefreshTokenStore>();
+        services.AddScoped<ISyncStore, EfSyncStore>();
         services.AddScoped<IReadinessProbe, SqliteReadinessProbe>();
         return services;
     }
