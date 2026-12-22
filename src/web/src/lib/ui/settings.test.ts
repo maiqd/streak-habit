@@ -211,6 +211,45 @@ describe('legend', () => {
   })
 })
 
+describe('account', () => {
+  afterEach(async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: 'Unauthorized.' }), { status: 401 })))
+    const { auth } = await import('../auth.svelte')
+    await auth.refresh()
+  })
+
+  it('shows Sign out when signed in', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ email: 'a@example.com' }), { status: 200 })))
+    const { auth } = await import('../auth.svelte')
+    await auth.refresh()
+    setup(withSubject())
+    expect(screen.getByText('a@example.com')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument()
+  })
+
+  it('Sign out calls logout and returns to Sign in', async () => {
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      if (String(url).includes('/auth/logout')) return new Response(null, { status: 200 })
+      return new Response(JSON.stringify({ email: 'a@example.com' }), { status: 200 })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const { auth } = await import('../auth.svelte')
+    await auth.refresh()
+    setup(withSubject())
+    await fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument())
+    const logout = fetchMock.mock.calls.find(([u]) => String(u).includes('/auth/logout'))
+    expect(logout?.[1]?.method).toBe('POST')
+    expect((logout?.[1]?.headers as Headers).get('X-Streak-Request')).toBe('1')
+  })
+
+  it('signed out keeps Sign in', () => {
+    setup(withSubject())
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Sign out' })).toBeNull()
+  })
+})
+
 describe('export nudge on Home', () => {
   const old = (): StreakDoc => ({ ...newDoc(new Date(2026, 4, 1)), onboardingSeen: true })
   it('shows when due; Dismiss records it and hides it', async () => {

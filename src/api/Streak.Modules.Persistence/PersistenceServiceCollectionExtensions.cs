@@ -1,8 +1,10 @@
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Streak.Modules.Identity;
 using Streak.Modules.Platform;
 
 namespace Streak.Modules.Persistence;
@@ -21,6 +23,12 @@ public static class PersistenceServiceCollectionExtensions
         EnsureDatabaseDirectory(connectionString);
 
         services.AddDbContext<AppDbContext>(options => options.UseSqlite(connectionString));
+        services.AddIdentityCore<ApplicationUser>()
+            .AddRoles<IdentityRole>()
+            .AddEntityFrameworkStores<AppDbContext>()
+            .AddSignInManager()
+            .AddDefaultTokenProviders();
+        services.AddScoped<IRefreshTokenStore, EfRefreshTokenStore>();
         services.AddScoped<IReadinessProbe, SqliteReadinessProbe>();
         return services;
     }

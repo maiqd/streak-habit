@@ -13,6 +13,10 @@
     </PackageReference>
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.16" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\Streak.Modules.Platform\Streak.Modules.Platform.csproj" />
+    <ProjectReference Include="..\Streak.Modules.Identity\Streak.Modules.Identity.csproj" />
   </ItemGroup>
 </Project>

@@ -53,3 +53,9 @@ docker build -t streak .
 | 2026-12-19 | Spec approved. Implementation plan: `docs/superpowers/plans/2026-12-18-backend-ops-modular-monolith.md`. No code until execution mode is chosen. |
 | 2026-12-19 | Backend ops slice implemented: modular monolith, SQLite, /healthz + /readyz, API-only Docker. From `src/api`: `dotnet test`. From repo root: `docker build -t streak:local .` then `docker run --rm -p 8080:8080 -v streak-data:/app/data streak:local`. |
 | 2026-12-19 | `/readyz` now runs `SELECT COUNT(*) FROM "__EFMigrationsHistory"` after connect; corrupt DB returns 503. Local `dotnet run` is http://localhost:5042; Docker stays 8080. |
+| 2026-12-20 | Password-auth design drafted (no implementation). Spec: `docs/superpowers/specs/2026-12-20-backend-password-auth-design.md`. Cookie session for the PWA, token API for a future native client, 90-day sliding sessions. Habits stay local. |
+| 2026-12-20 | Synced root `README.md` and `CLAUDE.md` with the modular monolith: Pages UI, API-only host, module projects, `/healthz` + `/readyz`, path-filtered deploys. Auth still unimplemented. |
+| 2026-12-20 | Password-auth spec: Decisions now explain cookie flags `HttpOnly`, `Secure`, and `SameSite=Lax`. |
+| 2026-12-20 | Spec approved. Implementation plan: `docs/superpowers/plans/2026-12-20-backend-password-auth.md`. No code until execution mode is chosen. |
+| 2026-12-20 | Auth plan/spec: EF mapping uses Fluent API, one `IEntityTypeConfiguration<T>` file per entity. |
+| 2026-12-20 | Password auth implemented. Cookie routes for the PWA; token routes for a future native client. Habits still local (no `/sync`). Local API `http://localhost:5042` with JWT key in `appsettings.Development.json`; `npm run dev` uses that origin. Production UI calls `https://api.habit.datmai.net`. VPS `.env` needs `Authentication__Jwt__SigningKey` and `DataProtection__KeysPath=/app/data/keys`. From repo: `dotnet test src/api`; `cd src/web && npm test && npm run check`. |
