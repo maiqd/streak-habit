@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { auth } from './auth.svelte'
 import { addSubject, deleteSubject, newDoc, setAmount, toggleToday } from './domain/actions'
 import { STORAGE_KEY } from './domain/persistence'
-import type { PushBody } from './domain/sync'
+import { emptyBound, type PushBody } from './domain/sync'
 import type { Entry, StreakDoc, Subject } from './domain/types'
 import { createStore } from './store.svelte'
 import { createSync } from './sync.svelte'
@@ -347,6 +347,23 @@ describe('accounts and local habits', () => {
     expect(server.accounts.get('B')!.subjects.size).toBe(1)
     expect(d.storage.getItem('streak.doc.parked.A')).toContain('secret')
   })
+  it('a push that finds a recreated account uploads the habits right away', async () => {
+    const d = await signedIn()
+    d.add('a'); await wait(2500)
+    server.accounts.clear(); server.add('A2', 'A@x.com'); server.current = 'A2'
+    d.add('b'); await wait(2500)
+    expect([dirty(d), server.accounts.get('A2')!.subjects.size]).toEqual([0, 2])
+  })
+  it('a question answered in another tab does not come back after signing out there', async () => {
+    const d = await asked()
+    const fromOtherTab = (doc: StreakDoc) => {
+      d.storage.setItem(STORAGE_KEY, JSON.stringify(doc))
+      window.dispatchEvent(new StorageEvent('storage', { key: STORAGE_KEY, newValue: JSON.stringify(doc) }))
+    }
+    fromOtherTab(emptyBound(d.store.doc, 'A', 'A@x.com', NOW))
+    fromOtherTab(newDoc(NOW))
+    expect(d.sync.question).toBeNull()
+  })
   it('two devices converge', async () => {
     const one = await signedIn()
     one.store.dispatch((d, n) => addSubject(d, { name: 'km', type: 'quantity' }, n)); await wait(2500)
@@ -379,6 +396,15 @@ describe('sign-out', () => {
     server.override = (_m, u) => (u === '/auth/logout' ? 'offline' : undefined)
     expect(await d.sync.signOut()).toEqual({ ok: false, error: 'Could not sign out. Connect to the internet and try again.' })
     expect([names(d.store.doc), auth.status]).toEqual([['a'], 'signed-in'])
+  })
+  it('never removes guest habits that did not reach the account', async () => {
+    server.add('A')
+    server.override = (_m, u) => (u.startsWith('/sync') ? new Response('', { status: 500 }) : undefined)
+    const d = device()
+    d.add('mine')
+    await signIn('A')
+    expect(await d.sync.signOut()).toEqual({ ok: true })
+    expect([names(d.store.doc), auth.status]).toEqual([['mine'], 'signed-out'])
   })
   it('removing an expired account sets unsent changes aside first', async () => {
     const d = await signedIn()

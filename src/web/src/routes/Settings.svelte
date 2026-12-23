@@ -131,7 +131,7 @@
   </section>
 </main>
 
-{#if signingOut}<SignOutSheet onConfirm={signOut} onClose={() => (signingOut = false)} />{/if}
+{#if signingOut}<SignOutSheet removes={!!store.doc.sync} onConfirm={signOut} onClose={() => (signingOut = false)} />{/if}
 {#if legend}<Legend onClose={() => (legend = false)} />{/if}
 
 <style>

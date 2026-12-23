@@ -1,7 +1,7 @@
 <script lang="ts">
   import Sheet from './Sheet.svelte'
   // onConfirm resolves to the error to show, or null when signed out.
-  let { onConfirm, onClose }: { onConfirm: () => Promise<string | null>; onClose: () => void } = $props()
+  let { removes = true, onConfirm, onClose }: { removes?: boolean; onConfirm: () => Promise<string | null>; onClose: () => void } = $props()
   let busy = $state(false)
   let error = $state<string | null>(null)
 
@@ -14,7 +14,7 @@
 </script>
 
 <Sheet title="Sign out?" onclose={onClose}>
-  <p>Your habits stay in your account and are removed from this device.</p>
+  <p>{removes ? 'Your habits stay in your account and are removed from this device.' : 'Your habits stay on this device.'}</p>
   {#if error}<p role="alert">{error}</p>{/if}
   <button class="primary" disabled={busy} onclick={confirm}>{busy ? 'Signing out' : 'Sign out'}</button>
   <button onclick={onClose}>Cancel</button>

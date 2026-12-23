@@ -40,7 +40,7 @@
   .sheet:focus { outline: none; }
   .top {
     display: flex; align-items: center; justify-content: space-between; gap: 12px;
-    position: sticky; top: 0; z-index: 1; margin: -24px -24px 0; padding: 24px 24px 12px;
+    position: sticky; top: -24px; z-index: 1; margin: -24px -24px 0; padding: 24px 24px 12px;
     background: var(--panel);
   }
   h2 { font-family: var(--font-display); margin: 0; }

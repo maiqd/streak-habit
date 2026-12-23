@@ -188,8 +188,7 @@ export function createSync({ store, auth, storage }: { store: ReturnType<typeof 
       if (owner() !== askedFor) { wantPull = again = true; return false }
       if (result) { const r = result; return save((d) => acknowledge(d, sent, r)) }
       if (res.status === 401) return expired()
-      if (res.status === 409) { if (!(await pull())) return false; continue }
-      if (res.status === 403) return pull()
+      if (res.status === 409 || res.status === 403) { if (!(await pull())) return false; continue }
       if (res.status === 404 || res.status === 408 || res.status === 429 || res.status >= 500) return fail()
       return refuse(res)
     }
@@ -233,6 +232,8 @@ export function createSync({ store, auth, storage }: { store: ReturnType<typeof 
       on(document, 'visibilitychange', () => (document.visibilityState === 'hidden' ? flush() : onOpen()))
       on(window, 'pagehide', flush)
       on(window, 'online', onOpen)
+      // Another tab answered the question. The store's listener, added first, has already loaded its doc.
+      on(window, 'storage', () => { if (store.doc.sync) held = null })
       cleanup.push(
         auth.onChange(() => {
           if (ownAuthChange) return
@@ -270,6 +271,8 @@ export function createSync({ store, auth, storage }: { store: ReturnType<typeof 
         if (hasPending()) return { ok: false, error: status === 'error' && error ? error : UPLOAD_FAILED }
       }
       if (!(await auth.logout())) return { ok: false, error: SIGN_OUT_FAILED }
+      // Guest habits only leave with an account that has them.
+      if (!store.doc.sync) { settle('off'); return { ok: true } }
       return removeFromDevice() ? { ok: true } : { ok: false, error: SAVE_FAILED }
     },
 

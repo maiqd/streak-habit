@@ -78,6 +78,16 @@ describe('Settings account section', () => {
     expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument()
     expect(screen.queryByText(/Everything lives on this device/)).toBeNull()
   })
+  it('sign-out says what happens to the habits', async () => {
+    await session(200)
+    const { unmount } = show(true)
+    await fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
+    expect(screen.getByText('Your habits stay in your account and are removed from this device.')).toBeInTheDocument()
+    unmount()
+    show(false)
+    await fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
+    expect(screen.getByText('Your habits stay on this device.')).toBeInTheDocument()
+  })
   it('offline keeps showing the account', async () => {
     await session('offline')
     show(true, { status: 'offline' })
