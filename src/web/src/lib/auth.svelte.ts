@@ -1,21 +1,10 @@
-import { AUTH_PATHS, authRequest } from './api'
+import { AUTH_PATHS, authRequest, readError } from './api'
 
 type AuthResult = { ok: true } | { ok: false; error: string }
 
 const NETWORK_ERROR = 'Could not reach the server.'
 
 let email = $state<string | null>(null)
-
-async function readError(res: Response): Promise<string> {
-  try {
-    const body: unknown = await res.json()
-    if (body && typeof body === 'object' && 'error' in body && typeof (body as { error: unknown }).error === 'string')
-      return (body as { error: string }).error
-  } catch {
-    /* non-JSON */
-  }
-  return 'Something went wrong.'
-}
 
 async function postAuth(path: string, emailInput: string, password: string): Promise<AuthResult> {
   try {

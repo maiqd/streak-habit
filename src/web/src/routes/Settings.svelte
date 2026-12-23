@@ -4,18 +4,44 @@
   import { downloadExport } from '../lib/exportDownload'
   import { router } from '../lib/router.svelte'
   import type { createStore } from '../lib/store.svelte'
+  import type { createSync } from '../lib/sync.svelte'
   import Legend from '../lib/ui/Legend.svelte'
   import DailyMix from '../lib/ui/DailyMix.svelte'
   import LayoutPicker from '../lib/ui/LayoutPicker.svelte'
   import LookStrip from '../lib/ui/LookStrip.svelte'
+  import SignOutSheet from '../lib/ui/SignOutSheet.svelte'
   import ThemeList from '../lib/ui/ThemeList.svelte'
   import { auth } from '../lib/auth.svelte'
 
-  let { store, storage = localStorage }: { store: ReturnType<typeof createStore>; storage?: Storage } = $props()
+  let { store, sync, storage = localStorage }: { store: ReturnType<typeof createStore>; sync: ReturnType<typeof createSync>; storage?: Storage } = $props()
   let error = $state('')
   let pending = $state<{ doc: StreakDoc; preview: MergePreview; now: Date } | null>(null)
   let legend = $state(false)
+  let signingOut = $state(false)
+  let accountError = $state('')
+  const email = $derived(store.doc.sync?.email ?? auth.email)
+  // Still holding an account's habits, but no longer signed in to it.
+  const expired = $derived(!!store.doc.sync && auth.status === 'signed-out')
+  const syncLine = $derived.by(() => {
+    if (sync.status === 'error') return sync.error
+    if (expired) return 'Sign in again to keep syncing'
+    if (sync.status === 'syncing') return 'Syncing'
+    if (sync.status === 'offline') return 'Offline. Changes are saved on this device.'
+    const n = sync.pendingCount
+    if (store.doc.sync && n > 0) return `Waiting to upload ${n} ${n === 1 ? 'change' : 'changes'}`
+    return store.doc.sync && sync.status === 'idle' ? 'Up to date' : ''
+  })
   let rev = $state(0) // bumped when an appearance setting changes, so the look strip re-reads
+
+  async function signOut(): Promise<string | null> {
+    const r = await sync.signOut()
+    if (!r.ok) return r.error
+    signingOut = false
+    return null
+  }
+  function remove() {
+    accountError = sync.removeFromDevice() ? '' : 'Could not save your unsent changes, so nothing was removed. Free up some space and try again.'
+  }
 
   async function pick(e: Event) {
     const input = e.currentTarget as HTMLInputElement
@@ -61,7 +87,7 @@
 
   <section>
     <h2>Your data</h2>
-    <p class="muted">Everything lives on this device. Back it up whenever you like.</p>
+    <p class="muted">{store.doc.sync ? 'Your habits are in your account and on this device. You can still save a copy.' : 'Everything lives on this device. Back it up whenever you like.'}</p>
     <div class="two">
       <button class="big primary" aria-label="Export data" disabled={!!store.loadError} onclick={() => downloadExport(store)}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 20h14" /></svg>Export data<small>Save a file</small>
@@ -86,16 +112,26 @@
   </section>
 
   <section class="account">
-    {#if auth.email}
-      <p>{auth.email}</p>
-      <button onclick={() => void auth.logout()}>Sign out</button>
+    {#if email}
+      <div class="who">
+        <p>{email}</p>
+        {#if syncLine}<p class="muted" role="status">{syncLine}</p>{/if}
+        {#if accountError}<p role="alert">{accountError}</p>{/if}
+      </div>
+      {#if expired}
+        <button onclick={() => router.go('/login')}>Sign in again</button>
+        <button onclick={remove}>Remove from this device</button>
+      {:else}
+        <button onclick={() => (signingOut = true)}>Sign out</button>
+      {/if}
     {:else}
-      <p class="muted">Your habits live on this device. Sign in to sync them across devices (coming soon).</p>
+      <p class="muted">Your habits live on this device. Sign in to sync them across devices.</p>
       <button onclick={() => router.go('/login')}>Sign in</button>
     {/if}
   </section>
 </main>
 
+{#if signingOut}<SignOutSheet onConfirm={signOut} onClose={() => (signingOut = false)} />{/if}
 {#if legend}<Legend onClose={() => (legend = false)} />{/if}
 
 <style>
@@ -115,8 +151,9 @@
   .big.off { opacity: 0.5; cursor: not-allowed; }
   .sr { position: absolute; inset: 0; opacity: 0; cursor: inherit; }
   .big:has(.sr:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
-  .account { flex-direction: row; align-items: center; padding: 14px 18px; }
-  .account p { flex: 1; font-size: 13.5px; }
+  .account { flex-direction: row; flex-wrap: wrap; align-items: center; padding: 14px 18px; }
+  .who { flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
+  .account > p { flex: 1; font-size: 13.5px; }
   .account button { min-height: 40px; padding: 0 16px; }
   h2 { margin: 0; font-family: var(--font-display); font-size: 26px; font-weight: 400; }
   p { margin: 0; }
