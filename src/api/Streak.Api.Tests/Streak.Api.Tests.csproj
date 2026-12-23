@@ -23,6 +23,7 @@
     <ProjectReference Include="..\Streak.Api\Streak.Api.csproj" />
     <ProjectReference Include="..\Streak.Modules.Persistence\Streak.Modules.Persistence.csproj" />
     <ProjectReference Include="..\Streak.Modules.Platform\Streak.Modules.Platform.csproj" />
+    <ProjectReference Include="..\Streak.Modules.Sync\Streak.Modules.Sync.csproj" />
   </ItemGroup>
 
 </Project>

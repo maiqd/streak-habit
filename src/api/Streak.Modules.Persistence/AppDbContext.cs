@@ -11,6 +11,9 @@ public sealed class AppDbContext : IdentityDbContext<ApplicationUser>
     }
 
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<Subject> Subjects => Set<Subject>();
+    public DbSet<SubjectGoal> SubjectGoals => Set<SubjectGoal>();
+    public DbSet<Entry> Entries => Set<Entry>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

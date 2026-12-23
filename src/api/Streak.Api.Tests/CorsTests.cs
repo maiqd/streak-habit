@@ -18,9 +18,9 @@ public sealed class CorsTests : IClassFixture<StreakApiFactory>, IClassFixture<C
         _productionClient = production.CreateClient();
     }
 
-    static HttpRequestMessage Preflight(string origin)
+    static HttpRequestMessage Preflight(string origin, string path = "/auth/login")
     {
-        var request = new HttpRequestMessage(HttpMethod.Options, "/auth/login");
+        var request = new HttpRequestMessage(HttpMethod.Options, path);
         request.Headers.Add("Origin", origin);
         request.Headers.Add("Access-Control-Request-Method", "POST");
         request.Headers.Add("Access-Control-Request-Headers", "content-type,x-streak-request");
@@ -53,5 +53,13 @@ public sealed class CorsTests : IClassFixture<StreakApiFactory>, IClassFixture<C
 
         var localhost = await _productionClient.SendAsync(Preflight("http://localhost:5173"));
         Assert.False(localhost.Headers.Contains("Access-Control-Allow-Origin"));
+    }
+
+    [Fact]
+    public async Task Sync_preflight_is_cached_for_an_hour()
+    {
+        var response = await _client.SendAsync(Preflight("https://habit.datmai.net", "/sync"));
+
+        Assert.Equal("3600", response.Headers.GetValues("Access-Control-Max-Age").Single());
     }
 }

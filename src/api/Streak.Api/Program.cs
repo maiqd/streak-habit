@@ -23,6 +23,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.MapPlatform();
 app.MapIdentityModule();
+app.MapSyncModule();
 
 app.Run();
 

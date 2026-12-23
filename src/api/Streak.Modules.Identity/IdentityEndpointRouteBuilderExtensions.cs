@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
@@ -15,9 +14,9 @@ public static class IdentityEndpointRouteBuilderExtensions
     {
         var auth = endpoints.MapGroup("/auth");
 
-        auth.MapPost("/register", Register);
-        auth.MapPost("/login", Login);
-        auth.MapPost("/logout", Logout).RequireAuthorization();
+        auth.MapPost("/register", Register).RequireStreakHeader();
+        auth.MapPost("/login", Login).RequireStreakHeader();
+        auth.MapPost("/logout", Logout).RequireAuthorization().RequireStreakHeader();
         auth.MapGet("/me", Me);
 
         auth.MapPost("/token/register", TokenRegister);
@@ -29,14 +28,10 @@ public static class IdentityEndpointRouteBuilderExtensions
     }
 
     static async Task<IResult> Register(
-        HttpContext http,
         [FromBody] EmailPasswordRequest request,
         UserManager<ApplicationUser> userManager,
         SignInManager<ApplicationUser> signInManager)
     {
-        if (RequireCsrf(http.Request) is { } csrfFail)
-            return csrfFail;
-
         var (user, fail) = await CreateUserAsync(request, userManager);
         if (fail is not null)
             return fail;
@@ -46,13 +41,9 @@ public static class IdentityEndpointRouteBuilderExtensions
     }
 
     static async Task<IResult> Login(
-        HttpContext http,
         [FromBody] EmailPasswordRequest request,
         SignInManager<ApplicationUser> signInManager)
     {
-        if (RequireCsrf(http.Request) is { } csrfFail)
-            return csrfFail;
-
         if (ValidateEmailPassword(request) is { } validationFail)
             return validationFail;
 
@@ -174,12 +165,8 @@ public static class IdentityEndpointRouteBuilderExtensions
         Results.Json(new { error = AuthConstants.Unauthorized }, statusCode: StatusCodes.Status401Unauthorized);
 
     static async Task<IResult> Logout(
-        HttpContext http,
         SignInManager<ApplicationUser> signInManager)
     {
-        if (RequireCsrf(http.Request) is { } csrfFail)
-            return csrfFail;
-
         await signInManager.SignOutAsync();
         return Results.NoContent();
     }
@@ -191,8 +178,7 @@ public static class IdentityEndpointRouteBuilderExtensions
         if (http.User.Identity?.IsAuthenticated != true)
             return UnauthorizedResult();
 
-        var userId = http.User.FindFirstValue(AuthConstants.SubjectClaim)
-            ?? http.User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var userId = http.User.GetUserId();
         if (userId is null)
             return UnauthorizedResult();
 
@@ -201,14 +187,6 @@ public static class IdentityEndpointRouteBuilderExtensions
             return UnauthorizedResult();
 
         return Results.Json(new AuthEmailResponse(user.Email));
-    }
-
-    static IResult? RequireCsrf(HttpRequest request)
-    {
-        if (!request.Headers.TryGetValue(AuthConstants.RequestHeaderName, out var value) ||
-            value != AuthConstants.RequestHeaderValue)
-            return Results.Json(new { error = AuthConstants.MissingHeader }, statusCode: StatusCodes.Status400BadRequest);
-        return null;
     }
 
     static IResult? ValidateEmailPassword(EmailPasswordRequest request)
