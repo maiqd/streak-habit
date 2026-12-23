@@ -5,7 +5,7 @@ import type { Entry, GoalChange, LocalDate, StreakDoc, Subject, SubjectType, Und
 const DAY = 86400000
 const id = () => crypto.randomUUID()
 // String-exponent rounding: Math.round(x * 100) / 100 gives 2.55 for 2.555.
-const round2 = (x: number) => {
+export const round2 = (x: number) => {
   const s = String(x)
   return s.includes('e') ? Math.round(x * 100) / 100 : Number(Math.round(Number(s + 'e2')) + 'e-2')
 }
@@ -63,6 +63,19 @@ export function moveSubject(doc: StreakDoc, sid: string, direction: 'up' | 'down
   const other = live[i + (direction === 'up' ? -1 : 1)]
   if (i < 0 || !other) return doc
   const me = live[i], iso = now.toISOString()
+  // Two devices can hand out the same position; swapping equal numbers would do nothing.
+  if (new Set(live.map((s) => s.sortOrder)).size !== live.length) {
+    const order = live.map((s) => s.id)
+    order[i] = other.id
+    order[live.indexOf(other)] = me.id
+    return {
+      ...doc,
+      subjects: doc.subjects.map((s) => {
+        const pos = s.deletedAt == null ? order.indexOf(s.id) : -1
+        return pos < 0 || pos === s.sortOrder ? s : { ...s, sortOrder: pos, updatedAt: iso }
+      }),
+    }
+  }
   return {
     ...doc,
     subjects: doc.subjects.map((s) =>

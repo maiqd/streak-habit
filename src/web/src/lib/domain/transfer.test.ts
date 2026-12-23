@@ -70,6 +70,27 @@ describe('export / parseImport', () => {
   })
 })
 
+describe('account data and files', () => {
+  const sync = { accountId: 'A', email: 'a@x', baseVersion: 3, dirtySubjects: ['a'], dirtyEntries: [] }
+  it('export and import leave the account out', () => {
+    const d = doc([sub('a')], [], { sync })
+    expect(exportDoc(d)).not.toContain('a@x')
+    const r = parse(d)
+    expect(r.ok && 'sync' in r.doc).toBe(false)
+  })
+  it('merge keeps the local account', () => expect(mergeDocs(doc([], [], { sync }), doc([sub('b')]), now).sync).toEqual(sync))
+  it('rejects empty and over-long ids', () => {
+    expect(parse(doc([sub('x'.repeat(64))])).ok).toBe(true)
+    expect(parse(doc([sub('x'.repeat(65))])).ok).toBe(false)
+    expect(parse(doc([sub('')])).ok).toBe(false)
+  })
+  it('no export nudge for an account', () => {
+    const old = { firstUsedAt: new Date(2026, 1, 1).toISOString() }
+    expect(shouldShowNudge(doc([], [], old), now)).toBe(true)
+    expect(shouldShowNudge(doc([], [], { ...old, sync }), now)).toBe(false)
+  })
+})
+
 describe('mergeDocs', () => {
   it('keeps the newer row', () => {
     const m = mergeDocs(doc([sub('a', { name: 'old' })]), doc([sub('a', { name: 'new', updatedAt: iso(2) })]), now)
