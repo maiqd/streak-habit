@@ -7,6 +7,8 @@ export const AUTH_PATHS = {
   me: '/auth/me',
 } as const
 
+export const SYNC_PATH = '/sync'
+
 const REQUEST_HEADER = 'X-Streak-Request'
 const REQUEST_HEADER_VALUE = '1'
 

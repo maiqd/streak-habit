@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { addSubject, newDoc } from './actions'
-import { BACKUP_KEY, STORAGE_KEY, loadDoc, saveDoc } from './persistence'
+import { BACKUP_KEY, STORAGE_KEY, dropParked, loadDoc, loadParked, parkDoc, saveDoc } from './persistence'
 
 const now = new Date(2026, 11, 9, 10)
 
@@ -96,5 +96,26 @@ describe('persistence', () => {
     const { s } = mem()
     saveDoc(s, doc)
     expect(loadDoc(s, now).doc.subjects).toEqual([])
+  })
+})
+
+describe('parked docs', () => {
+  const doc = { ...addSubject(newDoc(now), { name: 'a', type: 'check' }, now), sync: { accountId: 'A', email: 'a@x', baseVersion: 1, dirtySubjects: [], dirtyEntries: [] } }
+  it('round-trips per account and can be dropped', () => {
+    const { s } = mem()
+    expect(parkDoc(s, doc)).toBe(true)
+    expect(loadParked(s, 'A')).toEqual(doc)
+    expect(loadParked(s, 'B')).toBeNull()
+    dropParked(s, 'A')
+    expect(loadParked(s, 'A')).toBeNull()
+  })
+  it('reports a failed save and refuses a guest doc', () => {
+    expect(parkDoc(mem({}, { setThrows: () => true }).s, doc)).toBe(false)
+    expect(parkDoc(mem().s, newDoc(now))).toBe(false)
+  })
+  it('leaves unreadable text in place', () => {
+    const { s, m } = mem({ 'streak.doc.parked.A': '{oops' })
+    expect(loadParked(s, 'A')).toBeNull()
+    expect(m.get('streak.doc.parked.A')).toBe('{oops')
   })
 })

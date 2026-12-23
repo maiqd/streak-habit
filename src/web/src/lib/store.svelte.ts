@@ -1,5 +1,6 @@
 import { applyUndo, newDoc } from './domain/actions'
-import { loadDoc, saveDoc, type LoadError } from './domain/persistence'
+import { loadDoc, saveDoc, STORAGE_KEY, type LoadError } from './domain/persistence'
+import { trackChanges } from './domain/sync'
 import type { StreakDoc, UndoToken } from './domain/types'
 import { toLocalDate } from './domain/dates'
 import { paintAppearance } from './theme/appearance'
@@ -14,6 +15,7 @@ export function createStore(storage: Storage, clock: () => Date) {
   let loadError = $state<LoadError | undefined>(loaded.error)
   const vm = $derived(buildViewModel(doc, now))
   let lastUndo: UndoToken | undefined
+  const listeners = new Set<() => void>()
   let timer: ReturnType<typeof setTimeout> | undefined
 
   function scheduleMidnight() {
@@ -39,6 +41,13 @@ export function createStore(storage: Storage, clock: () => Date) {
   paint()
   mq?.addEventListener('change', paint)
   document.addEventListener('visibilitychange', onVisible)
+  // Another tab saved. Every change here is already saved, so taking its doc loses nothing and stops us overwriting it later.
+  const onStorage = (e: StorageEvent) => {
+    if (e.key !== STORAGE_KEY || e.newValue == null || loadError) return
+    const other = loadDoc(storage, clock())
+    if (!other.error) doc = other.doc
+  }
+  window.addEventListener('storage', onStorage)
   scheduleMidnight()
 
   return {
@@ -54,7 +63,7 @@ export function createStore(storage: Storage, clock: () => Date) {
       const r = update(doc, n)
       if (r === null) return undefined
       const before = doc
-      const next = 'undo' in r ? r.doc : r
+      const next = trackChanges(before, 'undo' in r ? r.doc : r)
       doc = next
       now = n
       // Any load error means STORAGE_KEY holds data we must not overwrite.
@@ -62,7 +71,22 @@ export function createStore(storage: Storage, clock: () => Date) {
       // Non-entry updates (flags, subjects) keep the last token; an untokened entry change invalidates it.
       if ('undo' in r) lastUndo = r.undo
       else if (next.entries !== before.entries) lastUndo = undefined
+      for (const cb of listeners) cb()
       return lastUndo
+    },
+    // For sync: saves without marking rows as changed here. A failed save changes nothing.
+    replace(update: (doc: StreakDoc, now: Date) => StreakDoc, opts?: { forgetUndo?: boolean }): boolean {
+      if (loadError) return false
+      const next = update(doc, clock())
+      if (!saveDoc(storage, next)) return false
+      doc = next
+      if (opts?.forgetUndo) lastUndo = undefined
+      return true
+    },
+    // Called after each dispatch, not after replace.
+    onLocalChange(cb: () => void): () => void {
+      listeners.add(cb)
+      return () => void listeners.delete(cb)
     },
     // Reverts the last undoable dispatch once, then forgets it.
     undo() {
@@ -84,6 +108,7 @@ export function createStore(storage: Storage, clock: () => Date) {
       clearTimeout(timer)
       mq?.removeEventListener('change', paint)
       document.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener('storage', onStorage)
     },
   }
 }

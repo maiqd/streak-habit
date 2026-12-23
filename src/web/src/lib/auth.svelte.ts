@@ -41,39 +41,69 @@ async function postAuth(path: string, emailInput: string, password: string): Pro
   }
 }
 
+export type SessionStatus = 'unknown' | 'signed-in' | 'signed-out'
+let status = $state<SessionStatus>('unknown')
+const listeners = new Set<() => void>()
+const notify = () => { for (const cb of listeners) cb() }
+
 export const auth = {
   get email() { return email },
+  // 'unknown' means the server could not be asked, which must never look like a sign-out.
+  get status() { return status },
 
   async refresh() {
     try {
       const res = await authRequest(AUTH_PATHS.me)
-      if (!res.ok) {
-        email = null
-        return
-      }
-      const body: unknown = await res.json()
-      if (body && typeof body === 'object' && 'email' in body && typeof (body as { email: unknown }).email === 'string')
-        email = (body as { email: string }).email
-      else email = null
+      if (res.ok) {
+        const body: unknown = await res.json()
+        if (body && typeof body === 'object' && 'email' in body && typeof (body as { email: unknown }).email === 'string') {
+          email = (body as { email: string }).email
+          status = 'signed-in'
+        } else status = 'unknown'
+      } else if (res.status === 401) this.expire()
+      else status = 'unknown'
     } catch {
-      email = null
+      status = 'unknown'
     }
+    notify()
   },
 
-  login(emailInput: string, password: string) {
-    return postAuth(AUTH_PATHS.login, emailInput, password)
+  async login(emailInput: string, password: string) {
+    return signedIn(await postAuth(AUTH_PATHS.login, emailInput, password))
   },
 
-  register(emailInput: string, password: string) {
-    return postAuth(AUTH_PATHS.register, emailInput, password)
+  async register(emailInput: string, password: string) {
+    return signedIn(await postAuth(AUTH_PATHS.register, emailInput, password))
   },
 
-  async logout() {
+  // Only the server can clear the session cookie, so an unreachable server means still signed in.
+  async logout(): Promise<boolean> {
     try {
-      await authRequest(AUTH_PATHS.logout, { method: 'POST' })
+      const res = await authRequest(AUTH_PATHS.logout, { method: 'POST' })
+      if (!res.ok && res.status !== 401) return false
     } catch {
-      /* offline: still clear local session state */
+      return false
     }
-    email = null
+    this.expire()
+    notify()
+    return true
   },
+
+  expire() {
+    email = null
+    status = 'signed-out'
+  },
+
+  onChange(cb: () => void): () => void {
+    listeners.add(cb)
+    return () => void listeners.delete(cb)
+  },
+}
+
+function signedIn(result: AuthResult): AuthResult {
+  if (result.ok) {
+    status = 'signed-in'
+    notify()
+  }
+  return result
 }
