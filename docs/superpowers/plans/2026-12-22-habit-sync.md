@@ -373,7 +373,7 @@ export function createSync(deps: { store: ReturnType<typeof createStore>; auth: 
 
 ## After deploy
 
-- [ ] A backup copy exists off the VPS and has been restored once (spec, decision 10).
+- [ ] Deferred by Dat on 2026-12-23, no longer blocks the web release: a backup copy exists off the VPS and has been restored once (spec, decision 10).
 - [ ] `curl -s -o /dev/null -w '%{http_code}' https://api.habit.datmai.net/sync` prints `401`, before the web pull request merges.
 - [ ] The spec's "By hand after deploy" checks pass on two real devices.
 

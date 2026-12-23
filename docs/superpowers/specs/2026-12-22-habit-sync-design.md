@@ -241,7 +241,7 @@ Settings shows the email and one status line: "Up to date", "Syncing", "Waiting 
 
 ## Release
 
-1. Backup in place (decision 10).
+1. Backup (decision 10): deferred by Dat on 2026-12-23. Until it exists, losing the server loses the habits of anyone signed out everywhere.
 2. **API pull request first.** The migration only adds, so the current UI is unaffected.
 3. **Web pull request second**, once `/sync` answers `401` in production. If the web ever arrives first, `404` counts as a retry, not an error.
 
