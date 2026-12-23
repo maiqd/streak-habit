@@ -38,7 +38,7 @@ Once real accounts exist (Google/password/passkey login), data can no longer liv
 - All writes apply immediately to local storage (or IndexedDB); the UI never waits on a network call to reflect a change.
 - Changes are queued and synced to the backend on a short debounce (~2–3 seconds after the last change), plus forced flushes on `visibilitychange` (backgrounding) and `pagehide`/`beforeunload`.
 - On app open, the client pulls the latest server state (`GET /sync`) and reconciles with local state using last-write-wins by an `updatedAt` timestamp.
-- The API surface is intentionally small: `GET /sync` and `POST /sync`, operating on the user's full state blob, rather than granular per-entry CRUD endpoints.
+- The API surface is intentionally small: `GET /sync` and `POST /sync`, rather than granular per-entry CRUD endpoints. `GET` returns the user's full state. `POST` carries only the rows changed since the last accepted sync (amended 2026-12-22), because a full history outgrows the 64 KiB browser limit for requests sent while the app closes after about three months of three habits.
 - **Optimistic concurrency control guards the blob-level write** (see "Stale blob overwrite" below): every `GET /sync` response includes the server's current `syncVersion` for that user — a monotonic integer, incremented by the server on every accepted write, *not* a client-supplied timestamp (avoids cross-device clock skew entirely). The client stores this and must echo it back as `baseVersion` on the next `POST /sync`. The server accepts the write only if `baseVersion` matches its current `syncVersion` for that user; otherwise it rejects with **HTTP 409 Conflict** and makes no change. On a 409, the client must `GET /sync` to pull the authoritative latest state, reconcile any of its own not-yet-synced local changes on top of it (per-row last-write-wins still applies at this stage, using each row's own `UpdatedAt`), and retry the `POST` with the new `baseVersion`.
 
 **Stale blob overwrite — identified risk and mitigation**
@@ -307,17 +307,17 @@ The app is already an SPA (ADR-0001) built with Svelte + Vite (ADR-0007), target
 ADR-0002's blob sync with per-row last-write-wins had four gaps: deletes could be undone by a stale device, fire counts were stored and could drift between devices, "today" had no owner, and `SCHEMA.md` used SQL Server types and `decimal` against a SQLite database (ADR-0003).
 
 **Decision**
-- **Deletes are soft.** `Subjects` and `Entries` carry a nullable `DeletedAt`. A delete is an upsert with a newer `UpdatedAt` and `DeletedAt` set, so it merges like any other change. Deleting a subject tombstones its entries too. Tombstones older than 90 days are purged by a server job. Reads filter `DeletedAt IS NULL`.
+- **Deletes are soft.** `Subjects` and `Entries` carry a nullable `DeletedAt`. A delete is an upsert with a newer `UpdatedAt` and `DeletedAt` set, so it merges like any other change. Deleting a subject tombstones its entries too. A deleted subject stays deleted, even against an edit with a newer `UpdatedAt` (amended 2026-12-22). Tombstones older than 90 days are purged inside each accepted `POST /sync`, for that user (amended 2026-12-22; there is no separate job). Reads filter `DeletedAt IS NULL`.
 - **Fires are derived, not stored.** Fires, milestones and best streak are a deterministic function of a subject's entries (one fire earned per 5-day streak, minus entries with `IsFireFilled`, capped at 3). The `Fires`, `LastMilestone` and `LongestStreak` columns are removed. The same function runs on client and server, and its rules are covered by shared test vectors.
 - **The client decides the calendar day.** `Entries.Date` is the local date on the device that wrote it. The server uses `AspNetUsers.TimeZoneId` only for reminders and refreshes it on each sync. Travelling across timezones can produce a duplicated or skipped day, which is accepted.
 - **Numerics are doubles.** `Value` and `Goal` are stored as `REAL`, rounded to 2 decimal places on write, and the goal comparison uses that rounding. EF maps them as `double`, not `decimal`, so SQLite can sort and aggregate them.
-- **Export/import goes through sync.** Imported rows get a fresh `UpdatedAt` and merge via `POST /sync` with `baseVersion`, after a preview-and-confirm step.
+- **Export/import goes through sync.** Imported rows keep their own `UpdatedAt`, so an old backup cannot overwrite newer days and the result matches the preview (amended 2026-12-22). They merge via `POST /sync` with `baseVersion`, after a preview-and-confirm step.
 - **One live entry per day, not one row.** The unique index on (`SubjectId`, `Date`) is partial (`WHERE DeletedAt IS NULL`), because clearing a day and logging it again, or a merge that tombstones the losing row, leaves a tombstone and a live row for the same subject and day (amended in phase 1).
 
 **Consequences**
-- Deletes and clears merge correctly with no new payload shape, at the cost of a `DeletedAt` filter on queries and a purge job. A device offline for more than 90 days can resurrect deleted rows.
+- Deletes and clears merge correctly with no new payload shape, at the cost of a `DeletedAt` filter on queries and a purge job. A device drops any row it has not changed that the server no longer has, so one offline for more than 90 days can only bring back a habit it edited itself (amended 2026-12-22).
 - No fire drift between devices. Past days can't be edited by the user (PRD §7.2); only importing a modified file could reduce earned fires or best streak, and that is accepted.
-- Equality on doubles is avoided everywhere by rounding, and imported data can overwrite newer server rows only after the user confirms.
+- Equality on doubles is avoided everywhere by rounding, and an import is applied only after the user confirms it.
 
 **Alternatives Considered**
 - Explicit `deletedIds` in the sync payload, or server-wins deletes: rejected, as they need a separate server-side delete log or lose legitimate offline edits.

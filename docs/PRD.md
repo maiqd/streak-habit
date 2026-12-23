@@ -75,12 +75,15 @@ Primarily a single user (or a small handful of people, each with their own priva
 
 ### 7.6 Authentication
 - Users can sign in via: Google OAuth, email/username + password, or a passkey (WebAuthn).
-- Accounts allow the same data to sync across devices.
+- Accounts allow the same data to sync across devices. Without an account, habits stay on the device.
+- Signing in on a device that already has other habits asks whether to add them to the account.
+- Signing out uploads everything first, then removes the account's habits from the device. It needs a connection.
 
 ### 7.7 Sync
 - All actions apply instantly to local storage; no user-facing action waits on a network round trip.
 - Local state syncs to the backend in the background (debounced), and is pulled on app open.
 - The app remains fully usable offline; sync resumes when connectivity returns.
+- Settings shows whether everything is uploaded.
 
 ### 7.8 Notifications
 - Users can opt in to a daily reminder if they haven't logged a subject by a given time.

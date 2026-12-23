@@ -216,6 +216,11 @@ The document stays a guest document until the person answers. Closing the app as
 
 Settings shows the email and one status line: "Up to date", "Syncing", "Waiting to upload 3 changes", "Offline. Changes are saved on this device.", "Sign in again to keep syncing", or the server's error. Home shows nothing new, since a failed sync never blocks logging. The export nudge ("Your habits live only on this device") appears only for guests. Welcome is skipped when the account already has habits.
 
+## Found while building
+
+- The server accepts a delete only if it is newer than its own row. To keep "delete wins", the client moves its unsent delete just past a later edit when it merges.
+- Signing out before the first successful pull keeps guest habits on the device, because the account does not have them.
+
 ## Accepted edge cases
 
 - Two offline devices log the same day: the newest entry wins, even if it is a fire.
