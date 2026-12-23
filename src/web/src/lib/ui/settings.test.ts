@@ -4,7 +4,9 @@ import { addSubject, newDoc } from '../domain/actions'
 import { STORAGE_KEY } from '../domain/persistence'
 import { exportFilename } from '../domain/transfer'
 import type { StreakDoc } from '../domain/types'
+import { auth } from '../auth.svelte'
 import { createStore } from '../store.svelte'
+import { createSync } from '../sync.svelte'
 import { builtInThemes } from '../theme/builtin'
 import Home from '../../routes/Home.svelte'
 import Settings from '../../routes/Settings.svelte'
@@ -33,7 +35,7 @@ afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); vi.resto
 const setup = (initial?: StreakDoc, ls = storage) => {
   const s = mem(initial ? { [STORAGE_KEY]: JSON.stringify(initial) } : {})
   const store = createStore(s, () => NOW)
-  render(Settings, { store, storage: ls })
+  render(Settings, { store, sync: createSync({ store, auth, storage: s }), storage: ls })
   return store
 }
 
@@ -76,7 +78,7 @@ describe('import', () => {
   })
   it('is blocked while loadError is set, and says why', async () => {
     const store = createStore(mem({ [STORAGE_KEY]: 'nope' }), () => NOW)
-    render(Settings, { store, storage })
+    render(Settings, { store, sync: createSync({ store, auth, storage }), storage })
     expect(screen.getByLabelText('Import from file')).toBeDisabled()
     expect(screen.getByText(/Import is unavailable/)).toBeInTheDocument()
   })
@@ -99,7 +101,7 @@ describe('export', () => {
   })
   it('is disabled while loadError is set', () => {
     const store = createStore(mem({ [STORAGE_KEY]: JSON.stringify({ schemaVersion: 2, subjects: [], entries: [] }) }), () => NOW)
-    render(Settings, { store, storage })
+    render(Settings, { store, sync: createSync({ store, auth, storage }), storage })
     expect(store.loadError).toBe('newer-version')
     expect(screen.getByRole('button', { name: 'Export data' })).toBeDisabled()
     store.dispose()
@@ -214,13 +216,11 @@ describe('legend', () => {
 describe('account', () => {
   afterEach(async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: 'Unauthorized.' }), { status: 401 })))
-    const { auth } = await import('../auth.svelte')
     await auth.refresh()
   })
 
   it('shows Sign out when signed in', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ email: 'a@example.com' }), { status: 200 })))
-    const { auth } = await import('../auth.svelte')
     await auth.refresh()
     setup(withSubject())
     expect(screen.getByText('a@example.com')).toBeInTheDocument()
@@ -233,10 +233,12 @@ describe('account', () => {
       return new Response(JSON.stringify({ email: 'a@example.com' }), { status: 200 })
     })
     vi.stubGlobal('fetch', fetchMock)
-    const { auth } = await import('../auth.svelte')
     await auth.refresh()
     setup(withSubject())
     await fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
+    const sheet = screen.getByRole('dialog', { name: 'Sign out?' })
+    expect(fetchMock.mock.calls.some(([u]) => String(u).includes('/auth/logout'))).toBe(false)
+    await fireEvent.click(within(sheet).getByRole('button', { name: 'Sign out' }))
     await waitFor(() => expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument())
     const logout = fetchMock.mock.calls.find(([u]) => String(u).includes('/auth/logout'))
     expect(logout?.[1]?.method).toBe('POST')

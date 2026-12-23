@@ -2,7 +2,7 @@
 
 Offline-first habit / streak PWA (Svelte 5 + Vite) with an ASP.NET Core (.NET 10) API.
 
-The live UI is a local-only PWA on GitHub Pages at `https://habit.datmai.net`. Habits stay in the browser; there is no `/sync` yet. The API is a separate API-only host at `https://api.habit.datmai.net`. The UI calls that API for **password auth only** (login, register, session check, sign-out): cookie routes for the PWA, token routes for a future native client. Vite dev talks to `http://localhost:5042`; production builds use `https://api.habit.datmai.net`.
+The live UI is a PWA on GitHub Pages at `https://habit.datmai.net`. Habits are always stored in the browser, so the app works offline. When someone signs in, they also sync to their account; guests stay local. The API is a separate API-only host at `https://api.habit.datmai.net`. The UI calls that API for password auth and `GET`/`POST /sync`: cookie routes for the PWA, token routes for a future native client. Vite dev talks to `http://localhost:5042`; production builds use `https://api.habit.datmai.net`.
 
 ## Layout
 
@@ -12,14 +12,14 @@ src/api/                         # .NET modular monolith
   Streak.Modules.Platform/       # GET /healthz, GET /readyz
   Streak.Modules.Persistence/    # EF Core + one SQLite file, migrations
   Streak.Modules.Identity/       # Password auth (cookies + token API)
-  Streak.Modules.Sync/           # Shell
+  Streak.Modules.Sync/           # GET /sync, POST /sync, merge rules
   Streak.Modules.Reminders/      # Shell
   Streak.Api.Tests/
 src/web/                         # Svelte + Vite SPA
 docs/                            # PRD, ADR, schema, specs, deploy examples
 ```
 
-One process, one SQLite database. Persistence owns the file and migrations. Sync and Reminders compile as empty module shells until their slices land.
+One process, one SQLite database. Persistence owns the file and migrations. Reminders is an empty module shell until its slice lands.
 
 ## Local development
 
@@ -64,4 +64,4 @@ Production startup **fails fast** if `Authentication:Jwt:SigningKey` is missing 
 - API: `deploy.yml` on `master` when `src/api/**`, `Dockerfile`, `.dockerignore`, or that workflow changes. Image is linux/arm64 on GHCR; the VPS job uses the `production` Environment. Ensure VPS `.env` includes a strong `Authentication__Jwt__SigningKey` and `DataProtection__KeysPath=/app/data/keys`.
 - Docs-only pushes deploy neither. Both workflows still allow `workflow_dispatch`.
 
-Litestream and .NET Aspire are deferred. Design docs in `docs/` are the source of truth for the next slices (sync, push, OAuth).
+Litestream and .NET Aspire are deferred. Design docs in `docs/` are the source of truth for the next slices (push, OAuth).

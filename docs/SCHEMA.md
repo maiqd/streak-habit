@@ -43,22 +43,21 @@ Unmodified Identity defaults, reused directly:
 
 | Column | Type | Notes |
 |---|---|---|
-| `Id` | `uniqueidentifier` PK | |
-| `UserId` | `string(450)` FK → `AspNetUsers.Id` | Not nullable. |
-| `Name` | `nvarchar(40)` | |
+| `UserId` | `string(450)`, PK part 1, FK → `AspNetUsers.Id` | The key is (`UserId`, `Id`), so the same habit id can exist in two accounts. |
+| `Id` | `string(64)`, PK part 2 | Text, created by the client. |
+| `Name` | `nvarchar(60)` | |
 | `Type` | `tinyint` | `0 = Check`, `1 = Quantity`. Mapped to a C# enum via `HasConversion`. |
 | `Unit` | `nvarchar(12)`, nullable | Only meaningful when `Type = Quantity`. |
-| `Goal` | `decimal(10,2)`, nullable | Current daily goal (the latest item of the goal history); a day only counts toward the streak once `Value >= goal in effect that day`, if set. |
 | `SortOrder` | `int` | User-controlled ordering (reorder feature). |
 | `CreatedAt` | `datetime2` | |
 | `UpdatedAt` | `datetime2` | Used for sync reconciliation (ADR-0002). |
 | `DeletedAt` | `datetime2`, nullable | Tombstone; set on delete (ADR-0012). Purged after 90 days. |
 
-Goal changes apply going forward only, so each subject also keeps a goal history of `(EffectiveFrom date, Goal)` rows (phase 1 stores it as `goalHistory` on the subject; phase 2 adds a `SubjectGoals` table, synced like any other row, with `DeletedAt` and `UpdatedAt`). `Goal` above is a convenience copy of the latest item.
+Goal changes apply going forward only, so each subject keeps a goal history in `SubjectGoals`: (`UserId`, `SubjectId`, `EffectiveFrom`) as the key, plus a nullable `Goal` (`double`). The history travels with its subject as `goalHistory` and is replaced as a set. A day only counts toward the streak once `Value` reaches the goal in effect that day, if there is one.
 
 Fires, milestones and best streak are not stored: they are derived from `Entries` (ADR-0012).
 
-**Indexes:** `IX_Subjects_UserId`; `IX_Subjects_UserId_SortOrder` (composite, supports ordered list retrieval).
+**Indexes:** `IX_Subjects_UserId_SortOrder` (composite, supports ordered list retrieval).
 
 ### 2.4 `Entries`
 
@@ -66,17 +65,17 @@ One row per subject per logged (or fire-filled) day.
 
 | Column | Type | Notes |
 |---|---|---|
-| `Id` | `uniqueidentifier` PK | |
-| `SubjectId` | `uniqueidentifier` FK → `Subjects.Id` | `ON DELETE CASCADE` for the eventual hard purge; a user-initiated delete tombstones the subject and its entries instead (per PRD §7.1, ADR-0012). |
+| `UserId` | `string(450)`, PK part 1 | |
+| `Id` | `string(64)`, PK part 2 | Text, created by the client. |
+| `SubjectId` | `string(64)`, FK (`UserId`, `SubjectId`) → `Subjects` | `ON DELETE CASCADE` for the eventual hard purge; a user-initiated delete tombstones the subject and its entries instead (per PRD §7.1, ADR-0012). |
 | `Date` | `date` | The calendar day this entry represents (in the subject owner's timezone). |
-| `Value` | `decimal(10,2)`, nullable | `1` for a completed check-type day; the logged number for quantity types. `NULL` when `IsFireFilled = true` and no real value was logged. |
+| `Value` | `double`, nullable | `1` for a completed check-type day; the logged number for quantity types. `NULL` when `IsFireFilled = true` and no real value was logged. |
 | `IsFireFilled` | `bit`, default `0` | `true` if this day was covered by spending a fire rather than a real log. |
 | `CreatedAt` | `datetime2` | |
 | `UpdatedAt` | `datetime2` | Sync reconciliation. |
 | `DeletedAt` | `datetime2`, nullable | Tombstone for a cleared entry (ADR-0012). |
 
-**Constraints:** partial unique index `UX_Entries_SubjectId_Date` on (`SubjectId`, `Date`) `WHERE DeletedAt IS NULL` — one live entry per subject per day; tombstones for the same day may coexist with it (ADR-0012).
-**Indexes:** `IX_Entries_SubjectId_Date` (supports the range queries the grid needs, e.g. "last 60 days for this subject").
+**Constraints:** partial unique index on (`UserId`, `SubjectId`, `Date`) `WHERE DeletedAt IS NULL` — one live entry per subject per day; tombstones for the same day may coexist with it (ADR-0012).
 
 ### 2.5 `PushSubscriptions`
 
@@ -129,5 +128,5 @@ A third-party library (`Fido2NetLib`) remains available for apps needing full ge
 ## 4. Notes on sync (ADR-0002) and fire logic
 
 - The server treats `Subjects` and `Entries` as the source of truth. Fires and streaks are derived from entries by the same deterministic function on client and server (ADR-0012), so nothing derived is stored or trusted from the client.
-- `POST /sync` should accept the full local state (subjects + entries, each with `UpdatedAt`) plus a `baseVersion` integer, upsert rows (including tombstones) where the incoming `UpdatedAt` is newer, refresh `TimeZoneId`, and return the merged, authoritative state so the client can reconcile in one round trip.
-- **Concurrency check implementation:** do the compare-and-increment of `AspNetUsers.SyncVersion` as a single atomic statement rather than a separate read-then-write (which would itself have a race window), e.g. `UPDATE AspNetUsers SET SyncVersion = SyncVersion + 1 WHERE Id = @userId AND SyncVersion = @baseVersion`. Zero rows affected means the base version was stale — return `409 Conflict` without touching `Subjects`/`Entries` at all; one row affected means the write proceeds (within the same transaction) and the new `SyncVersion` is returned to the client for its next sync.
+- `POST /sync` accepts the changed rows (subjects and entries, each with `UpdatedAt`) plus `accountId` and `baseVersion`, upserts rows (including tombstones) where the incoming `UpdatedAt` is newer, never revives a deleted subject, refreshes `TimeZoneId`, and returns only the rows whose stored result differs from what was sent.
+- **Concurrency check implementation:** do the compare-and-increment of `AspNetUsers.SyncVersion` as a single atomic statement rather than a separate read-then-write (which would itself have a race window), e.g. `UPDATE AspNetUsers SET SyncVersion = SyncVersion + 1 WHERE Id = @userId AND SyncVersion = @baseVersion`. Zero rows affected means the base version was stale — return `409 Conflict` without touching `Subjects`/`Entries` at all; one row affected means the write proceeds (within the same transaction) and the new `SyncVersion` is returned to the client for its next sync. `SyncVersion` is mapped with `PropertySaveBehavior.Ignore`, because Identity's own user updates write every column and would otherwise roll it back.

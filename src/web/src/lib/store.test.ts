@@ -163,6 +163,65 @@ describe('store', () => {
   })
 })
 
+describe('store and accounts', () => {
+  const now = new Date(2026, 11, 9, 10)
+  const boundStore = (storage: Storage) => {
+    const d = addSubject(newDoc(now), { name: 'a', type: 'check' }, now)
+    storage.setItem(STORAGE_KEY, JSON.stringify({ ...d, sync: { accountId: 'A', email: 'a@x', baseVersion: 1, dirtySubjects: [], dirtyEntries: [] } }))
+    return make(storage, () => now)
+  }
+  const other = (key: string, value: string) => window.dispatchEvent(new StorageEvent('storage', { key, newValue: value }))
+
+  it('dispatch saves the row and its unsent mark in one write', () => {
+    const storage = mem(), s = boundStore(storage)
+    const set = vi.spyOn(storage, 'setItem')
+    s.dispatch((d, n) => toggleToday(d, d.subjects[0].id, n))
+    expect(set).toHaveBeenCalledTimes(1)
+    const saved = JSON.parse(storage.getItem(STORAGE_KEY)!)
+    expect(saved.sync.dirtyEntries).toEqual([saved.entries[0].id])
+  })
+  it('replace saves without marking, notifying or dropping undo', () => {
+    const s = boundStore(mem()), cb = vi.fn()
+    s.dispatch((d, n) => toggleToday(d, d.subjects[0].id, n))
+    s.onLocalChange(cb)
+    expect(s.replace((d) => ({ ...d, entries: [...d.entries], sync: { ...d.sync!, dirtyEntries: [] } }))).toBe(true)
+    expect(s.doc.sync!.dirtyEntries).toEqual([])
+    expect(cb).not.toHaveBeenCalled()
+    s.undo()
+    expect(s.vm.habits[0].state.todayDone).toBe(false)
+    expect(cb).toHaveBeenCalledTimes(1)
+  })
+  it('replace can forget undo', () => {
+    const s = boundStore(mem())
+    s.dispatch((d, n) => toggleToday(d, d.subjects[0].id, n))
+    s.replace((d) => d, { forgetUndo: true })
+    s.undo()
+    expect(s.vm.habits[0].state.todayDone).toBe(true)
+  })
+  it('replace changes nothing when the save fails or the data has a problem', () => {
+    const storage = mem(), s = boundStore(storage), before = s.doc
+    storage.setItem = () => { throw new Error('quota') }
+    expect(s.replace((d) => ({ ...d, subjects: [] }))).toBe(false)
+    expect(s.doc).toBe(before)
+    const corrupt = mem({ [STORAGE_KEY]: '{oops' })
+    expect(make(corrupt, () => now).replace((d) => d)).toBe(false)
+    expect(corrupt.getItem(STORAGE_KEY)).toBe('{oops')
+  })
+  it('takes over what another tab saved, until disposed', () => {
+    const storage = mem(), s = boundStore(storage)
+    const theirs = JSON.stringify(addSubject(s.doc, { name: 'b', type: 'check' }, now))
+    storage.setItem(STORAGE_KEY, theirs)
+    other('something.else', theirs)
+    expect(s.doc.subjects).toHaveLength(1)
+    other(STORAGE_KEY, theirs)
+    expect(s.doc.subjects).toHaveLength(2)
+    s.dispose()
+    storage.setItem(STORAGE_KEY, JSON.stringify(newDoc(now)))
+    other(STORAGE_KEY, 'x')
+    expect(s.doc.subjects).toHaveLength(2)
+  })
+})
+
 describe('midnight rollover (fake timers)', () => {
   const setup = () => {
     vi.useFakeTimers()

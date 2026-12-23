@@ -58,3 +58,29 @@ export function saveDoc(storage: Storage, doc: StreakDoc): boolean {
     return false
   }
 }
+
+// An account's doc with changes it could not upload, kept until that account signs in here again.
+const parkedKey = (accountId: string) => 'streak.doc.parked.' + accountId
+
+export function parkDoc(storage: Storage, doc: StreakDoc): boolean {
+  if (!doc.sync) return false
+  try {
+    storage.setItem(parkedKey(doc.sync.accountId), JSON.stringify(doc))
+    return true
+  } catch {
+    return false
+  }
+}
+
+export function loadParked(storage: Storage, accountId: string): StreakDoc | null {
+  try {
+    const parsed: unknown = JSON.parse(storage.getItem(parkedKey(accountId)) ?? 'null')
+    return isDocShape(parsed) && parsed.schemaVersion === 1 && parsed.sync?.accountId === accountId ? parsed : null
+  } catch {
+    return null
+  }
+}
+
+export function dropParked(storage: Storage, accountId: string): void {
+  try { storage.removeItem(parkedKey(accountId)) } catch { /* storage unavailable */ }
+}

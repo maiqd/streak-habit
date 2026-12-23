@@ -6,7 +6,9 @@ export function exportFilename(now: Date): string {
 }
 
 export function exportDoc(doc: StreakDoc): string {
-  return JSON.stringify(doc, null, 2)
+  // Which account and what is unsent belong to this device, not to the file.
+  const { sync: _, ...data } = doc
+  return JSON.stringify(data, null, 2)
 }
 
 type Row = Record<string, unknown>
@@ -42,6 +44,8 @@ export function parseImport(text: string): { ok: true; doc: StreakDoc } | { ok: 
   if (!raw.entries.every(validEntry)) return { ok: false, error: 'An entry has missing or invalid fields.' }
   if (!(raw.entries as Entry[]).every((e) => e.value === null || (e.value >= 0 && e.value <= 1000000)))
     return { ok: false, error: 'An entry value is out of range; values must be from 0 to 1000000.' }
+  if (![...(raw.subjects as Subject[]), ...(raw.entries as Entry[])].every((r) => r.id.length >= 1 && r.id.length <= 64))
+    return { ok: false, error: 'A row id is empty or too long.' }
   if (hasDupIds(raw.subjects as Subject[])) return { ok: false, error: 'Duplicate subject ids in file.' }
   if (hasDupIds(raw.entries as Entry[])) return { ok: false, error: 'Duplicate entry ids in file.' }
   if (typeof raw.onboardingSeen !== 'boolean' || typeof raw.fireExplainerSeen !== 'boolean' || !isTs(raw.firstUsedAt) ||
@@ -50,7 +54,8 @@ export function parseImport(text: string): { ok: true; doc: StreakDoc } | { ok: 
   const subjects = (raw.subjects as Subject[]).map((s) => ({
     ...s, goalHistory: s.goalHistory.map((g) => ({ ...g, goal: g.goal != null && Number.isFinite(g.goal) && g.goal > 0 ? g.goal : null })),
   }))
-  return { ok: true, doc: { ...(raw as unknown as StreakDoc), subjects } }
+  const { sync: _, ...data } = raw as unknown as StreakDoc
+  return { ok: true, doc: { ...data, subjects } }
 }
 
 const DAY = 86_400_000
@@ -114,6 +119,7 @@ export function previewMerge(local: StreakDoc, incoming: StreakDoc, now: Date): 
 }
 
 export function shouldShowNudge(doc: StreakDoc, now: Date): boolean {
+  if (doc.sync) return false // the account keeps a copy
   const today = toLocalDate(now)
   const within30 = (s: string | null) => s != null && daysBetween(toLocalDate(new Date(s)), today) < 30
   if (within30(doc.lastExportedAt) || within30(doc.nudgeDismissedAt)) return false

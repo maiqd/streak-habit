@@ -7,6 +7,8 @@ export const AUTH_PATHS = {
   me: '/auth/me',
 } as const
 
+export const SYNC_PATH = '/sync'
+
 const REQUEST_HEADER = 'X-Streak-Request'
 const REQUEST_HEADER_VALUE = '1'
 
@@ -20,4 +22,15 @@ export function authRequest(path: string, init: RequestInit = {}): Promise<Respo
     credentials: 'include',
     headers,
   })
+}
+
+export async function readError(res: Response): Promise<string> {
+  try {
+    const body: unknown = await res.json()
+    if (body && typeof body === 'object' && 'error' in body && typeof (body as { error: unknown }).error === 'string')
+      return (body as { error: string }).error
+  } catch {
+    /* non-JSON */
+  }
+  return 'Something went wrong.'
 }

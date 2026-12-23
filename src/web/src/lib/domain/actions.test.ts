@@ -200,6 +200,16 @@ describe('deleteSubject / moveSubject / purge', () => {
     expect(moveSubject(doc, a, 'up', later)).toBe(doc)
     expect(moveSubject(doc, b, 'down', later)).toBe(doc)
   })
+  it('moveSubject renumbers when two habits share a position', () => {
+    let d = newDoc(new Date(2026, 0, 1))
+    for (const name of ['a', 'b', 'c']) d = addSubject(d, { name, type: 'check' }, new Date(2026, 0, 1))
+    d = { ...d, subjects: d.subjects.map((s) => ({ ...s, sortOrder: s.name === 'a' ? 0 : 1 })) }
+    const names = (x: typeof d) => [...x.subjects].sort((p, q) => p.sortOrder - q.sortOrder).map((s) => s.name)
+    const up = moveSubject(d, d.subjects[2].id, 'up', new Date(2026, 0, 2))
+    expect(names(up)).toEqual(['a', 'c', 'b'])
+    expect(new Set(up.subjects.map((s) => s.sortOrder)).size).toBe(3)
+    expect(names(moveSubject(d, d.subjects[1].id, 'down', new Date(2026, 0, 2)))).toEqual(['a', 'c', 'b'])
+  })
   it('purgeTombstones drops rows deleted over 90 days ago and keeps newer', () => {
     const { doc, id } = mk({ name: 'a', type: 'check' })
     const old = new Date(now.getTime() - 91 * 86400000).toISOString()
