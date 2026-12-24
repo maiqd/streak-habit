@@ -29,6 +29,19 @@ jobs:
       - name: Test
         run: dotnet test --no-build --configuration Release --logger "trx;LogFileName=test-results.trx"
 
+      # The iPhone widget signs in, ticks and syncs against the API that was just built (ADR-0015).
+      - name: Test the iPhone widget against the API
+        env:
+          ASPNETCORE_ENVIRONMENT: Development
+          Urls: http://127.0.0.1:5077
+          ConnectionStrings__Default: Data Source=${{ runner.temp }}/widget.db
+          DataProtection__KeysPath: ${{ runner.temp }}/widget-keys
+        run: |
+          (cd Streak.Api && exec dotnet bin/Release/net10.0/Streak.Api.dll) &
+          trap 'kill $!' EXIT
+          curl --silent --show-error --fail --retry 30 --retry-delay 1 --retry-all-errors "$Urls/readyz"
+          node ../scriptable/test/server.mjs "$Urls"
+
       - name: Publish test results
         if: always()
         uses: actions/upload-artifact@v4
@@ -60,6 +73,9 @@ jobs:
 
       - name: Test
         run: npm test
+
+      - name: Test the iPhone widget
+        run: npx vitest run --root ../scriptable
 
       - name: Type-check
         run: npm run check --if-present

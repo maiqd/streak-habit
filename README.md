@@ -2,7 +2,7 @@
 
 Offline-first habit / streak PWA (Svelte 5 + Vite) with an ASP.NET Core (.NET 10) API.
 
-The live UI is a PWA on GitHub Pages at `https://habit.datmai.net`. Habits are always stored in the browser, so the app works offline. When someone signs in, they also sync to their account; guests stay local. The API is a separate API-only host at `https://api.habit.datmai.net`. The UI calls that API for password auth and `GET`/`POST /sync`: cookie routes for the PWA, token routes for a future native client. Vite dev talks to `http://localhost:5042`; production builds use `https://api.habit.datmai.net`.
+The live UI is a PWA on GitHub Pages at `https://habit.datmai.net`. Habits are always stored in the browser, so the app works offline. When someone signs in, they also sync to their account; guests stay local. The API is a separate API-only host at `https://api.habit.datmai.net`. The UI calls that API for password auth and `GET`/`POST /sync`: cookie routes for the PWA, token routes for the iPhone widget and a future native client. Vite dev talks to `http://localhost:5042`; production builds use `https://api.habit.datmai.net`.
 
 ## Layout
 
@@ -16,10 +16,17 @@ src/api/                         # .NET modular monolith
   Streak.Modules.Reminders/      # Shell
   Streak.Api.Tests/
 src/web/                         # Svelte + Vite SPA
-docs/                            # PRD, ADR, schema, specs, deploy examples
+src/scriptable/                  # iPhone widget, one script for the Scriptable app
+docs/                            # PRD, ADR, schema, specs, guides, deploy examples
 ```
 
 One process, one SQLite database. Persistence owns the file and migrations. Reminders is an empty module shell until its slice lands.
+
+## iPhone widget
+
+See and tick today's habits on the Home Screen, and see progress on the Lock Screen: [how to set it up](docs/iphone-widget-guide.md).
+
+![The app's layouts, with the matching widgets below](docs/images/iphone-widget.png)
 
 ## Local development
 
@@ -44,6 +51,7 @@ Auth endpoints (under `/auth`): cookie `POST /register`, `POST /login`, `POST /l
 ```bash
 cd src/api && dotnet test
 cd src/web && npm test && npm run build && npm run check
+cd src/web && npx vitest run --root ../scriptable    # iPhone widget
 ```
 
 ## Docker
@@ -65,3 +73,8 @@ Production startup **fails fast** if `Authentication:Jwt:SigningKey` is missing 
 - Docs-only pushes deploy neither. Both workflows still allow `workflow_dispatch`.
 
 Litestream and .NET Aspire are deferred. Design docs in `docs/` are the source of truth for the next slices (push, OAuth).
+
+## Credits
+
+- The iPhone widget runs in [Scriptable](https://scriptable.app) by Simon B. Støvring, a free app that runs JavaScript on iOS. Streak is not affiliated with Scriptable.
+- The app and the widget use the typeface [Instrument Serif](https://github.com/Instrument/instrument-serif), Copyright 2022 The Instrument Serif Project Authors, under the [SIL Open Font License 1.1](https://openfontlicense.org).

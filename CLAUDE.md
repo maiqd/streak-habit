@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-Streak is an offline-first habit/streak PWA (Svelte 5 + Vite SPA) with an ASP.NET Core (.NET 10) API. The live UI is a PWA on GitHub Pages at `habit.datmai.net`. Habits are stored in the browser and, for signed-in people, synced through `GET /sync` and `POST /sync` (spec: `docs/superpowers/specs/2026-12-22-habit-sync-design.md`). Guests stay local. The API is an API-only modular monolith at `api.habit.datmai.net` with `/healthz`, `/readyz`, password auth, and one SQLite file via Persistence. Identity implements password auth (cookie session for the PWA plus a token API for a future native client). Reminders is an empty module shell. The UI calls the API for auth and sync (`src/web/src/lib/api.ts`: dev `http://localhost:5042`, production `https://api.habit.datmai.net`). The API `Dockerfile` builds and runs the host only. `pages.yml` and `deploy.yml` deploy on `master` only when their path filters match; both still allow `workflow_dispatch`. `docs/` holds the intended design and is the source of truth for what to build next. Password auth is specified in `docs/superpowers/specs/2026-12-20-backend-password-auth-design.md` and is implemented in `Streak.Modules.Identity`.
+Streak is an offline-first habit/streak PWA (Svelte 5 + Vite SPA) with an ASP.NET Core (.NET 10) API. The live UI is a PWA on GitHub Pages at `habit.datmai.net`. Habits are stored in the browser and, for signed-in people, synced through `GET /sync` and `POST /sync` (spec: `docs/superpowers/specs/2026-12-22-habit-sync-design.md`). Guests stay local. The API is an API-only modular monolith at `api.habit.datmai.net` with `/healthz`, `/readyz`, password auth, and one SQLite file via Persistence. Identity implements password auth (cookie session for the PWA plus a token API, used by the iPhone widget). Reminders is an empty module shell. The UI calls the API for auth and sync (`src/web/src/lib/api.ts`: dev `http://localhost:5042`, production `https://api.habit.datmai.net`). The API `Dockerfile` builds and runs the host only. `pages.yml` and `deploy.yml` deploy on `master` only when their path filters match; both still allow `workflow_dispatch`. `docs/` holds the intended design and is the source of truth for what to build next. Password auth is specified in `docs/superpowers/specs/2026-12-20-backend-password-auth-design.md` and is implemented in `Streak.Modules.Identity`.
 
 ## Commands
 
@@ -19,6 +19,11 @@ npm run dev                              # Vite dev server → API at localhost:
 npm run build
 npm test                                 # vitest
 npm run check                            # svelte-check + tsc; CI and pages.yml run this
+
+# iPhone widget
+node src/scriptable/build.mjs                         # from repo root: widget.src.js + themes → streak-widget.js
+npx vitest run --root ../scriptable                   # from src/web: rules compared with the app's
+node src/scriptable/test/server.mjs http://localhost:5042   # from repo root, against a running local API
 
 # Docker (from repo root, API-only)
 docker build -t streak:local . && docker run --rm -p 8080:8080 -v streak-data:/app/data streak:local   # GET /healthz, /readyz
@@ -36,6 +41,11 @@ docker build -t streak:local . && docker run --rm -p 8080:8080 -v streak-data:/a
   - `lib/api.ts`: `API_BASE`, auth and sync path constants; credentialed `fetch` with `X-Streak-Request` on cookie-mutating routes.
   - `routes/Home.svelte` picks one of five interchangeable layouts: `views/{sun-list,fire-list,tile-grid,focus,heat-rows}`, chosen via `effectiveLayout` in `lib/theme/appearance`. All take the same `ViewProps` (exported from `SunListView.svelte`), so a new action or field must be wired through every view. Sheets and shared widgets live in `lib/ui`.
   - `lib/theme`: theme packs (ADR-0014): schema validation, SVG sanitising, contrast checks, registry, and `appearance` (layout, warn, light/dark), which is also painted by a first-paint script in `index.html`.
+- **iPhone widget (`src/scriptable`, ADR-0015).** One script that people paste into the Scriptable app. Spec: `docs/superpowers/specs/2026-12-23-scriptable-widget-design.md`; user guide: `docs/iphone-widget-guide.md`.
+  - Edit `widget.src.js`, never `streak-widget.js`, then run `build.mjs`. It fills in the font outlines (`glyphs.mjs`) and the colours from `src/web/src/lib/theme/builtin.ts`. A test fails when the built file is out of date, also after a theme change.
+  - It has its own copy of the rules in `lib/domain` (streaks, tick, merge). Change both together; `test/widget.test.mjs` compares them.
+  - It uses `/auth/token*` and `/sync`. Pasted scripts can't be updated remotely, so API changes must stay compatible with them.
+  - `test/phone.mjs` imitates Scriptable. A new Scriptable call must be added there, and drawing can only be checked on an iPhone.
 - **API host (`src/api`).** Modular monolith, one process, one SQLite database:
   - `Streak.Api`: host only. Registers Platform, Persistence, Identity, Sync, Reminders. Runs EF migrations at startup. JWT signing key required (fail-fast if missing or shorter than 32 chars). Data Protection keys on disk (`DataProtection:KeysPath`; production default `/app/data/keys` on the data volume).
   - `Streak.Modules.Platform`: `GET /healthz` (liveness) and `GET /readyz` (readiness).
@@ -47,7 +57,7 @@ docker build -t streak:local . && docker run --rm -p 8080:8080 -v streak-data:/a
   - VPS `.env` must set `Authentication__Jwt__SigningKey` before deploying an image that includes Identity. See `.env.example`.
   - Litestream and .NET Aspire are deferred.
 - **Tests** use `WebApplicationFactory<Program>`. `Program.cs` ends with `public partial class Program;` to make that work, so keep it.
-- **CI/CD.** `ci.yml` builds and tests the API, and builds, tests and type-checks the web app, on PRs and non-main pushes (no path filter). `pages.yml` deploys the UI on `master` when `src/web` or the Pages workflow changes. `deploy.yml` builds a linux/arm64 image, pushes it to GHCR, then SSHes into the VPS to restart it, on `master` when API image/runtime paths change. The VPS job uses Environment `production`; required reviewers are configured in repo Settings, not YAML. Docs-only pushes skip both deploys. `docs/` contains deploy examples (Caddyfile, compose files).
+- **CI/CD.** `ci.yml` builds and tests the API, builds, tests and type-checks the web app, and tests the iPhone widget in both jobs (against the built API, and against the app's rules), on PRs and non-main pushes (no path filter). `pages.yml` deploys the UI on `master` when `src/web` or the Pages workflow changes. `deploy.yml` builds a linux/arm64 image, pushes it to GHCR, then SSHes into the VPS to restart it, on `master` when API image/runtime paths change. The VPS job uses Environment `production`; required reviewers are configured in repo Settings, not YAML. Docs-only pushes skip both deploys. `docs/` contains deploy examples (Caddyfile, compose files).
 - The default branch is `master`; `ci.yml` runs on other branches. `pages.yml` and `deploy.yml` deploy from `master` when their path filters match. The deploy build runs on the native ARM runner `ubuntu-24.04-arm`.
 
 ## Design decisions to respect (see `docs/ADR.md`, `docs/PRD.md`, `docs/SCHEMA.md`)
