@@ -3,17 +3,19 @@
   import type { StreakDoc } from '../lib/domain/types'
   import { downloadExport } from '../lib/exportDownload'
   import { router } from '../lib/router.svelte'
+  import type { createReminders } from '../lib/reminders.svelte'
   import type { createStore } from '../lib/store.svelte'
   import type { createSync } from '../lib/sync.svelte'
   import Legend from '../lib/ui/Legend.svelte'
   import DailyMix from '../lib/ui/DailyMix.svelte'
   import LayoutPicker from '../lib/ui/LayoutPicker.svelte'
   import LookStrip from '../lib/ui/LookStrip.svelte'
+  import Reminders from '../lib/ui/Reminders.svelte'
   import SignOutSheet from '../lib/ui/SignOutSheet.svelte'
   import ThemeList from '../lib/ui/ThemeList.svelte'
   import { auth } from '../lib/auth.svelte'
 
-  let { store, sync, storage = localStorage }: { store: ReturnType<typeof createStore>; sync: ReturnType<typeof createSync>; storage?: Storage } = $props()
+  let { store, sync, reminders, storage = localStorage }: { store: ReturnType<typeof createStore>; sync: ReturnType<typeof createSync>; reminders: ReturnType<typeof createReminders>; storage?: Storage } = $props()
   let error = $state('')
   let pending = $state<{ doc: StreakDoc; preview: MergePreview; now: Date } | null>(null)
   let legend = $state(false)
@@ -111,6 +113,11 @@
     {/if}
   </section>
 
+  <section>
+    <h2>Reminders</h2>
+    <Reminders {reminders} />
+  </section>
+
   <section class="account">
     {#if email}
       <div class="who">
@@ -139,7 +146,7 @@
   header { display: flex; align-items: center; gap: 8px; }
   h1 { flex: 1; margin: 0; font-family: var(--font-display); font-size: 36px; font-weight: 400; }
   section { background: var(--panel); border-radius: var(--radius-panel); padding: 20px; display: flex; flex-direction: column; gap: 12px; animation: in 450ms ease-out both; }
-  section:nth-of-type(2) { animation-delay: 60ms; } section:nth-of-type(3) { animation-delay: 120ms; }
+  section:nth-of-type(2) { animation-delay: 60ms; } section:nth-of-type(3) { animation-delay: 120ms; } section:nth-of-type(4) { animation-delay: 180ms; }
   @keyframes in { from { opacity: 0; transform: translateY(12px); } }
   .muted { color: var(--text-muted); font-size: 14px; }
   h3 { margin: 4px 0 -4px; font: 700 11px var(--font-body); letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-muted); }

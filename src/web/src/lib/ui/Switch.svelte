@@ -1,11 +1,11 @@
 <script lang="ts">
   // A labelled on/off row. A real checkbox with role=switch, so keyboard and screen readers get the native behaviour.
-  let { checked, label, hint = '', onchange }: { checked: boolean; label: string; hint?: string; onchange: (on: boolean) => void } = $props()
+  let { checked, label, hint = '', disabled = false, onchange }: { checked: boolean; label: string; hint?: string; disabled?: boolean; onchange: (on: boolean) => void } = $props()
 </script>
 
 <label class="srow">
   <span class="m"><b>{label}</b>{#if hint}<small>{hint}</small>{/if}</span>
-  <input type="checkbox" role="switch" {checked} onchange={(e) => onchange(e.currentTarget.checked)} />
+  <input type="checkbox" role="switch" {checked} {disabled} onchange={(e) => onchange(e.currentTarget.checked)} />
 </label>
 
 <style>

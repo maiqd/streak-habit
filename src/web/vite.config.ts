@@ -10,7 +10,7 @@ export default defineConfig({
       registerType: 'prompt',
       includeAssets: ['favicon.svg', 'icon.svg', 'apple-touch-icon-180x180.png'],
       // Precache the bundled font files so the app renders offline with the right type.
-      workbox: { globPatterns: ['**/*.{js,css,html,woff2}'] },
+      workbox: { globPatterns: ['**/*.{js,css,html,woff2}'], importScripts: ['push-worker.js'] },
       manifest: {
         name: 'Streak',
         short_name: 'Streak',

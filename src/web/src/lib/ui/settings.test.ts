@@ -10,6 +10,7 @@ import { createSync } from '../sync.svelte'
 import { builtInThemes } from '../theme/builtin'
 import Home from '../../routes/Home.svelte'
 import Settings from '../../routes/Settings.svelte'
+import { fakeReminders } from './testReminders'
 
 const mem = (init: Record<string, string> = {}): Storage => {
   const m = new Map(Object.entries(init))
@@ -35,7 +36,7 @@ afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); vi.resto
 const setup = (initial?: StreakDoc, ls = storage) => {
   const s = mem(initial ? { [STORAGE_KEY]: JSON.stringify(initial) } : {})
   const store = createStore(s, () => NOW)
-  render(Settings, { store, sync: createSync({ store, auth, storage: s }), storage: ls })
+  render(Settings, { store, reminders: fakeReminders(), sync: createSync({ store, auth, storage: s }), storage: ls })
   return store
 }
 
@@ -78,7 +79,7 @@ describe('import', () => {
   })
   it('is blocked while loadError is set, and says why', async () => {
     const store = createStore(mem({ [STORAGE_KEY]: 'nope' }), () => NOW)
-    render(Settings, { store, sync: createSync({ store, auth, storage }), storage })
+    render(Settings, { store, reminders: fakeReminders(), sync: createSync({ store, auth, storage }), storage })
     expect(screen.getByLabelText('Import from file')).toBeDisabled()
     expect(screen.getByText(/Import is unavailable/)).toBeInTheDocument()
   })
@@ -101,7 +102,7 @@ describe('export', () => {
   })
   it('is disabled while loadError is set', () => {
     const store = createStore(mem({ [STORAGE_KEY]: JSON.stringify({ schemaVersion: 2, subjects: [], entries: [] }) }), () => NOW)
-    render(Settings, { store, sync: createSync({ store, auth, storage }), storage })
+    render(Settings, { store, reminders: fakeReminders(), sync: createSync({ store, auth, storage }), storage })
     expect(store.loadError).toBe('newer-version')
     expect(screen.getByRole('button', { name: 'Export data' })).toBeDisabled()
     store.dispose()
