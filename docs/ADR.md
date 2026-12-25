@@ -275,6 +275,8 @@ The Oracle Cloud VPS (ADR-0005, ADR-0009) currently hosts Streak alone on `habit
 
 **Status:** Accepted
 
+*Amended by ADR-0015:* on iPhone, a Scriptable widget now covers the Home Screen and Lock Screen. `/quick` and the badge stay as options for people who don't want another app; neither is built yet.
+
 **Context**
 The app is already an SPA (ADR-0001) built with Svelte + Vite (ADR-0007), targeting a single or small group of users rather than App Store distribution. Web Push (ADR-0004) already closes the main capability gap that usually motivates going native — reliable background notifications. However, iOS's PWA implementation has real, confirmed gaps versus native: no home screen widgets, no manifest-declared app-icon shortcuts (`shortcuts` in the web app manifest works on Android/desktop Chrome only, not iOS Safari), and no Live Activities/Dynamic Island — all native-only (WidgetKit/ActivityKit), with no web API equivalent.
 
@@ -373,3 +375,35 @@ The look of the app should be swappable, and users should be able to install the
 **Alternatives Considered**
 - Packs with scripts or arbitrary CSS: rejected for security and for being able to break the check-in flow.
 - Warn instead of reject on low contrast: rejected, as the accessibility floor should hold.
+
+---
+
+## ADR-0015: iPhone widget as a Scriptable script
+
+**Status:** Accepted (2026-12-24)
+
+**Context**
+ADR-0011 accepted that a PWA can't offer an iPhone widget and planned Shortcuts icons as a substitute. Those icons can't show progress. The owner wants to see today's habits on the Home Screen and Lock Screen and tick them without opening the app. [Scriptable](https://scriptable.app), a free iOS app by Simon B. Støvring, runs JavaScript widgets, and since version 1.8.1 those widgets can have buttons.
+
+**Decision**
+- Ship the widget as **one JavaScript file that people paste into Scriptable** (`src/scriptable/streak-widget.js`). No native app, no App Store account, no server.
+- **Reuse the existing API unchanged.** The widget signs in through `/auth/token`, keeps the tokens in the iPhone's Keychain, and uses `GET /sync` and `POST /sync` like any other device. It only ever sends entries, never habits.
+- **Local-first, as in ADR-0002.** A tap is saved on the phone, then sent. A tap carries the habit, the day and the wanted result, so tapping an outdated picture, tapping twice, or tapping after midnight can't undo or misplace anything.
+- **An amount typed in the app is never erased.** On a habit with an amount, a tick fills in the goal (or 1), and an untick only takes back what the widget filled in.
+- **The rules are copied, and tests hold the copy to the original.** Scriptable runs one plain file, so the script has its own version of the streak, tick and merge rules. CI compares it with `src/web/src/lib/domain` on the shared streak vectors and on random habits, and runs it against the real API.
+- **The look comes from the app.** The widget has the app's five layouts and nine built-in themes. The build step copies the theme colours from `builtin.ts`. The app keeps layout and theme per device, so the widget reads its own from the widget's Parameter setting.
+
+**Consequences**
+- Nothing new to host or deploy. Merging changes neither the web app nor the API.
+- Each person installs Scriptable, pastes the script, signs in once, and pastes again to update. There are no automatic updates.
+- iOS decides when widgets refresh, so a tick made elsewhere can take a while to show.
+- Refresh tokens work once. If the answer to a refresh is lost, the widget has to sign in again; unsent ticks are kept. A short grace period on the server would fix this and is not built.
+- A change to the API contract must keep already pasted scripts working, because they can't be updated remotely.
+- A new or changed built-in theme needs a rebuild of the script. A test fails until that is done. Installed theme packs are not available in the widget.
+- The widget depends on Scriptable staying available. The API and data don't.
+
+**Alternatives Considered**
+- **Native app with WidgetKit, or Capacitor:** rejected for now. The most polished result, but it needs a paid developer account, a signing pipeline and a second app to maintain.
+- **A widget in the Claude app that opens `/quick`:** rejected. Every tick would open the browser, and it needs new server work.
+- **Shortcuts icons only (ADR-0011):** no progress on the Home Screen.
+- **Hosting the script and loading it at run time:** rejected. It would update itself, but a compromised host could then run code that holds people's sign-in.

@@ -2,13 +2,13 @@
 
 **Status:** Draft
 **Owner:** (you)
-**Last updated:** 2026-12-09
+**Last updated:** 2026-12-24
 
 ## 1. Summary
 
 Streak is a lightweight, mobile-first habit tracker. Users define "subjects" (things they want to do daily — either a simple check-off or a measured quantity like hours or steps), log them once a day, and maintain a visual streak. Missing a day breaks the streak unless the user spends a banked "fire" — a limited, earned resource — to cover the gap. The app is delivered as an installable PWA with its own backend for account sync and push-based reminders.
 
-**Phases.** Phase 1 is frontend-only on GitHub Pages: local data, grids, streaks, fires, themes and export/import, with login shown but disabled ("Use without login"). Phase 2 adds accounts, sync, reminders, `/quick` and the badge. See ADR-0013.
+**Phases.** Phase 1 is frontend-only on GitHub Pages: local data, grids, streaks, fires, themes and export/import, with login shown but disabled ("Use without login"). Phase 2 adds accounts, sync, the iPhone widget, reminders, `/quick` and the badge. See ADR-0013 and ADR-0015.
 
 ## 2. Problem Statement
 
@@ -96,6 +96,14 @@ Primarily a single user (or a small handful of people, each with their own priva
 - The app ships with built-in themes (a default light/dark theme and a high-contrast one) and lets the user switch live.
 - Users can install a theme pack from a file or URL, and uninstall it. A pack that fails the contrast or safety checks is rejected with a reason. The core one-tap check-in and the fire rules can't be changed by a theme.
 
+### 7.10 iPhone widget
+- Signed-in people can put today's habits and streaks on the iPhone Home Screen and tick them there, without opening an app. It runs in Scriptable, a free third-party app (ADR-0015).
+- A tick follows §7.2. For a quantity habit it fills in the goal, or 1 without a goal. An untick only takes back what the widget filled in; an amount entered in the app is never erased. A day covered by a fire can't be changed.
+- Ticks work offline and are sent later. The widget says when it needs a new sign-in or has not synced for three days.
+- Home Screen widgets come in small, medium and large, with the app's layouts and built-in themes. If not every habit fits, unfinished ones come first.
+- Lock Screen widgets are view-only and show how many habits are done. The names of the remaining habits can be hidden there.
+- Not in the widget: exact amounts, spending fires, and adding, editing or reordering habits.
+
 ## 8. Non-Functional Requirements
 
 - **Performance:** A small client footprint (Svelte + Vite per ADR-0007, no heavy UI frameworks); the app must render and respond instantly on a mid-range mobile browser.
@@ -109,6 +117,7 @@ Primarily a single user (or a small handful of people, each with their own priva
 
 - iOS only supports Web Push for PWAs installed to the home screen (iOS 16.4+); it does not work in a regular Safari tab. This will be communicated in-app.
 - SQLite (the chosen database, see ADR) does not support multiple concurrently-writing app server replicas; this is acceptable at current expected scale (single VPS, single backend instance).
+- The iPhone widget needs iOS 17 and the Scriptable app. iOS decides when widgets refresh, so a tick made on another device can take a while to appear. A new version has to be pasted in by hand.
 
 ### Day boundary
 
@@ -128,5 +137,5 @@ The device decides the calendar day: each entry's date is the local date where i
 ## 12. Future Considerations (explicitly out of scope now)
 
 - Multi-device real-time sync/collaboration.
-- True home-screen widgets (the `/quick` route and badge in ADR-0011 are the interim substitute).
+- Native home-screen widgets, and a widget for Android. On iPhone, the Scriptable widget (§7.10) covers this.
 - Weekly/monthly summary views beyond the contribution grid.
