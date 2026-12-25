@@ -15,4 +15,10 @@
     <Using Include="Microsoft.Extensions.DependencyInjection" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="Lib.Net.Http.WebPush" Version="3.3.1" />
+    <ProjectReference Include="..\Streak.Modules.Identity\Streak.Modules.Identity.csproj" />
+    <ProjectReference Include="..\Streak.Modules.Sync\Streak.Modules.Sync.csproj" />
+  </ItemGroup>
+
 </Project>

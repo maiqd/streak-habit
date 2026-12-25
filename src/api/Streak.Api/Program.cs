@@ -24,6 +24,7 @@ app.UseAuthorization();
 app.MapPlatform();
 app.MapIdentityModule();
 app.MapSyncModule();
+app.MapRemindersModule();
 
 app.Run();
 

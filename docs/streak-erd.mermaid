@@ -8,6 +8,7 @@ erDiagram
     AspNetUsers ||--o{ Subjects : owns
     Subjects ||--o{ Entries : has
     AspNetUsers ||--o{ PushSubscriptions : registers
+    AspNetUsers ||--o| ReminderSettings : sets
     AspNetUsers ||--o{ AspNetUserPasskeys : registers
 
     AspNetUsers {
@@ -27,8 +28,6 @@ erDiagram
         bool LockoutEnabled
         int AccessFailedCount
         string TimeZoneId "app-added"
-        bool RemindersEnabled "app-added"
-        time ReminderTime "app-added, nullable"
         datetime CreatedAt "app-added"
         bigint SyncVersion "app-added, default 0"
     }
@@ -98,13 +97,17 @@ erDiagram
         datetime UpdatedAt
     }
 
+    ReminderSettings {
+        string UserId PK_FK
+        time Time
+        date LastHandledDate "nullable"
+    }
     PushSubscriptions {
         guid Id PK
         string UserId FK
         string Endpoint UK
         string P256dh
         string Auth
-        string DeviceLabel "nullable"
         datetime CreatedAt
         datetime LastSeenAt
     }
