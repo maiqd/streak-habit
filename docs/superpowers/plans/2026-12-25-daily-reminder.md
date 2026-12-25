@@ -120,11 +120,11 @@
 
 **Files:** Create `src/web/public/push-worker.js`. Modify `vite.config.ts` (`workbox.importScripts: ['push-worker.js']`). Test: `src/web/src/lib/pushWorker.test.ts`.
 
-- [ ] **Step 1: Write failing tests**, running the script against a fake `self`: `push` shows title, body and tag, and sets the icon number to `data.left`; it uses `event.notification` when there is no data; unreadable data still shows "Streak"; a badge failure still shows the notification; `notificationclick` focuses an open window or opens `/`; `pushsubscriptionchange` posts the new subscription, and does nothing without one it can build.
-- [ ] **Step 2:** Run `npx vitest run src/lib/pushWorker.test.ts`. Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4:** Run it again, then `npm run build` and check that `dist/sw.js` imports the script. Expected: PASS.
-- [ ] **Step 5:** Commit `feat(web): show reminder notifications`.
+- [x] **Step 1: Write failing tests**, running the script against a fake `self`: `push` shows title, body and tag, and sets the icon number to `data.left`; it uses `event.notification` when there is no data; unreadable data still shows "Streak"; a badge failure still shows the notification; `notificationclick` focuses an open window or opens `/`; `pushsubscriptionchange` posts the new subscription, and does nothing without one it can build.
+- [x] **Step 2:** Run `npx vitest run src/lib/pushWorker.test.ts`. Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4:** Run it again, then `npm run build` and check that `dist/sw.js` imports the script. Expected: PASS.
+- [x] **Step 5:** Commit `feat(web): show reminder notifications`.
 
 ### Task 7: Device state
 
@@ -132,26 +132,26 @@
 
 **Interfaces, produces:** `createReminders({ store, auth, storage, env })` with `state` (`guest`, `install`, `unsupported`, `blocked`, `off`, `on`, `stopped`, `unavailable`), `time`, `busy`, `message`, `turnOn()`, `turnOff()`, `setTime(hhmm)`, `forget()`, `start()`.
 
-- [ ] **Step 1: Write failing tests:** each state; `turnOn` asks for permission before any other await; refused and dismissed permission; each row of the spec's "which device is on" table; `turnOff` offline still unsubscribes; the icon number before the time, after it, at zero and when off.
-- [ ] **Step 2:** Run it. Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4:** Run it. Expected: PASS.
-- [ ] **Step 5:** Commit `feat(web): turn reminders on and off per device`.
+- [x] **Step 1: Write failing tests:** each state; `turnOn` asks for permission before any other await; refused and dismissed permission; each row of the spec's "which device is on" table; `turnOff` offline still unsubscribes; the icon number before the time, after it, at zero and when off.
+- [x] **Step 2:** Run it. Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4:** Run it. Expected: PASS.
+- [x] **Step 5:** Commit `feat(web): turn reminders on and off per device`.
 
 ### Task 8: Settings section
 
 **Files:** Create `src/web/src/lib/ui/Reminders.svelte`. Modify `routes/Settings.svelte`, `App.svelte`. Test: `src/web/src/lib/ui/reminders.test.ts`.
 
-- [ ] **Step 1: Write failing tests:** the spec's copy for each state; the switch and time call the right method; errors use `role="alert"`.
-- [ ] **Step 2:** Run it. Expected: FAIL.
-- [ ] **Step 3: Implement** with the existing `Switch.svelte`.
-- [ ] **Step 4:** Run `npm test`, `npm run check`, `npm run build`. Then, in Chromium against a local API, turn it on and send a push to the built worker. Expected: PASS, notification shown.
-- [ ] **Step 5:** Commit `feat(web): daily reminder in Settings`.
+- [x] **Step 1: Write failing tests:** the spec's copy for each state; the switch and time call the right method; errors use `role="alert"`.
+- [x] **Step 2:** Run it. Expected: FAIL.
+- [x] **Step 3: Implement** with the existing `Switch.svelte`.
+- [x] **Step 4:** Run `npm test`, `npm run check`, `npm run build`. Then, in Chromium against a local API, turn it on and send a push to the built worker. Expected: PASS, notification shown.
+- [x] **Step 5:** Commit `feat(web): daily reminder in Settings`.
 
 ### Task 9: Documents
 
-- [ ] **Step 1:** ADR-0011 and PRD §7.8 (any unfinished habit; icon number from the reminder time), README and the web part of `CLAUDE.md`.
-- [ ] **Step 2:** Commit `docs: record the daily reminder`, then open the web pull request.
+- [x] **Step 1:** ADR-0011 and PRD §7.8 (any unfinished habit; icon number from the reminder time), README and the web part of `CLAUDE.md`.
+- [x] **Step 2:** Commit `docs: record the daily reminder`, then open the web pull request.
 
 ## After deploy
 

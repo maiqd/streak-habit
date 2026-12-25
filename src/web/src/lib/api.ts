@@ -9,6 +9,12 @@ export const AUTH_PATHS = {
 
 export const SYNC_PATH = '/sync'
 
+export const REMINDER_PATHS = {
+  status: '/reminders', // also takes the new time, as POST
+  device: '/reminders/device',
+  remove: '/reminders/device/remove',
+} as const
+
 const REQUEST_HEADER = 'X-Streak-Request'
 const REQUEST_HEADER_VALUE = '1'
 

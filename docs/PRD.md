@@ -86,11 +86,11 @@ Primarily a single user (or a small handful of people, each with their own priva
 - Settings shows whether everything is uploaded.
 
 ### 7.8 Notifications
-- Users can opt in to a daily reminder if they haven't logged a subject by a given time.
+- Users can opt in to a daily reminder if any subject is unfinished at a time they choose. The time is per account, the on/off switch per device. It needs an account.
 - Reminders are delivered via Web Push so they work even when the app is closed, on supported platforms.
 - Users can disable reminders at any time.
-- Every subscribed device of the user gets the reminder; notifications collapse via a shared tag and stop once any device has logged today (ADR-0004).
-- The installed app icon shows a badge with the number of subjects still to log today, where the platform supports it (ADR-0011).
+- Every subscribed device of the user gets the reminder, at most once a day, and nothing is sent when every subject is finished (ADR-0004).
+- With reminders on, the installed app icon shows the number of unfinished subjects from the reminder time until the day ends, where the platform supports it (ADR-0011).
 
 ### 7.9 Appearance
 - The app ships with built-in themes (a default light/dark theme and a high-contrast one) and lets the user switch live.

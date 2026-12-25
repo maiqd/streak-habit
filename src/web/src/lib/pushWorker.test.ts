@@ -1,7 +1,6 @@
-import { readFileSync } from 'node:fs'
+import source from '../../public/push-worker.js?raw'
 import { describe, expect, it, vi } from 'vitest'
 
-const source = readFileSync('public/push-worker.js', 'utf8')
 
 // The script runs as a classic service worker, so it only sees what a worker has.
 function worker(host = 'habit.datmai.net') {

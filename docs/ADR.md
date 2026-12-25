@@ -275,7 +275,7 @@ The Oracle Cloud VPS (ADR-0005, ADR-0009) currently hosts Streak alone on `habit
 
 **Status:** Accepted
 
-*Amended by ADR-0015:* on iPhone, a Scriptable widget now covers the Home Screen and Lock Screen. `/quick` and the badge stay as options for people who don't want another app; neither is built yet.
+*Amended by ADR-0015:* on iPhone, a Scriptable widget now covers the Home Screen and Lock Screen. The badge came with the daily reminder (2026-12-25). `/quick` stays an option for people who don't want another app and is not built.
 
 **Context**
 The app is already an SPA (ADR-0001) built with Svelte + Vite (ADR-0007), targeting a single or small group of users rather than App Store distribution. Web Push (ADR-0004) already closes the main capability gap that usually motivates going native — reliable background notifications. However, iOS's PWA implementation has real, confirmed gaps versus native: no home screen widgets, no manifest-declared app-icon shortcuts (`shortcuts` in the web app manifest works on Android/desktop Chrome only, not iOS Safari), and no Live Activities/Dynamic Island — all native-only (WidgetKit/ActivityKit), with no web API equivalent.
@@ -286,7 +286,7 @@ The app is already an SPA (ADR-0001) built with Svelte + Vite (ADR-0007), target
   1. A lightweight `/quick/:subjectId` route (and a variant accepting a value for quantity-type subjects) that performs the check-in immediately on load and shows a minimal confirmation screen — no navigation into the full app required. Served fast via the service worker cache so it feels instant even on a cold open. The route is idempotent: it sets today to done (never toggles), shows a confirmation with an Undo action, and only acts when the page is visible and an authenticated session exists, so prefetch, link previews and refreshes can't flip state. **Unverified assumption:** iOS likely isolates storage between Safari and the installed PWA, so the design assumes no shared session. The shortcut must open the installed PWA (which holds its own long-lived session), and this has to be tested on a real device before the feature is relied on. If Shortcuts can't open the installed app, fall back to a per-subject API token (a separate ADR).
   2. Document/guide users to create one iOS **Shortcuts app** shortcut per frequently-tracked subject, each pointing at its `/quick/:subjectId` URL, addable to the home screen with its own icon and name — the closest available approximation to a per-habit widget without native code.
   3. Optionally attach a Siri phrase to each Shortcut (voice check-in) and/or bind one to the **Action Button** on supported iPhones.
-  4. Use the **Badging API** (`navigator.setAppBadge()`), which iOS Safari does support for installed PWAs, to show a glanceable "N subjects still need logging today" count on the installed app icon — set from the service worker on push delivery, or when the app is foregrounded.
+  4. Use the **Badging API** (`navigator.setAppBadge()`), which iOS Safari does support for installed PWAs, to show a glanceable "N subjects still need logging today" count on the installed app icon — set from the service worker on push delivery, or when the app is foregrounded. *Amended 2026-12-25:* shown only from the reminder time until the day ends, because ticks in the iPhone widget can't update it.
 
 **Consequences**
 - Closes most of the practical "quick access from the home screen" gap without any native code, App Store account, or second codebase/pipeline.

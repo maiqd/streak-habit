@@ -10,6 +10,7 @@ import { createStore } from '../store.svelte'
 import type { createSync, SyncStatus } from '../sync.svelte'
 import MergeSheet from './MergeSheet.svelte'
 import SignOutSheet from './SignOutSheet.svelte'
+import { fakeReminders } from './testReminders'
 
 const NOW = new Date(2026, 5, 10, 12)
 type Sync = ReturnType<typeof createSync>
@@ -47,7 +48,7 @@ describe('MergeSheet', () => {
   it('appears over any route while there is a question', async () => {
     const answer = vi.fn(async () => {})
     location.hash = '#/settings'
-    render(App, { store: storeWith(false), sync: fake({ question: { deviceHabits: 3, accountHabits: 4 }, answer }) })
+    render(App, { store: storeWith(false), reminders: fakeReminders(), sync: fake({ question: { deviceHabits: 3, accountHabits: 4 }, answer }) })
     expect(screen.getByText('This device has 3 habits. Your account has 4.')).toBeInTheDocument()
     await fireEvent.click(screen.getByRole('button', { name: 'Add them to my account' }))
     expect(answer).toHaveBeenCalledWith('merge')
@@ -67,7 +68,7 @@ describe('SignOutSheet', () => {
 })
 
 describe('Settings account section', () => {
-  const show = (bound: boolean, o: Partial<Sync> = {}) => render(Settings, { store: storeWith(bound), sync: fake(o) })
+  const show = (bound: boolean, o: Partial<Sync> = {}) => render(Settings, { store: storeWith(bound), sync: fake(o), reminders: fakeReminders() })
   it.each<[SyncStatus, number, string]>([
     ['idle', 0, 'Up to date'], ['syncing', 1, 'Syncing'], ['idle', 1, 'Waiting to upload 1 change'], ['idle', 3, 'Waiting to upload 3 changes'],
     ['offline', 1, 'Offline. Changes are saved on this device.'], ['error', 1, 'Too many changes.'],
