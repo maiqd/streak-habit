@@ -1,7 +1,8 @@
 # Design: Daily reminder
 
-**Status:** Waiting for Dat's approval
+**Status:** Approved (2026-12-25)  
 **Scope:** One notification a day, at a time the person chooses, when habits are still unfinished. Also the count on the app icon. Covers the Reminders API module, the scheduler, the service worker and a Settings section. No email, `/quick`, native app or widget change.
+**Plan:** `docs/superpowers/plans/2026-12-25-daily-reminder.md`  
 **Related:** ADR-0004, ADR-0008, ADR-0011, ADR-0013; `docs/PRD.md` reminders section; `docs/SCHEMA.md` §2.1, §2.5; sync spec `docs/superpowers/specs/2026-12-22-habit-sync-design.md`
 
 ## Goal
@@ -23,7 +24,7 @@ Someone who forgets a habit hears about it while there is still time to do it, e
 | 5 | When does the icon show a number? | **From the reminder time until the day ends.** | All day, as the PRD says. Ticks made in the iPhone widget cannot update the icon, so a number set in the morning would often be wrong all day. |
 | 6 | Where is it offered? | **Only in Settings.** | Also a card on Home after a few days. Easy to add later. |
 
-Decisions 1 and 5 differ from ADR-0004, ADR-0011 or the PRD. The last task of the plan updates those documents.
+Dat approved all six recommendations on 2026-12-25. Decisions 1 and 5 differ from ADR-0004, ADR-0011 or the PRD. The last task of the plan updates those documents.
 
 ## Approaches considered
 
@@ -56,7 +57,7 @@ unfinished. The time applies to all your devices.
 
 Turning the switch on asks for permission, directly from the tap, as browsers require. The app never asks at any other moment.
 
-**Right after turning on**, the server sends "Reminders are on" to that device. This proves the whole path works, which matters because a push service can accept a message that never shows. The section says "You should see a notification now."
+**Right after turning on**, the server sends "Reminders are on" to that device. This proves the whole path works, which matters because a push service can accept a message that never shows. The section says "You should see a notification now.", or that it could not be sent.
 
 **The reminder** opens Streak, or brings it to the front, when tapped. With one habit left the title is "1 habit left today". With more than three, the text is "Read, Stretch, Walk and 2 more". Names are in the app's order.
 
@@ -87,7 +88,7 @@ All routes need a signed-in user. `POST` routes need `X-Streak-Request: 1`. Only
 |---|---|
 | `GET /reminders` | `{ available, publicKey, time }`. `time` is null before the first setup. |
 | `POST /reminders` | `{ time: "20:00" }` changes the time. |
-| `POST /reminders/device` | `{ endpoint, p256dh, auth, timeZoneId, confirm }` adds or refreshes this device and creates the settings at 20:00 if there are none. `confirm: true` sends "Reminders are on". Returns `{ time }`. |
+| `POST /reminders/device` | `{ endpoint, p256dh, auth, timeZoneId, confirm }` adds or refreshes this device and creates the settings at 20:00 if there are none. `confirm: true` sends "Reminders are on". Returns `{ time, sent }`, where `sent` says whether the confirmation was accepted. |
 | `POST /reminders/device/remove` | `{ endpoint }` removes it, only if it belongs to the caller. |
 
 Rules:
