@@ -60,11 +60,11 @@
 - `ReminderRules.UnfinishedNames(IEnumerable<SyncSubject>, IEnumerable<SyncEntry>, DateOnly) -> IReadOnlyList<string>`
 - `ReminderMessages.Daily(IReadOnlyList<string> names, DateTime local) -> PushText`, `ReminderMessages.Confirmation(TimeOnly) -> PushText`, with `record PushText(string Json, TimeSpan TimeToLive)`
 
-- [ ] **Step 1: Write failing tests.** Due at 20:00 and 21:59, not at 19:59 or 22:00; 23:30 is not due at 00:10; not due when handled today, due when handled yesterday; both New York clock changes; UTC+14 and UTC-11. Finished: every shared vector gives `done` or `fire` = finished and `today-open` = not; deleted habits are ignored; order is `SortOrder`. Titles "1 habit left today" and "4 habits left today"; bodies "Read", "Read and Stretch", "Read, Stretch and Walk", "Read, Stretch, Walk and 2 more". JSON has `web_push: 8030`, top-level `mutable: true`, `notification.navigate`, and `notification.data.left`. Time to live ends at local midnight.
-- [ ] **Step 2:** Run `dotnet test --filter FullyQualifiedName~Reminder` in `src/api`. Expected: does not compile.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4:** Same command. Expected: PASS.
-- [ ] **Step 5:** Commit `feat(api): reminder rules and message`.
+- [x] **Step 1: Write failing tests.** Due at 20:00 and 21:59, not at 19:59 or 22:00; 23:30 is not due at 00:10; not due when handled today, due when handled yesterday; both New York clock changes; UTC+14 and UTC-11. Finished: every shared vector gives `done` or `fire` = finished and `today-open` = not; deleted habits are ignored; order is `SortOrder`. Titles "1 habit left today" and "4 habits left today"; bodies "Read", "Read and Stretch", "Read, Stretch and Walk", "Read, Stretch, Walk and 2 more". JSON has `web_push: 8030`, top-level `mutable: true`, `notification.navigate`, and `notification.data.left`. Time to live ends at local midnight.
+- [x] **Step 2:** Run `dotnet test --filter FullyQualifiedName~Reminder` in `src/api`. Expected: does not compile.
+- [x] **Step 3: Implement.**
+- [x] **Step 4:** Same command. Expected: PASS.
+- [x] **Step 5:** Commit `feat(api): reminder rules and message`.
 
 ### Task 2: Tables and storage
 
@@ -76,11 +76,11 @@
 - `GetAccountsAsync() -> ReminderAccount(UserId, Time, Handled, TimeZoneId)`: accounts with settings, a zone and a device
 - `ClaimAsync(ReminderAccount, DateOnly) -> bool`, `GetUnfinishedAsync(userId, DateOnly)`, `GetDevicesAsync(userId)`
 
-- [ ] **Step 1: Write failing tests.** First device creates 20:00; registering again keeps the time and handled date; first device after the time marks today handled; `Moving_the_time_later_allows_another_today`; moving it earlier does not send today; two overlapping claims give one `true`; a claim after the time changed gives `false`; an endpoint moves between accounts; the eleventh device drops the one unseen longest; removing someone else's endpoint does nothing; deleting the user deletes both tables' rows; `Identity_updates_do_not_undo_the_time_zone`.
-- [ ] **Step 2:** Run the filter. Expected: FAIL.
-- [ ] **Step 3: Implement**, then `dotnet ef migrations add DailyReminders`. Check that it only creates tables.
-- [ ] **Step 4:** Run the filter. Expected: PASS.
-- [ ] **Step 5:** Commit `feat(api): store reminder settings and devices`.
+- [x] **Step 1: Write failing tests.** First device creates 20:00; registering again keeps the time and handled date; first device after the time marks today handled; `Moving_the_time_later_allows_another_today`; moving it earlier does not send today; two overlapping claims give one `true`; a claim after the time changed gives `false`; an endpoint moves between accounts; the eleventh device drops the one unseen longest; removing someone else's endpoint does nothing; deleting the user deletes both tables' rows; `Identity_updates_do_not_undo_the_time_zone`.
+- [x] **Step 2:** Run the filter. Expected: FAIL.
+- [x] **Step 3: Implement**, then `dotnet ef migrations add DailyReminders`. Check that it only creates tables.
+- [x] **Step 4:** Run the filter. Expected: PASS.
+- [x] **Step 5:** Commit `feat(api): store reminder settings and devices`.
 
 ### Task 3: Sending and the schedule
 
@@ -91,11 +91,11 @@
 - `IPushSender.SendAsync(PushDevice, PushText, CancellationToken) -> PushResult` (`Sent`, `Gone`, `Retry`, `Refused`); never throws except on cancellation
 - `ReminderRunner.RunAsync(DateTimeOffset now, CancellationToken)`
 
-- [ ] **Step 1: Write failing tests.** Keys: a real pair works; missing, short, mismatched pair and a subject that is neither `mailto:` nor `https:` each give a problem. Sender, with a fake HTTP handler: 201 `Sent`, 404 and 410 `Gone`, 429 and 503 and a timeout `Retry`, 400 and 403 `Refused`; headers `TTL`, `Urgency: high`, `Topic: daily-reminder`; the token is reused within the hour. Runner: due and unfinished sends to every device; finished sends nothing but claims; `A_second_run_sends_nothing`; `Gone` drops the device; `Retry` is tried 3 times; `One_failure_does_not_stop_the_others`.
-- [ ] **Step 2:** Run the filter. Expected: FAIL.
-- [ ] **Step 3: Implement.** Claims run one by one, then sends run in parallel. The service logs a failed pass and carries on.
-- [ ] **Step 4:** Run the filter. Expected: PASS.
-- [ ] **Step 5:** Commit `feat(api): send daily reminders`.
+- [x] **Step 1: Write failing tests.** Keys: a real pair works; missing, short, mismatched pair and a subject that is neither `mailto:` nor `https:` each give a problem. Sender, with a fake HTTP handler: 201 `Sent`, 404 and 410 `Gone`, 429 and 503 and a timeout `Retry`, 400 and 403 `Refused`; headers `TTL`, `Urgency: high`, `Topic: daily-reminder`; the token is reused within the hour. Runner: due and unfinished sends to every device; finished sends nothing but claims; `A_second_run_sends_nothing`; `Gone` drops the device; `Retry` is tried 3 times; `One_failure_does_not_stop_the_others`.
+- [x] **Step 2:** Run the filter. Expected: FAIL.
+- [x] **Step 3: Implement.** Claims run one by one, then sends run in parallel. The service logs a failed pass and carries on.
+- [x] **Step 4:** Run the filter. Expected: PASS.
+- [x] **Step 5:** Commit `feat(api): send daily reminders`.
 
 ### Task 4: Routes
 
@@ -103,18 +103,18 @@
 
 **Interfaces, produces:** the four routes in the spec's table. `503 {"error":"Reminders aren't available right now."}` on `POST /reminders/device` without keys.
 
-- [ ] **Step 1: Write failing tests.** `401` and the missing header on each route; `available: false` without keys and with malformed keys, while `/healthz` and `/auth/me` still work; add, read, change time, remove; `confirm: true` sends once and reports `sent`; without it nothing is sent; `Refuses_addresses_that_are_not_push_services` (http, a port, an IP address, `localhost`, `push.apple.com.evil.com`, user info, too long); bad keys, zone and time give `400`.
-- [ ] **Step 2:** Run the filter. Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4:** Run the filter. Expected: PASS.
-- [ ] **Step 5:** Commit `feat(api): reminder routes`.
+- [x] **Step 1: Write failing tests.** `401` and the missing header on each route; `available: false` without keys and with malformed keys, while `/healthz` and `/auth/me` still work; add, read, change time, remove; `confirm: true` sends once and reports `sent`; without it nothing is sent; `Refuses_addresses_that_are_not_push_services` (http, a port, an IP address, `localhost`, `push.apple.com.evil.com`, user info, too long); bad keys, zone and time give `400`.
+- [x] **Step 2:** Run the filter. Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4:** Run the filter. Expected: PASS.
+- [x] **Step 5:** Commit `feat(api): reminder routes`.
 
 ### Task 5: Server setup and full check
 
-- [ ] **Step 1:** Add to `docs/vps-deploy-steps.md`: create the pair, add the three `Vapid__` values, restart, keep the pair. Update `.env.example`.
-- [ ] **Step 2:** Update SCHEMA §2.1 and §2.5, ADR-0004, and the API part of `CLAUDE.md`.
-- [ ] **Step 3:** Run `dotnet test` in `src/api` and `node src/scriptable/test/server.mjs` against a running API. Expected: PASS.
-- [ ] **Step 4:** Commit `docs: reminder setup`, push, and mark the API pull request ready.
+- [x] **Step 1:** Add to `docs/vps-deploy-steps.md`: create the pair, add the three `Vapid__` values, restart, keep the pair. Update `.env.example`.
+- [x] **Step 2:** Update SCHEMA §2.1 and §2.5, ADR-0004, and the API part of `CLAUDE.md`.
+- [x] **Step 3:** Run `dotnet test` in `src/api` and `node src/scriptable/test/server.mjs` against a running API. Expected: PASS.
+- [x] **Step 4:** Commit `docs: reminder setup`, push, and mark the API pull request ready.
 
 ### Task 6: Service worker script
 

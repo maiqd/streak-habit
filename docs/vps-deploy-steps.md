@@ -267,6 +267,29 @@ Leave firecrawl running.
 
 ---
 
+## Turn on daily reminders
+
+Reminders need a key pair that identifies Streak to Apple, Google and the other push services. Without it the API runs normally and reminders stay off. On the VPS, this creates the pair and adds it to `.env` without showing the private key:
+
+```bash
+cd /opt/streak
+grep -c '^Vapid__PublicKey=..*' .env   # must print 0; otherwise the keys are already there, so stop
+umask 077
+openssl ecparam -name prime256v1 -genkey -noout -out vapid.pem
+b64url() { base64 -w0 | tr '+/' '-_' | tr -d '='; }
+{
+  echo
+  echo "Vapid__PublicKey=$(openssl ec -in vapid.pem -pubout -outform DER 2>/dev/null | tail -c 65 | b64url)"
+  echo "Vapid__PrivateKey=$(openssl ec -in vapid.pem -outform DER 2>/dev/null | tail -c +8 | head -c 32 | b64url)"
+  echo "Vapid__Subject=https://habit.datmai.net"
+} >> .env
+rm vapid.pem
+docker compose up -d --wait
+docker compose logs streak-api | grep "Reminders are off"   # prints nothing when the keys work
+```
+
+You can do this before or after deploying the version with reminders. Keep the pair: with a new one, every device has to subscribe again. `.env` is the only copy, so save it somewhere safe.
+
 ## What `deploy.yml` still needs from you
 
 The workflow SSHs in and runs `cd /opt/streak`, edits `IMAGE_TAG` in `.env`, then `docker compose pull` and `up --wait`. Create `/opt/streak` first. Manual **Deploy** still works. Auto deploy on `master` uses the API path filter above. The VPS job still needs a `production` Environment approval after you configure required reviewers.

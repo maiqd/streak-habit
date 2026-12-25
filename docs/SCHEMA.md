@@ -22,9 +22,7 @@ App-specific additions on `ApplicationUser`:
 
 | Column | Type | Notes |
 |---|---|---|
-| `TimeZoneId` | `nvarchar(64)`, nullable | IANA timezone id; used to decide the user's local "day boundary" (see PRD §9, Day boundary). |
-| `RemindersEnabled` | `bit`, default `0` | Whether the user has opted into push reminders. |
-| `ReminderTime` | `time`, nullable | Local time-of-day to check "did they log today" and send a reminder if not. |
+| `TimeZoneId` | `nvarchar(64)`, nullable | IANA timezone id; used to time reminders (see PRD §9, Day boundary). Refreshed by sync and by devices with reminders on. `PropertySaveBehavior.Ignore`, like `SyncVersion`. |
 | `CreatedAt` | `datetime2` | Account creation timestamp. |
 | `SyncVersion` | `bigint`, default `0` | Monotonic counter, incremented atomically by the server on every accepted `POST /sync`. Powers the optimistic-concurrency check that prevents a stale device flush from overwriting newer changes (ADR-0002) — never set from client input. |
 
@@ -85,14 +83,23 @@ One row per device/browser a user has enabled reminders on (ADR-0004 — subscri
 |---|---|---|
 | `Id` | `uniqueidentifier` PK | |
 | `UserId` | `string(450)` FK → `AspNetUsers.Id` | |
-| `Endpoint` | `nvarchar(500)` | The push service URL returned by `pushManager.subscribe()`. |
+| `Endpoint` | `nvarchar(2048)` | The push service URL returned by `pushManager.subscribe()`. |
 | `P256dh` | `nvarchar(200)` | Public key from the subscription, used to encrypt the push payload. |
 | `Auth` | `nvarchar(100)` | Auth secret from the subscription. |
-| `DeviceLabel` | `nvarchar(100)`, nullable | Optional human-readable label (e.g. "iPhone — Safari"). |
 | `CreatedAt` | `datetime2` | |
-| `LastSeenAt` | `datetime2` | Updated whenever the subscription is confirmed still valid (e.g. on `pushsubscriptionchange` re-registration). |
+| `LastSeenAt` | `datetime2` | Updated whenever the device registers again. At 10 devices, the one unseen longest makes room for a new one. |
 
 **Constraints:** unique index `UX_PushSubscriptions_Endpoint` — a given browser subscription endpoint is only ever stored once.
+
+### 2.5a `ReminderSettings`
+
+One row per account that has ever set up reminders. Reminders are on for a device when it has a row in `PushSubscriptions`. This is a separate table because Identity's user updates write every column and could undo `LastHandledDate`.
+
+| Column | Type | Notes |
+|---|---|---|
+| `UserId` | `string(450)` PK, FK → `AspNetUsers.Id` | Cascades. |
+| `Time` | `time` | Local time of the daily reminder. Starts at 20:00. |
+| `LastHandledDate` | `date`, nullable | The last local day that was checked, sent or not. Set before sending, so a restart never sends twice. |
 
 ### 2.6 `AspNetUserPasskeys` (Identity built-in, .NET 10+)
 

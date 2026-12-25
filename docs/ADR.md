@@ -88,8 +88,8 @@ Reminders are core to the product's value ("don't forget today"), but browsers d
 Implement reminders via Web Push:
 - Generate one VAPID keypair for the app; the public key ships to the client, the private key stays server-side.
 - The client subscribes via `pushManager.subscribe(...)` after an explicit, contextual permission prompt (not on cold app load), and sends the resulting subscription to the backend.
-- A server-side scheduled job checks, per user, whether they've logged today; if not and it's near their reminder time, it sends an encrypted push via a .NET Web Push library (e.g. the `WebPush` or `Lib.Net.Http.WebPush` NuGet package) using the stored subscription and the VAPID private key. "Near their reminder time" uses `AspNetUsers.TimeZoneId`/`ReminderTime`.
-- Every subscribed device of the user receives the reminder (no "primary device"). Notifications use a shared `tag` so duplicates collapse, and the job skips the user entirely once any device has logged today.
+- A server-side scheduled job checks, per user, whether any habit is still unfinished today (amended 2026-12-25; it was "whether they've logged today"); if so and it's near their reminder time, it sends an encrypted push via a .NET Web Push library (e.g. the `WebPush` or `Lib.Net.Http.WebPush` NuGet package) using the stored subscription and the VAPID private key. "Near their reminder time" uses `AspNetUsers.TimeZoneId` and `ReminderSettings.Time`.
+- Every subscribed device of the user receives the reminder (no "primary device"). Notifications use a shared `tag` so duplicates collapse, and the job skips the user when every habit is finished. Each day is claimed before sending, so it is sent at most once (amended 2026-12-25).
 - The service worker implements `push` (show notification) and `notificationclick` (focus/open the app) event handlers.
 - The service worker also handles `pushsubscriptionchange` to re-subscribe and re-register with the backend when a subscription rotates.
 

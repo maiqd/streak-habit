@@ -13,14 +13,14 @@ src/api/                         # .NET modular monolith
   Streak.Modules.Persistence/    # EF Core + one SQLite file, migrations
   Streak.Modules.Identity/       # Password auth (cookies + token API)
   Streak.Modules.Sync/           # GET /sync, POST /sync, merge rules
-  Streak.Modules.Reminders/      # Shell
+  Streak.Modules.Reminders/      # Daily reminder (Web Push)
   Streak.Api.Tests/
 src/web/                         # Svelte + Vite SPA
 src/scriptable/                  # iPhone widget, one script for the Scriptable app
 docs/                            # PRD, ADR, schema, specs, guides, deploy examples
 ```
 
-One process, one SQLite database. Persistence owns the file and migrations. Reminders is an empty module shell until its slice lands.
+One process, one SQLite database. Persistence owns the file and migrations. Reminders sends the daily reminder and stays off until push keys are set.
 
 ## iPhone widget
 
