@@ -262,6 +262,48 @@ namespace Streak.Modules.Persistence.Migrations
                     b.ToTable("Entries");
                 });
 
+            modelBuilder.Entity("Streak.Modules.Persistence.PushSubscription", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Auth")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Endpoint")
+                        .IsRequired()
+                        .HasMaxLength(2048)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("LastSeenAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("P256dh")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Endpoint")
+                        .IsUnique()
+                        .HasDatabaseName("UX_PushSubscriptions_Endpoint");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("PushSubscriptions");
+                });
+
             modelBuilder.Entity("Streak.Modules.Persistence.RefreshToken", b =>
                 {
                     b.Property<Guid>("Id")
@@ -295,6 +337,22 @@ namespace Streak.Modules.Persistence.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("RefreshTokens");
+                });
+
+            modelBuilder.Entity("Streak.Modules.Persistence.ReminderSettings", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly?>("LastHandledDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<TimeOnly>("Time")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("ReminderSettings");
                 });
 
             modelBuilder.Entity("Streak.Modules.Persistence.Subject", b =>
@@ -413,6 +471,24 @@ namespace Streak.Modules.Persistence.Migrations
                     b.HasOne("Streak.Modules.Persistence.Subject", null)
                         .WithMany()
                         .HasForeignKey("UserId", "SubjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Streak.Modules.Persistence.PushSubscription", b =>
+                {
+                    b.HasOne("Streak.Modules.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Streak.Modules.Persistence.ReminderSettings", b =>
+                {
+                    b.HasOne("Streak.Modules.Identity.ApplicationUser", null)
+                        .WithOne()
+                        .HasForeignKey("Streak.Modules.Persistence.ReminderSettings", "UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

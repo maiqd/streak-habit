@@ -11,9 +11,10 @@ public sealed class ApplicationUserConfiguration : IEntityTypeConfiguration<Appl
     public void Configure(EntityTypeBuilder<ApplicationUser> builder)
     {
         builder.Property(x => x.CreatedAt).IsRequired();
-        builder.Property(x => x.TimeZoneId).HasMaxLength(SyncConstants.MaxTimeZoneIdLength);
-        // Identity updates write every column, so a sign-in overlapping a sync would restore an old version.
-        // Only ExecuteUpdate may change it.
+        // Identity updates write every column, so a sign-in overlapping a sync would restore old values.
+        // Only ExecuteUpdate may change these two.
+        builder.Property(x => x.TimeZoneId).HasMaxLength(SyncConstants.MaxTimeZoneIdLength)
+            .Metadata.SetAfterSaveBehavior(PropertySaveBehavior.Ignore);
         builder.Property(x => x.SyncVersion).HasDefaultValue(0L)
             .Metadata.SetAfterSaveBehavior(PropertySaveBehavior.Ignore);
     }
