@@ -75,7 +75,7 @@ Each tap action is named `habit|day|on` or `habit|day|off`. The script applies i
 
 Running the script inside Scriptable asks for email and password, sends them once to `/auth/token`, and keeps only the tokens, in the Keychain. The same menu has Preview, Sync now, and Sign out. Signing out sends unsent ticks, revokes the token, and deletes the file and the tokens. It warns before anything unsent is lost, also when switching accounts.
 
-A refresh token works once, and iOS can wake several widgets together. A lock in the Keychain lets one of them refresh while the others wait for its result.
+A refresh token is replaced on each use, and iOS can wake several widgets together. A lock in the Keychain lets one of them refresh while the others wait for its result.
 
 ## When something is wrong
 
@@ -100,6 +100,6 @@ iOS picks the time. The script asks for 30 minutes from now, 18:00, or 00:01, wh
 
 ## Known limits
 
-- A lost answer to a refresh ends the sign-in. Unsent ticks are kept. A short grace period for the old token on the server would fix it.
+- A lost answer to a refresh ends the sign-in only if the widget can't reach the server again within 24 hours (amended 2026-12-27; see the password auth spec). Unsent ticks are kept.
 - The tokens give full access to the account, as any sign-in does. They end after 90 days without use.
 - Pasted scripts don't update themselves, so the API must stay compatible with old ones.

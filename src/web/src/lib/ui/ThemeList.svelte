@@ -5,7 +5,7 @@ import { paintAppearance } from '../theme/appearance'
   import { builtInThemes } from '../theme/builtin'
   import { getActiveTheme, installTheme, listThemes, setActiveTheme, uninstallTheme } from '../theme/registry'
 
-  let { storage, onchange }: { storage: Storage; onchange?: () => void } = $props()
+  let { storage, locked = false, onchange }: { storage: Storage; locked?: boolean; onchange?: () => void } = $props()
   const MAX = 200_000
   let rev = $state(0) // bumped after every storage change so the derived lists re-read
   const themes = $derived.by(() => { void rev; return listThemes(storage) })
@@ -105,7 +105,8 @@ import { paintAppearance } from '../theme/appearance'
 
 {#if adding}
   <Sheet title="Add a theme" onclose={() => { adding = false; errors = [] }}>
-    <label class="drop"><b>Install from file</b><span>.json, up to 200 KB</span><input type="file" aria-label="Install from file" accept="application/json,.json" onchange={fromFile} /></label>
+    {#if locked}<p class="locked">Themes can't be added while your saved data has a problem. Fix that on the home screen first.</p>{/if}
+    <label class="drop" class:off={locked}><b>Install from file</b><span>.json, up to 200 KB</span><input type="file" aria-label="Install from file" accept="application/json,.json" disabled={locked} onchange={fromFile} /></label>
     <p class="or">or</p>
     <label class="url">Theme URL <input type="url" bind:value={url} placeholder="https://example.com/theme.json" /></label>
     {#if errors.length}
@@ -113,7 +114,7 @@ import { paintAppearance } from '../theme/appearance'
     {/if}
     <div class="actions">
       <button onclick={() => { adding = false; errors = [] }}>Cancel</button>
-      <button class="primary" onclick={fromUrl}>Install from URL</button>
+      <button class="primary" disabled={locked} onclick={fromUrl}>Install from URL</button>
     </div>
   </Sheet>
 {/if}
@@ -138,6 +139,8 @@ import { paintAppearance } from '../theme/appearance'
   .drop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 96px; border: 2px dashed var(--ring); border-radius: 18px; color: var(--text-muted); cursor: pointer; text-align: center; }
   .drop b { color: var(--text); }
   .drop input { max-width: 100%; margin-top: 4px; font-size: 13px; }
+  .drop.off, .actions button:disabled { opacity: 0.5; cursor: not-allowed; }
+  .locked { margin: 0; }
   .or { margin: 0; text-align: center; color: var(--text-muted); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; }
   .url { display: flex; flex-direction: column; gap: 4px; }
   .url input { font: inherit; min-height: 48px; padding: 0 16px; border-radius: 14px; border: 1.5px solid var(--ring); background: var(--bg-1); color: var(--text); width: 100%; box-sizing: border-box; }

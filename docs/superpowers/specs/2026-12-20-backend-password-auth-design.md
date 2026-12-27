@@ -76,7 +76,7 @@ New EF migration on the shared SQLite database:
 - Default Identity tables (`AspNetUsers`, roles, claims, logins, tokens, and the .NET 10 passkey table Identity scaffolds).
 - `ApplicationUser : IdentityUser` adds `CreatedAt` (UTC). `UserName` is set to the normalized email so Identity’s username key stays unique.
 - `EmailConfirmed` is set `true` on register.
-- `RefreshTokens`: `Id` (GUID), `UserId`, `TokenHash` (SHA-256 of the raw refresh token), `ExpiresAt`, `CreatedAt`, `RevokedAt` nullable. Unique index on `TokenHash`. Index on `UserId`.
+- `RefreshTokens`: `Id` (GUID), `UserId`, `TokenHash` (SHA-256 of the raw refresh token), `ExpiresAt`, `CreatedAt`, `RevokedAt` nullable, `ParentId` nullable (the token it replaced). Unique index on `TokenHash`. Index on `UserId`.
 
 Out of this migration: `TimeZoneId`, `RemindersEnabled`, `ReminderTime`, `SyncVersion`, `Subjects`, `Entries`, `PushSubscriptions`. Those land with sync and reminders.
 
@@ -140,6 +140,7 @@ Same-site (`habit.datmai.net` and `api.habit.datmai.net` under `datmai.net`) let
 
 - PWA: after register or login, closing and reopening the installed app keeps the user signed in for 90 days of activity. Each authenticated `/auth/me` (app open, Settings) slides the cookie.
 - Native later: store refresh token in the platform secure store. Access JWT expires in 15 minutes; the client calls `/auth/token/refresh`. Each successful refresh issues a new refresh token, revokes the previous one, and sets the new refresh expiry to now + 90 days.
+- Lost answers (added 2026-12-27): a replaced refresh token keeps working for 24 hours, but only until one of its replacements is used or signed out. Otherwise a device that never received the answer would be signed out. Each refresh token stores the one it replaced in `ParentId`. The cost is that a stolen old token also works in that window. Signing out ends the token, its replacements, and others issued for the same lost answer.
 - Sign out ends the session immediately.
 - Changing `SecurityStamp` (future password change) invalidates cookies. This slice has no password-change endpoint.
 
@@ -202,7 +203,7 @@ Lockout: Identity defaults (lock after repeated failures). Locked account login 
 - CORS preflight from `https://habit.datmai.net` allows credentials and `X-Streak-Request`.
 - Token register/login: JSON tokens, **no** auth `Set-Cookie`.
 - `/auth/me` with Bearer access token: `200`.
-- Refresh rotates: old refresh token then `401`; new pair works.
+- Refresh rotates: the new pair works, and the old refresh token gets `401` once the new one is used, after 24 hours, or after sign-out.
 - Token logout revokes refresh.
 - Startup fails when JWT signing key is missing.
 

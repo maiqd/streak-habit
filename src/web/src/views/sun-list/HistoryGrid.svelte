@@ -10,7 +10,10 @@
   const start = $derived(addDays(mondayOf(today), -7 * (WEEKS - 1)))
   // Column-major: one column per Monday-start week, Monday at the top. Newest week is on the right.
   let scroller = $state<HTMLElement>()
-  $effect(() => { if (scroller) scroller.scrollLeft = scroller.scrollWidth })
+  $effect(() => {
+    void today // a new week adds a column at midnight
+    if (scroller) scroller.scrollLeft = scroller.scrollWidth
+  })
   const days = $derived(Array.from({ length: WEEKS * 7 }, (_, i) => addDays(start, i)))
 </script>
 

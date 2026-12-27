@@ -2,7 +2,7 @@
   import { addSubject, dismissNudge, deleteSubject, editSubject, markSeen, moveSubject, setAmount, spendFire, toggleToday } from '../lib/domain/actions'
   import { shouldShowNudge } from '../lib/domain/transfer'
   import type { LocalDate } from '../lib/domain/types'
-  import { downloadExport } from '../lib/exportDownload'
+  import { downloadExport, EXPORT_FAILED } from '../lib/exportDownload'
   import { router } from '../lib/router.svelte'
   import type { createStore } from '../lib/store.svelte'
   import AmountSheet from '../lib/ui/AmountSheet.svelte'
@@ -45,6 +45,7 @@
   const fireDate = $derived(sheet?.kind === 'fire' ? sheet.date : '')
   const target = $derived(store.vm.habits.find((h) => h.subject.id === sheetId))
 
+  let exportError = $state('')
   let toast = $state<{ text: string; canUndo: boolean } | null>(null)
   // Runs a write, then compares banked fires before and after (via the view model) to detect an earned fire.
   function write(id: string, text: string | null, update: Parameters<typeof store.dispatch>[0]) {
@@ -100,7 +101,7 @@
   </div>
 {/if}
 {#if !store.loadError && shouldShowNudge(store.doc, store.now)}
-  <ExportNudge onExport={() => downloadExport(store)} onDismiss={() => store.dispatch((d, n) => dismissNudge(d, n))} />
+  <ExportNudge error={exportError} onExport={() => (exportError = downloadExport(store) ? '' : EXPORT_FAILED)} onDismiss={() => store.dispatch((d, n) => dismissNudge(d, n))} />
 {/if}
 <View vm={store.vm} {actions} {openId} {toast} warn={getWarn(storage)} />
 

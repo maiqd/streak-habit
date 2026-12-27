@@ -37,6 +37,11 @@ describe('buildViewModel', () => {
     expect(c.amountLabel).toBeNull()
     expect(q.completion).toBeCloseTo(2 / 3)
   })
+  it('amountLabel never rounds an unfinished amount up to the goal', () => {
+    let doc = addSubject(newDoc(now), { name: 'q', type: 'quantity', goal: 3 }, now)
+    const label = (value: number) => buildViewModel(setAmount(doc, doc.subjects[0].id, value, now).doc, now).habits[0].amountLabel
+    expect([2.95, 2.99, 2.9, 0.05, 3].map(label)).toEqual(['2.95 of 3', '2.99 of 3', '2.9 of 3', '0.05 of 3', '3.0 of 3'])
+  })
   describe('streak at risk', () => {
     const yesterday = new Date(2026, 11, 8, 10), evening = new Date(2026, 11, 9, 19)
     const withStreak = () => {
