@@ -5,6 +5,7 @@
   import HabitRow from './HabitRow.svelte'
   import LaptopLayout from './LaptopLayout.svelte'
   import SunHero from './SunHero.svelte'
+  import PausedGroup from '../shared/PausedGroup.svelte'
 
   export interface ViewProps {
     vm: ViewModel
@@ -93,7 +94,7 @@
   </header>
   <div class="hero"><SunHero progress={vm.habits.length ? vm.progress : 0.3} {collapsed} /></div>
   <div bind:this={sentinel} aria-hidden="true"></div>
-  {#if vm.habits.length === 0}
+  {#if vm.habits.length === 0 && vm.paused.length === 0}
     <div class="empty">
       <h1>{vm.headline}</h1>
       <p>Pick one small thing. Tap it once a day. Watch the sun rise.</p>
@@ -116,6 +117,7 @@
         onAmount={() => actions.openAmount(h.subject.id)} onIncrement={() => actions.increment(h.subject.id)} onFires={actions.fires} onEdit={() => actions.edit(h.subject.id)} onLegend={actions.legend} />
     {/each}
   </ul>
+  <PausedGroup habits={vm.paused} onOpen={actions.edit} />
   </div>
   {#if wide && openHabit}
     <LaptopLayout habit={openHabit} today={vm.today} onToggle={() => actions.toggleToday(openHabit.subject.id)} onSpend={(d) => actions.spendFire(openHabit.subject.id, d)} onLegend={actions.legend} />

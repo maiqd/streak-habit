@@ -5,8 +5,13 @@ import type { HabitVM } from '../../lib/viewModel'
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const WORD: Record<DayStatus, string> = {
-  done: 'done', fire: 'covered by a fire', 'today-open': 'today, not done yet', missed: 'missed',
+  done: 'done', fire: 'covered by a fire', 'today-open': 'today, not done yet', missed: 'missed', paused: 'paused',
   future: 'upcoming', 'before-start': 'before this habit started',
+}
+
+export function shortDate(date: LocalDate): string {
+  const [, m, d] = date.split('-').map(Number)
+  return `${d} ${MONTHS[m - 1]}`
 }
 
 export function dayLabel(date: LocalDate, status: DayStatus, canSpend = false): string {

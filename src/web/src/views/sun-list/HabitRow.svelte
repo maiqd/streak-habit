@@ -69,6 +69,7 @@
   .strip .done { background: var(--accent); }
   .strip .fire { border: 2px solid var(--accent); }
   .strip .today-open { border: 1.5px dashed var(--accent); }
+  .strip .paused { border-radius: 0; background: linear-gradient(var(--text-muted), var(--text-muted)) center / 100% 2px no-repeat; }
   .strip .before-start, .strip .future { opacity: 0.35; }
   .strip .done { animation: pop 400ms ease-out; }
   @keyframes pop { 50% { transform: scale(1.5); } }

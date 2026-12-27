@@ -8,6 +8,7 @@
     { status: 'fire', text: 'Covered by a fire' },
     { status: 'today-open', text: 'Today, not done yet' },
     { status: 'missed', text: 'Missed (tap it to spend a fire, if you have one)' },
+    { status: 'paused', text: 'Paused (your streak waits)' },
     { status: 'future', text: 'Upcoming' },
   ]
 </script>

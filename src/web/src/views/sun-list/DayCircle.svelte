@@ -25,6 +25,8 @@
   .done { background: color-mix(in srgb, var(--accent) calc(var(--i) * 100%), transparent); }
   .fire { border: 2px solid var(--accent); }
   .today-open { border: 2px dashed var(--accent); }
+  /* An outline with a short bar, so it differs from a missed day by shape too. */
+  .paused { border: 1.5px solid var(--text-muted); background: linear-gradient(var(--text-muted), var(--text-muted)) center / 40% 2px no-repeat; }
   .missed { background: var(--track); }
   .future { background: var(--track); opacity: 0.5; }
   :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }

@@ -26,12 +26,11 @@ async function register(name) {
 }
 
 const { email, token } = await register('widget')
-const pull = async () => (await fetch(`${API}/sync`, { headers: { Authorization: `Bearer ${token}` } })).json()
-const { accountId } = await pull()
+const pull = async (as = token) => (await fetch(`${API}/sync`, { headers: { Authorization: `Bearer ${as}` } })).json()
 
-async function push(subjects, entries) {
-  const { syncVersion } = await pull()
-  const r = await post('/sync', { schemaVersion: 1, accountId, baseVersion: syncVersion, timeZoneId: null, subjects, entries }, token)
+async function push(subjects, entries, as = token) {
+  const { accountId, syncVersion } = await pull(as)
+  const r = await post('/sync', { schemaVersion: 1, accountId, baseVersion: syncVersion, timeZoneId: null, subjects, entries }, as)
   assert.equal(r.status, 200, JSON.stringify(r.json))
 }
 
@@ -235,6 +234,20 @@ await check('preview, sync now, and sign out, which removes everything', async (
   assert.equal(p.previews, 1)
   assert(!p.files.size && !p.keys.has(TOKENS))
   assert(p.requests.includes('POST /auth/token/logout'))
+})
+
+await check('paused habits are left out, and an account with only paused ones explains itself', async () => {
+  const other = await register('paused')
+  const pauses = [{ from: daysAgo(3), to: null }]
+  await push([{ ...subject('read', 'Read', 0), pauses }, subject('walk', 'Walk', 1)], [], other.token)
+  p.answers = [{ fields: [other.email, password] }, -1]
+  await p.run({ app: true })
+  const w = await p.run()
+  assert(shows(w, 'Walk') && !shows(w, 'Read'))
+  await push([{ ...subject('walk', 'Walk', 1), pauses, updatedAt: justNow() }], [], other.token)
+  assert(shows(await p.run(), 'Resume a habit at habit.datmai.net'))
+  p.answers = ['Sign out']
+  await p.run({ app: true })
 })
 
 await check('an account without habits explains itself', async () => {

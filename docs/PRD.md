@@ -52,6 +52,7 @@ Primarily a single user (or a small handful of people, each with their own priva
 - Users can edit a subject's name, unit, and goal after creation. Type is not editable after creation. A goal change applies from that day forward; past days keep the goal they were judged by, so streaks don't change retroactively.
 - Users can delete a subject (with confirmation), which removes all its history on every device (soft-deleted and synced, ADR-0012).
 - Users can reorder subjects (move up/down).
+- Users can pause a subject and resume it later. A pause starts today and runs until the user resumes it; there is no limit. Paused subjects move to a "Paused" group at the bottom of every layout and are left out of the day's counts.
 
 ### 7.2 Daily logging
 - Check subjects: single tap marks today done/undone.
@@ -64,6 +65,7 @@ Primarily a single user (or a small handful of people, each with their own priva
 - Grid cell intensity for quantity subjects scales relative to the maximum value logged in the **trailing 60 days** (not all-time), so one outlier day doesn't visually flatten future entries.
 - Current streak and best-ever streak are both displayed per subject.
 - A day counts toward the streak if: a check subject was marked done, a quantity subject's value is greater than 0 (or ≥ goal, if a goal is set), or the day was covered by a fire.
+- A paused day that was not logged neither breaks the streak nor adds to it, and can't be covered by a fire. A day logged before pausing still counts.
 
 ### 7.4 Fires
 - Every full 5-day streak banks 1 fire, up to a maximum of 3 per subject. Spending a fire is final. Fires are derived from the entry history rather than stored (ADR-0012).
@@ -89,7 +91,7 @@ Primarily a single user (or a small handful of people, each with their own priva
 - Users can opt in to a daily reminder if any subject is unfinished at a time they choose. The time is per account, the on/off switch per device. It needs an account.
 - Reminders are delivered via Web Push so they work even when the app is closed, on supported platforms.
 - Users can disable reminders at any time.
-- Every subscribed device of the user gets the reminder, at most once a day, and nothing is sent when every subject is finished (ADR-0004).
+- Every subscribed device of the user gets the reminder, at most once a day, and nothing is sent when every subject is finished or paused (ADR-0004).
 - With reminders on, the installed app icon shows the number of unfinished subjects from the reminder time until the day ends, where the platform supports it (ADR-0011).
 
 ### 7.9 Appearance
@@ -102,7 +104,8 @@ Primarily a single user (or a small handful of people, each with their own priva
 - Ticks work offline and are sent later. The widget says when it needs a new sign-in or has not synced for three days.
 - Home Screen widgets come in small, medium and large, with the app's layouts and built-in themes. If not every habit fits, unfinished ones come first.
 - Lock Screen widgets are view-only and show how many habits are done. The names of the remaining habits can be hidden there.
-- Not in the widget: exact amounts, spending fires, and adding, editing or reordering habits.
+- Paused habits are left out of the widget. When every habit is paused, it says so.
+- Not in the widget: exact amounts, spending fires, pausing, and adding, editing or reordering habits.
 
 ## 8. Non-Functional Requirements
 
@@ -132,7 +135,6 @@ The device decides the calendar day: each entry's date is the local date where i
 ## 11. Open Questions
 
 - Should there be a limit on the number of subjects per user, given grid rendering cost?
-- Do we need a "pause" state for a subject (e.g. traveling, injured) that doesn't break a streak but also doesn't require fires?
 
 ## 12. Future Considerations (explicitly out of scope now)
 

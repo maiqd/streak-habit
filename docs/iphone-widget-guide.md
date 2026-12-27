@@ -41,10 +41,12 @@ The widget can be blank for a moment when it is new.
 - **Tap a habit** to tick it. Tap again to untick.
 - **Habits with an amount** are set to the goal, or to 1 if there is no goal. Unticking brings back the amount from before. An amount you typed in the app can't be removed from the widget.
 - **A flame in the circle** means a fire covers today. Tapping it does nothing.
+- **A short bar** among the past days means the habit was paused that day.
+- **Paused habits are not shown.** When every habit is paused, the widget says "All paused". Resume them in the app.
 - **"+2 more"** means not every habit fits. Unfinished habits come first.
 - **A small crossed-out cloud** means a tick is saved on the phone and still has to be sent. You can keep ticking offline.
 
-To type an exact amount, spend a fire, or change your habits, open the app.
+To type an exact amount, spend a fire, pause a habit, or change your habits, open the app.
 
 ## Choose a look
 
@@ -81,6 +83,7 @@ const NAMES_ON_LOCK_SCREEN = true
 | A tick from another device is missing | iOS decides when widgets refresh. Wait, or run the script in Scriptable and choose **Sync now**. |
 | "Not synced" | There was no sync for three days. Run the script in Scriptable to see why. |
 | "One moment" | The phone was locked while the widget refreshed. It comes back by itself. |
+| A paused habit is shown as unfinished, or its streak is 0 | The script is from before pausing existed. Your streak is safe in the app. [Update the script](#update-it). |
 | The widget stays blank or shows an error | Check that **Script** is set and Scriptable is up to date, then remove the widget and add it again. |
 
 ## Update it

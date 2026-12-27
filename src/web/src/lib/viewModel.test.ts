@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addSubject, deleteSubject, moveSubject, newDoc, setAmount, toggleToday } from './domain/actions'
+import { addSubject, deleteSubject, moveSubject, newDoc, pauseSubject, setAmount, toggleToday } from './domain/actions'
 import { buildViewModel } from './viewModel'
 
 const now = new Date(2026, 11, 9, 10)
@@ -41,6 +41,18 @@ describe('buildViewModel', () => {
     let doc = addSubject(newDoc(now), { name: 'q', type: 'quantity', goal: 3 }, now)
     const label = (value: number) => buildViewModel(setAmount(doc, doc.subjects[0].id, value, now).doc, now).habits[0].amountLabel
     expect([2.95, 2.99, 2.9, 0.05, 3].map(label)).toEqual(['2.95 of 3', '2.99 of 3', '2.9 of 3', '0.05 of 3', '3.0 of 3'])
+  })
+  it('paused habits are kept apart and left out of every count', () => {
+    let doc = newDoc(now)
+    for (const n of ['a', 'b', 'c']) doc = addSubject(doc, { name: n, type: 'check' }, now)
+    const [a, b, c] = doc.subjects.map((s) => s.id)
+    doc = pauseSubject(toggleToday(toggleToday(doc, a, now).doc, b, now).doc, b, now) // b was done today, then paused
+    const vm = buildViewModel(doc, now)
+    expect(vm.habits.map((h) => h.subject.id)).toEqual([a, c])
+    expect(vm.paused.map((h) => [h.subject.id, h.pausedSince, h.state.streak])).toEqual([[b, '2026-12-09', 1]])
+    expect([vm.progress, vm.headline]).toEqual([0.5, 'One down.'])
+    const all = buildViewModel(pauseSubject(pauseSubject(doc, a, now), c, now), now)
+    expect([all.habits.length, all.paused.length, all.headline, all.atRisk]).toEqual([0, 3, 'All paused.', []])
   })
   describe('streak at risk', () => {
     const yesterday = new Date(2026, 11, 8, 10), evening = new Date(2026, 11, 9, 19)

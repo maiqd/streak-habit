@@ -45,6 +45,12 @@ describe('export / parseImport', () => {
   it('rejects an entry dated year 1000', () => expect(parse(doc([sub('a')], [ent('e', 'a', '1000-01-01')])).ok).toBe(false))
   it('rejects an impossible calendar date', () => expect(parse(doc([sub('a')], [ent('e', 'a', '2026-02-30')])).ok).toBe(false))
   it('rejects a goalHistory from before 2000', () => expect(parse(doc([sub('a', { goalHistory: [{ from: '1999-12-31', goal: 5 }] })])).ok).toBe(false))
+  it('keeps pauses, and refuses malformed ones', () => {
+    const d = doc([sub('a', { pauses: [{ from: '2026-12-01', to: '2026-12-03' }, { from: '2026-12-08', to: null }] })])
+    expect(parse(d)).toEqual({ ok: true, doc: d })
+    for (const pauses of [null, {}, [null], [{ from: '1999-12-31', to: null }], [{ from: '2026-12-01' }], [{ from: '2026-12-01', to: 'x' }]])
+      expect(parse(doc([sub('a', { pauses: pauses as never })])).ok, JSON.stringify(pauses)).toBe(false)
+  })
   it('rejects a subject created before 2000', () => expect(parse(doc([sub('a', { createdAt: '1000-01-01T12:00:00Z' })])).ok).toBe(false))
   it('rejects a negative entry value with a clear error', () => {
     const r = parse(doc([sub('a')], [ent('e', 'a', '2026-12-01', { value: -1 })]))

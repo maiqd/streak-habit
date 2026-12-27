@@ -36,6 +36,9 @@ function goalOn(subject, date) {
   return best ? best.goal : null
 }
 
+// The day of resuming (to) is not paused.
+const isPaused = (subject, date) => (subject.pauses || []).some(p => p.from <= date && (p.to == null || date < p.to))
+
 // entries: this habit's entries only.
 function deriveHabit(subject, entries, today) {
   const start = toLocalDate(new Date(subject.createdAt))
@@ -54,7 +57,7 @@ function deriveHabit(subject, entries, today) {
   const status = date => {
     if (date < start) return "before-start"
     if (date > today) return "future"
-    return kind(date) ?? (date === today ? "today-open" : "missed")
+    return kind(date) ?? (isPaused(subject, date) ? "paused" : date === today ? "today-open" : "missed")
   }
 
   let streak = 0
@@ -70,7 +73,7 @@ function deriveHabit(subject, entries, today) {
           streak++
         } else streak = 0
       } else if (k === "done") streak++
-      else if (d < today) streak = 0
+      else if (d < today && !isPaused(subject, d)) streak = 0
       if (k && streak > 0 && streak % 5 === 0) bank = Math.min(3, bank + 1)
       best = Math.max(best, streak)
     }
@@ -342,6 +345,7 @@ let riskCount = 0
 let headline = ""
 let summary = ""
 let waiting = false
+let allPaused = false
 
 const isDone = h => h.done
 const streakOf = h => h.streak
@@ -353,8 +357,10 @@ function prepare(state, now) {
   const today = toLocalDate(now)
   // Like the app: from 18:00, an open habit with a running streak is at risk.
   const evening = now.getHours() >= 18
-  HABITS = state.subjects
-    .filter(s => s.deletedAt == null)
+  const live = state.subjects.filter(s => s.deletedAt == null)
+  // Paused habits are resumed in the app, so there is nothing to do for them here.
+  HABITS = live
+    .filter(s => !isPaused(s, today))
     .sort((a, b) => a.sortOrder - b.sortOrder)
     .map(s => {
       const d = deriveHabit(s, state.entries.filter(e => e.subjectId === s.id), today)
@@ -373,6 +379,7 @@ function prepare(state, now) {
     })
   openHabits = HABITS.filter(h => !h.done)
   total = HABITS.length
+  allPaused = !total && live.length > 0
   doneCount = total - openHabits.length
   progress = total ? HABITS.reduce((n, h) => n + h.completion, 0) / total : 0
   riskCount = HABITS.filter(h => h.risk).length
@@ -554,6 +561,12 @@ function dots(parent, h, count, size, gap, radius, after) {
   const accent = new Color(theme.light.accent)
   const days = [...h.past.slice(-(count - 1)), h.done ? "done" : h.fire ? "fire" : "today-open"]
   days.forEach((d, i) => {
+    if (d === "paused") {
+      // A short bar: the streak waits.
+      c.setFillColor(quiet())
+      c.fillRect(new Rect(i * (size + gap), size / 2 - 1, size, 2))
+      return
+    }
     // Filled: done. Thick outline: covered by a fire. Thin outline: today, not done yet.
     const line = d === "fire" ? 1.6 : d === "today-open" ? 1 : 0
     const p = new Path()
@@ -1201,6 +1214,7 @@ function draw(family) {
   if (state.problem?.kind === "sign-in") return message(family, "Sign in again", `Open Scriptable and run this script.${unsent}`)
   if (state.problem && now.getTime() - state.syncedAt > 3 * DAY) return message(family, "Not synced", `No sync for 3 days. Open Scriptable and run this script.${unsent}`)
   prepare(state, now)
+  if (allPaused) return message(family, "All paused", "Resume a habit at habit.datmai.net and it will show up here.")
   if (!total) return message(family, "Add a habit", "Add your first habit at habit.datmai.net and it will show up here.")
 
   const w = family.startsWith("accessory") ? lock(family) : LAYOUTS[layout](family)

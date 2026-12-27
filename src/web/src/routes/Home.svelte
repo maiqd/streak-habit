@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { addSubject, dismissNudge, deleteSubject, editSubject, markSeen, moveSubject, setAmount, spendFire, toggleToday } from '../lib/domain/actions'
+  import { addSubject, dismissNudge, deleteSubject, editSubject, markSeen, moveSubject, pauseSubject, resumeSubject, setAmount, spendFire, toggleToday } from '../lib/domain/actions'
   import { shouldShowNudge } from '../lib/domain/transfer'
   import type { LocalDate } from '../lib/domain/types'
   import { downloadExport, EXPORT_FAILED } from '../lib/exportDownload'
@@ -43,7 +43,7 @@
   let sheet = $state<Sheet | null>(null)
   const sheetId = $derived(sheet && 'id' in sheet ? sheet.id : undefined)
   const fireDate = $derived(sheet?.kind === 'fire' ? sheet.date : '')
-  const target = $derived(store.vm.habits.find((h) => h.subject.id === sheetId))
+  const target = $derived([...store.vm.habits, ...store.vm.paused].find((h) => h.subject.id === sheetId))
 
   let exportError = $state('')
   let toast = $state<{ text: string; canUndo: boolean } | null>(null)
@@ -127,6 +127,8 @@
     }}
     onDelete={() => { store.dispatch((d, n) => deleteSubject(d, target.subject.id, n)); closeSheet() }}
     onMove={(dir) => void store.dispatch((d, n) => moveSubject(d, target.subject.id, dir, n))}
+    onPause={() => void store.dispatch((d, n) => pauseSubject(d, target.subject.id, n))}
+    onResume={() => void store.dispatch((d, n) => resumeSubject(d, target.subject.id, n))}
     onSpend={(date) => actions.spendFire(target.subject.id, date)}
     onLegend={actions.legend}
   />

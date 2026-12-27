@@ -1,5 +1,5 @@
 import { newDoc, round2 } from './actions'
-import type { Entry, GoalChange, StreakDoc, Subject } from './types'
+import type { Entry, GoalChange, Pause, StreakDoc, Subject } from './types'
 
 export interface Rows { subjects: Subject[]; entries: Entry[] }
 export interface ServerState extends Rows { accountId: string; syncVersion: number }
@@ -58,6 +58,12 @@ function wireGoals(history: GoalChange[]): GoalChange[] {
     })
 }
 
+function wirePauses(pauses: Pause[]): Pause[] {
+  const byStart = new Map<string, Pause>()
+  for (const p of pauses) if ((p.to == null || p.to > p.from) && !byStart.has(p.from)) byStart.set(p.from, { from: p.from, to: p.to })
+  return [...byStart.values()].sort((a, b) => (a.from < b.from ? -1 : 1))
+}
+
 // Never cut an emoji in half: the server rejects broken characters.
 const clip = (text: string, max: number) => text.slice(0, max).replace(/[\uD800-\uDBFF]$/, '')
 const MAX_SORT = 1_000_000_000
@@ -69,6 +75,8 @@ export function toPushBody(doc: StreakDoc, sent: Rows, timeZoneId: string | null
     subjects: sent.subjects.map((s) => ({
       id: s.id, name: clip(s.name, 60), type: s.type, unit: s.unit == null ? null : clip(s.unit, 12), goalHistory: wireGoals(s.goalHistory),
       sortOrder: Math.max(-MAX_SORT, Math.min(MAX_SORT, Math.round(s.sortOrder))), createdAt: s.createdAt, updatedAt: s.updatedAt, deletedAt: s.deletedAt,
+      // A row without the field was saved before this app knew pauses. Leaving it out makes the server keep its own.
+      ...(s.pauses ? { pauses: wirePauses(s.pauses) } : {}),
     })),
     entries: sent.entries.map((e) => ({
       id: e.id, subjectId: e.subjectId, date: e.date, value: e.value == null ? null : round2(e.value), isFireFilled: e.isFireFilled,

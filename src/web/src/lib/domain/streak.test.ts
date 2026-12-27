@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import vectors from '../../../test-vectors/streak.json'
-import { canSpendFire, deriveHabit } from './streak'
+import { canSpendFire, deriveHabit, isPaused } from './streak'
 import type { Entry, Subject } from './types'
 
 const subj = (v: { type: string; goalHistory: unknown[]; createdAt: string }): Subject =>
@@ -37,12 +37,25 @@ describe('canSpendFire', () => {
     const e = ents([...Array.from({ length: 10 }, (_, i) => ({ date: d(i + 1), value: 5, isFireFilled: false })), { date: d(11), value: 2, isFireFilled: false }])
     expect(canSpendFire(q, e, d(11), d(12))).toBe(false)
   })
+  it('false for a paused day, true for a day missed before the pause', () => {
+    const s = { ...subj(check), pauses: [{ from: d(12), to: null }] }
+    expect(canSpendFire(s, run(1, 10), d(12), d(14))).toBe(false)
+    expect(canSpendFire(s, run(1, 10), d(11), d(14))).toBe(true)
+  })
   it('false for a day with a live check entry', () => {
     expect(canSpendFire(subj(check), run(1, 11), d(11), d(12))).toBe(false)
   })
   it('true for a day that has only a tombstone', () => {
     const e = [...run(1, 10), { ...ents([{ date: d(11), value: 1, isFireFilled: false }])[0], id: 't', deletedAt: '2026-12-11T13:00:00Z' }]
     expect(canSpendFire(subj(check), e, d(11), d(12))).toBe(true)
+  })
+})
+
+describe('isPaused', () => {
+  it('covers the first day but not the day of resuming', () => {
+    const s = { ...subj(check), pauses: [{ from: d(3), to: d(5) }, { from: d(8), to: null }] }
+    expect([2, 3, 4, 5, 7, 8, 30].map((n) => isPaused(s, d(n)))).toEqual([false, true, true, false, false, true, true])
+    expect(isPaused(subj(check), d(3))).toBe(false)
   })
 })
 

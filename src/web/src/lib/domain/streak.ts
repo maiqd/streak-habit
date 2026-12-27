@@ -1,7 +1,7 @@
 import { addDays, toLocalDate } from './dates'
-import type { Entry, LocalDate, Subject } from './types'
+import type { Entry, LocalDate, Pause, Subject } from './types'
 
-export type DayStatus = 'done' | 'fire' | 'missed' | 'today-open' | 'future' | 'before-start'
+export type DayStatus = 'done' | 'fire' | 'missed' | 'today-open' | 'paused' | 'future' | 'before-start'
 export interface HabitState {
   streak: number; best: number; fires: number; todayDone: boolean
   status(date: LocalDate): DayStatus
@@ -13,6 +13,10 @@ export function goalOn(subject: Subject, date: LocalDate): number | null {
   for (const g of subject.goalHistory) if (g.from <= date && (!best || g.from > best.from)) best = g
   return best ? best.goal : null
 }
+
+export const pauseOn = (subject: Subject, date: LocalDate): Pause | null =>
+  subject.pauses?.find((p) => p.from <= date && (p.to == null || date < p.to)) ?? null
+export const isPaused = (subject: Subject, date: LocalDate): boolean => pauseOn(subject, date) != null
 
 function build(subject: Subject, entries: Entry[], today: LocalDate, extraFire?: LocalDate) {
   const start = toLocalDate(new Date(subject.createdAt))
@@ -33,7 +37,7 @@ function build(subject: Subject, entries: Entry[], today: LocalDate, extraFire?:
   const status = (date: LocalDate): DayStatus => {
     if (date < start) return 'before-start'
     if (date > today) return 'future'
-    return kind(date) ?? (date === today ? 'today-open' : 'missed')
+    return kind(date) ?? (isPaused(subject, date) ? 'paused' : date === today ? 'today-open' : 'missed')
   }
 
   let streak = 0, best = 0, bank = 0, bankOk = true
@@ -44,7 +48,7 @@ function build(subject: Subject, entries: Entry[], today: LocalDate, extraFire?:
       if (k === 'fire') {
         if (bank > 0) { bank--; streak++ } else { bankOk = false; streak = 0 }
       } else if (k === 'done') streak++
-      else if (d < today) streak = 0
+      else if (d < today && !isPaused(subject, d)) streak = 0
       if (k && streak > 0 && streak % 5 === 0) bank = Math.min(3, bank + 1)
       best = Math.max(best, streak)
     }

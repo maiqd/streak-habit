@@ -1,6 +1,7 @@
-import { fireEvent, render, screen, within } from '@testing-library/svelte'
-import { describe, expect, it } from 'vitest'
-import { addSubject, newDoc } from '../lib/domain/actions'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/svelte'
+import { flushSync } from 'svelte'
+import { afterEach, describe, expect, it } from 'vitest'
+import { addSubject, newDoc, pauseSubject } from '../lib/domain/actions'
 import { saveDoc, STORAGE_KEY } from '../lib/domain/persistence'
 import type { Entry } from '../lib/domain/types'
 import { createStore } from '../lib/store.svelte'
@@ -11,6 +12,8 @@ const mem = (init: Record<string, string> = {}): Storage => {
   const m = new Map(Object.entries(init))
   return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => void m.set(k, String(v)), removeItem: (k) => void m.delete(k), clear: () => m.clear(), key: () => null, get length() { return m.size } }
 }
+
+afterEach(cleanup)
 
 describe('Home', () => {
   it('shows Welcome once; dismissing marks onboarding seen', async () => {
@@ -60,6 +63,43 @@ describe('Home', () => {
       expect(r.container.querySelector('[data-layout]')?.getAttribute('data-layout'), layout).toBe(layout)
       r.unmount(); st.dispose()
     }
+  })
+  describe.each(['sun-list', 'fire-list', 'tile-grid', 'focus', 'heat-rows'] as Layout[])('%s: pausing', (layout) => {
+    const now = new Date(2026, 11, 9, 12)
+    const open = (names: string[]) => {
+      const storage = mem()
+      setLayout(storage, layout)
+      let doc = newDoc(now)
+      for (const name of names) doc = addSubject(doc, { name, type: 'check' }, now)
+      saveDoc(storage, { ...doc, onboardingSeen: true })
+      const store = createStore(storage, () => now)
+      return { store, ...render(Home, { store, storage }) }
+    }
+    it('pause from the story moves the habit to the Paused group, and resume brings it back', async () => {
+      const { store, unmount } = open(['Read', 'Walk'])
+      await fireEvent.click(screen.getByRole('button', { name: layout === 'sun-list' || layout === 'focus' ? 'Read, edit' : 'Read' }))
+      await fireEvent.click(screen.getByRole('button', { name: 'Pause' }))
+      expect(screen.getByText('Paused since 9 Dec')).toBeInTheDocument()
+      await fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+      const group = screen.getByRole('list', { name: 'Paused' })
+      expect(screen.queryByRole('button', { name: /^Read, mark/ })).toBeNull()
+      expect(screen.getByRole('button', { name: /^Walk, mark/ })).toBeInTheDocument()
+      await fireEvent.click(within(group).getByRole('button', { name: 'Read, paused since 9 Dec' }))
+      await fireEvent.click(screen.getByRole('button', { name: 'Resume' }))
+      expect(screen.getByRole('button', { name: 'Pause' })).toBeInTheDocument()
+      expect(screen.queryByRole('list', { name: 'Paused' })).toBeNull()
+      expect(store.doc.subjects[0].pauses).toEqual([])
+      unmount(); store.dispose()
+    })
+    it('all paused: says so instead of asking for a first habit', () => {
+      const { store, unmount } = open(['Read'])
+      store.dispatch((d, n) => pauseSubject(d, d.subjects[0].id, n))
+      flushSync()
+      expect(screen.getByRole('heading', { name: 'All paused.' })).toBeInTheDocument()
+      expect(screen.getByRole('list', { name: 'Paused' })).toBeInTheDocument()
+      expect(screen.queryByText(/Pick one small thing/)).toBeNull()
+      unmount(); store.dispose()
+    })
   })
   it.each(['fire-list', 'tile-grid', 'heat-rows'] as Layout[])('%s: a missed day is repaired from the habit sheet', async (layout) => {
     const now = new Date(2026, 11, 9, 12), created = new Date(2026, 10, 20)
