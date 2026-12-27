@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status:** Spec approved 2026-12-28. In progress.
+**Status:** Spec approved 2026-12-28. Built.
 
 **Goal:** Let someone pause a habit so its streak waits, with no fires spent and no reminders, until they resume it.
 
@@ -76,9 +76,9 @@
 
 **Interfaces, produces:** `interface Pause { from: LocalDate; to: LocalDate | null }`; `Subject.pauses?: Pause[]`; `DayStatus` gains `'paused'`; `isPaused(subject: Subject, date: LocalDate): boolean` in `streak.ts`.
 
-- [ ] Vectors: `pause-mid-streak` (5 done, 3 paused, 2 done: streak 7, fires 1); `pause-running` (streak unchanged, today `paused`); `done-then-paused` (day `done`); `resume-then-miss` (streak 0); `miss-before-pause` (day `missed`, streak 0); `fire-before-pause` (the fire day counts); `fire-across-pause` (3 done, pause, 2 done: fires 1); `two-pauses`; `goal-not-met-while-paused` (day `paused`).
-- [ ] Implement: `status` returns `kind(date) ?? (isPaused ? 'paused' : …)`. In the walk, an empty past day resets the streak only when it is not paused. `canSpendFire` is false on a paused day.
-- [ ] Run the web and widget rule tests: they pass. Commit.
+- [x] Vectors: `pause-mid-streak` (5 done, 3 paused, 2 done: streak 7, fires 1); `pause-running` (streak unchanged, today `paused`); `done-then-paused` (day `done`); `resume-then-miss` (streak 0); `miss-before-pause` (day `missed`, streak 0); `fire-before-pause` (the fire day counts); `fire-across-pause` (3 done, pause, 2 done: fires 1); `two-pauses`; `goal-not-met-while-paused` (day `paused`).
+- [x] Implement: `status` returns `kind(date) ?? (isPaused ? 'paused' : …)`. In the walk, an empty past day resets the streak only when it is not paused. `canSpendFire` is false on a paused day.
+- [x] Run the web and widget rule tests: they pass. Commit.
 
 ### Task 4: Pause and resume, sync, import
 
@@ -86,29 +86,29 @@
 
 **Interfaces, produces:** `pauseSubject(doc, sid, now): StreakDoc`; `resumeSubject(doc, sid, now): StreakDoc`. Both return the same doc when there is nothing to do.
 
-- [ ] Tests, actions: pausing adds `{ from: today, to: null }`; pausing twice changes nothing; resuming sets `to` to today; `resume on or before the first day removes the pause`; pausing again on the day of resuming reopens the last pause, so starts stay unique; `moves past a paused habit`.
-- [ ] Tests, sync: `toPushBody` sorts pauses, drops ones with `to <= from` or a repeated `from`, and `leaves pauses out when the row has none`.
-- [ ] Tests, import: a file without `pauses` imports; one with a malformed pause is refused with the existing subject message.
-- [ ] Implement, run, commit.
+- [x] Tests, actions: pausing adds `{ from: today, to: null }`; pausing twice changes nothing; resuming sets `to` to today; `resume on or before the first day removes the pause`; pausing again on the day of resuming reopens the last pause, so starts stay unique; `moves past a paused habit`.
+- [x] Tests, sync: `toPushBody` sorts pauses, drops ones with `to <= from` or a repeated `from`, and `leaves pauses out when the row has none`.
+- [x] Tests, import: a file without `pauses` imports; one with a malformed pause is refused with the existing subject message.
+- [x] Implement, run, commit.
 
 ### Task 5: The app's screens
 
 **Files:** Modify `viewModel.ts`, `HabitStory.svelte`, `Home.svelte`, `Legend.svelte`, `labels.ts`, `DayCircle.svelte`, the five views, `ViewChrome.svelte`. Create `views/shared/PausedGroup.svelte`. Test: each view's test, `viewModel.test.ts`, `sheets.test.ts`, `Home.test.ts`.
 
-**Interfaces, produces:** `ViewModel.paused: PausedVM[]`, where `PausedVM = HabitVM & { since: LocalDate }`. `ViewModel.habits` no longer holds paused habits, so the sun, headline, counts, at risk and icon number need no change of their own.
+**Interfaces, produces:** `ViewModel.paused: HabitVM[]` and `HabitVM.pausedSince: LocalDate | null`. `ViewModel.habits` no longer holds paused habits, so the sun, headline, counts, at risk and icon number need no change of their own.
 
-- [ ] Tests: a paused habit is in `paused` only, also when it was done today; headline `All paused.` when only paused habits are left; every layout shows the group and no tick circle for it; tapping a row opens the story; `all paused` shows no "Add a habit" screen; the story shows `Pause` with "Your streak waits until you resume." or `Resume` with "Paused since 28 Dec".
-- [ ] Day label `paused`. The circle is an outline with a short bar. Legend text: "Paused (your streak waits)".
-- [ ] `Home` looks in both lists when it opens a story or a fire sheet.
-- [ ] Implement, run `npm test` and `npm run check`, look at all five layouts in light and dark, commit.
+- [x] Tests: a paused habit is in `paused` only, also when it was done today; headline `All paused.` when only paused habits are left; every layout shows the group and no tick circle for it; tapping a row opens the story; `all paused` shows no "Add a habit" screen; the story shows `Pause` with "Your streak waits until you resume." or `Resume` with "Paused since 28 Dec".
+- [x] Day label `paused`. The circle is an outline with a short bar. Legend text: "Paused (your streak waits)".
+- [x] `Home` looks in both lists when it opens a story or a fire sheet.
+- [x] Implement, run `npm test` and `npm run check`, look at all five layouts in light and dark, commit.
 
 ### Task 6: The widget and the documents
 
 **Files:** Modify `widget.src.js`, `docs/iphone-widget-guide.md`, PRD §7.1, §7.3, §7.8, §7.10 and §11, ADR-0012, CLAUDE.md. Test: `widget.test.mjs`.
 
-- [ ] Tests: paused habits are in neither the list nor the counts; all paused shows "All paused" and "Resume a habit at habit.datmai.net."
-- [ ] Implement in `prepare` and `draw`, run `build.mjs`, run the widget tests.
-- [ ] The guide says that an older script shows a paused habit as unfinished with a broken streak, and how to update it. Commit. **End of the second pull request.**
+- [x] Tests: paused habits are in neither the list nor the counts; all paused shows "All paused" and "Resume a habit at habit.datmai.net."
+- [x] Implement in `prepare` and `draw`, run `build.mjs`, run the widget tests.
+- [x] The guide says that an older script shows a paused habit as unfinished with a broken streak, and how to update it. Commit. **End of the second pull request.**
 
 ## By hand, after both are live (Dat)
 

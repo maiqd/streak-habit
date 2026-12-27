@@ -137,6 +137,17 @@ describe('toPushBody', () => {
       goalHistory: [{ from: '2026-12-01', goal: 2.56 }, { from: '2026-12-02', goal: 3 }, { from: '2026-12-03', goal: null }] })
     expect(b.entries[0].value).toBe(2.56)
   })
+  it('sorts pauses and drops ones the server would refuse', () => {
+    const pauses = [{ from: '2026-12-08', to: null }, { from: '2026-12-01', to: '2026-12-03' }, { from: '2026-12-01', to: null }, { from: '2026-12-05', to: '2026-12-05' }]
+    const d = bound([sub('s', { pauses }), sub('q', { pauses: [] })], [], { dirtySubjects: ['s', 'q'] })
+    const [s, q] = toPushBody(d, pendingRows(d), null).subjects
+    expect(s.pauses).toEqual([{ from: '2026-12-01', to: '2026-12-03' }, { from: '2026-12-08', to: null }])
+    expect(q.pauses).toEqual([])
+  })
+  it('leaves pauses out when the row has none, so the server keeps its own', () => {
+    const d = bound([sub('s')], [], { dirtySubjects: ['s'] })
+    expect('pauses' in toPushBody(d, pendingRows(d), null).subjects[0]).toBe(false)
+  })
   it('never cuts an emoji in half', () => {
     const d = bound([sub('s', { name: 'n'.repeat(59) + '🔥' })], [], { dirtySubjects: ['s'] })
     expect(toPushBody(d, pendingRows(d), null).subjects[0].name).toBe('n'.repeat(59))

@@ -1,6 +1,6 @@
 import { toLocalDate } from './dates'
-import { canSpendFire, goalOn } from './streak'
-import type { Entry, GoalChange, LocalDate, StreakDoc, Subject, SubjectType, UndoToken } from './types'
+import { canSpendFire, goalOn, isPaused } from './streak'
+import type { Entry, GoalChange, LocalDate, Pause, StreakDoc, Subject, SubjectType, UndoToken } from './types'
 
 const DAY = 86400000
 const id = () => crypto.randomUUID()
@@ -57,12 +57,38 @@ export function deleteSubject(doc: StreakDoc, sid: string, now: Date): StreakDoc
   }
 }
 
+const setPauses = (doc: StreakDoc, sid: string, pauses: Pause[], now: Date): StreakDoc =>
+  mapSubject(doc, sid, (s) => ({ ...s, pauses, updatedAt: now.toISOString() }))
+
+export function pauseSubject(doc: StreakDoc, sid: string, now: Date): StreakDoc {
+  const s = doc.subjects.find((x) => x.id === sid)
+  const today = toLocalDate(now)
+  if (!s || isPaused(s, today)) return doc
+  // A pause that ended today, or that starts or ends later because the device changed time zones, goes on from its start.
+  const past = (s.pauses ?? []).filter((p) => p.to != null && p.to < today)
+  const recent = (s.pauses ?? []).filter((p) => p.to == null || p.to >= today)
+  const from = [today, ...recent.map((p) => p.from)].sort()[0]
+  return setPauses(doc, sid, [...past, { from, to: null }], now)
+}
+
+export function resumeSubject(doc: StreakDoc, sid: string, now: Date): StreakDoc {
+  const s = doc.subjects.find((x) => x.id === sid)
+  const today = toLocalDate(now)
+  const ahead = (p: Pause) => p.to == null || p.to > today
+  if (!s?.pauses?.some(ahead)) return doc
+  // Today is not paused, so a pause that started today (or later, after a time zone change) leaves nothing.
+  return setPauses(doc, sid, s.pauses.map((p) => (ahead(p) ? { ...p, to: today } : p)).filter((p) => p.to == null || p.to > p.from), now)
+}
+
 export function moveSubject(doc: StreakDoc, sid: string, direction: 'up' | 'down', now: Date): StreakDoc {
   const live = doc.subjects.filter((s) => s.deletedAt == null).sort((a, b) => a.sortOrder - b.sortOrder)
   const i = live.findIndex((s) => s.id === sid)
-  const other = live[i + (direction === 'up' ? -1 : 1)]
-  if (i < 0 || !other) return doc
-  const me = live[i], iso = now.toISOString()
+  if (i < 0) return doc
+  const me = live[i], iso = now.toISOString(), today = toLocalDate(now)
+  // Paused habits are shown in a group of their own, so the neighbour is the next one in the same group.
+  const rest = direction === 'up' ? live.slice(0, i).reverse() : live.slice(i + 1)
+  const other = rest.find((s) => isPaused(s, today) === isPaused(me, today))
+  if (!other) return doc
   // Two devices can hand out the same position; swapping equal numbers would do nothing.
   if (new Set(live.map((s) => s.sortOrder)).size !== live.length) {
     const order = live.map((s) => s.id)

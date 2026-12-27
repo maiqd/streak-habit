@@ -31,6 +31,10 @@ function randomHabit(r) {
     goalHistory: amount && r(3) ? [{ from: '2026-11-20', goal: 1 + r(5) }, { from: '2026-12-10', goal: r(4) ? 1 + r(5) : null }] : [],
     createdAt: `2026-11-2${r(9)}T0${r(9)}:00:00.000Z`, updatedAt: '2026-11-20T00:00:00.000Z', deletedAt: null,
   }
+  if (r(3) === 0) {
+    const from = widget.addDays(TODAY, -r(20))
+    subject.pauses = [{ from, to: r(2) ? widget.addDays(from, 1 + r(6)) : null }]
+  }
   const entries = []
   for (let i = 0; i < 34; i++) {
     if (r(5) === 0) continue

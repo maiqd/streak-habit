@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   addSubject, applyUndo, deleteSubject, dismissNudge, editSubject, markSeen, moveSubject, newDoc,
-  parseAmount, purgeTombstones, recordExport, setAmount, spendFire, toggleToday,
+  parseAmount, pauseSubject, purgeTombstones, recordExport, resumeSubject, setAmount, spendFire, toggleToday,
 } from './actions'
 import { goalOn, deriveHabit } from './streak'
 import type { StreakDoc } from './types'
@@ -179,6 +179,34 @@ describe('editSubject', () => {
   })
 })
 
+describe('pauseSubject / resumeSubject', () => {
+  const on = (day: number) => new Date(2026, 11, day, 10)
+  const pauses = (doc: StreakDoc) => doc.subjects[0].pauses
+  it('pauses from today until the day of resuming', () => {
+    const { doc, id } = mk({ name: 'a', type: 'check' })
+    const paused = pauseSubject(doc, id, on(9))
+    expect(pauses(paused)).toEqual([{ from: '2026-12-09', to: null }])
+    expect(paused.subjects[0].updatedAt).toBe(on(9).toISOString())
+    expect(pauseSubject(paused, id, on(10))).toBe(paused)
+    const resumed = resumeSubject(paused, id, on(12))
+    expect(pauses(resumed)).toEqual([{ from: '2026-12-09', to: '2026-12-12' }])
+    expect(resumeSubject(resumed, id, on(12))).toBe(resumed)
+    expect(resumeSubject(doc, id, on(12))).toBe(doc)
+  })
+  it('resume on or before the first day removes the pause', () => {
+    const { doc, id } = mk({ name: 'a', type: 'check' })
+    const paused = pauseSubject(doc, id, on(9))
+    expect(pauses(resumeSubject(paused, id, on(9)))).toEqual([])
+    expect(pauses(resumeSubject(paused, id, on(8)))).toEqual([])
+  })
+  it('pausing again on the day of resuming reopens the last pause, so starts stay unique', () => {
+    const { doc, id } = mk({ name: 'a', type: 'check' })
+    const resumed = resumeSubject(pauseSubject(doc, id, on(9)), id, on(12))
+    expect(pauses(pauseSubject(resumed, id, on(12)))).toEqual([{ from: '2026-12-09', to: null }])
+    expect(pauses(pauseSubject(resumed, id, on(13)))).toEqual([{ from: '2026-12-09', to: '2026-12-12' }, { from: '2026-12-13', to: null }])
+  })
+})
+
 describe('deleteSubject / moveSubject / purge', () => {
   it('deleteSubject tombstones subject and entries and bumps updatedAt', () => {
     const { doc, id } = mk({ name: 'a', type: 'check' })
@@ -199,6 +227,15 @@ describe('deleteSubject / moveSubject / purge', () => {
     expect(down.subjects.find((s) => s.id === b)!.updatedAt).toBe(later.toISOString())
     expect(moveSubject(doc, a, 'up', later)).toBe(doc)
     expect(moveSubject(doc, b, 'down', later)).toBe(doc)
+  })
+  it('moveSubject moves past a paused habit', () => {
+    let doc = newDoc(now)
+    for (const name of ['a', 'b', 'c']) doc = addSubject(doc, { name, type: 'check' }, now)
+    const [a, b, c] = doc.subjects.map((s) => s.id)
+    doc = pauseSubject(doc, b, now)
+    const up = moveSubject(doc, c, 'up', later)
+    expect([...up.subjects].sort((p, q) => p.sortOrder - q.sortOrder).map((s) => s.id)).toEqual([c, b, a])
+    expect(moveSubject(pauseSubject(doc, a, now), c, 'up', later).subjects.map((s) => s.sortOrder)).toEqual([0, 1, 2])
   })
   it('moveSubject renumbers when two habits share a position', () => {
     let d = newDoc(new Date(2026, 0, 1))

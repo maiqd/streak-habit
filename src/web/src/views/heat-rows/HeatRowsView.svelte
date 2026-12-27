@@ -41,5 +41,6 @@
   .heat i { aspect-ratio: 1; border-radius: 3px; background: var(--track); }
   .heat .done { background: var(--accent); }
   .heat .fire { background: color-mix(in srgb, var(--accent) 45%, var(--track)); }
+  .heat .paused { background: linear-gradient(var(--text-muted), var(--text-muted)) center / 100% 2px no-repeat; }
   .heat .today-open { outline: 1.5px dashed var(--ring); outline-offset: -1.5px; }
 </style>

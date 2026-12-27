@@ -125,7 +125,7 @@ export function phone(api, file = 'streak-widget.js') {
 
   const nothing = () => {}
   const methods = (...names) => class { constructor() { for (const n of names) this[n] = nothing } }
-  const DrawContext = class extends methods('setFillColor', 'setStrokeColor', 'setLineWidth', 'addPath', 'fillPath', 'strokePath', 'fillEllipse', 'strokeEllipse') {
+  const DrawContext = class extends methods('setFillColor', 'setStrokeColor', 'setLineWidth', 'addPath', 'fillPath', 'strokePath', 'fillRect', 'fillEllipse', 'strokeEllipse') {
     getImage() {
       return {}
     }

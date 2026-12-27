@@ -6,7 +6,7 @@
   import type { HabitVM } from '../viewModel'
   import Flame from '../../views/sun-list/Flame.svelte'
   import HistoryCalendar from '../../views/sun-list/HistoryCalendar.svelte'
-  import { dayCell } from '../../views/sun-list/labels'
+  import { dayCell, shortDate } from '../../views/sun-list/labels'
   import Sheet from './Sheet.svelte'
 
   const TITLE = 'Habit story'
@@ -14,6 +14,9 @@
   const SPEND_HINT = 'Tap a pale day to cover it with a fire.'
   const STREAK_UNIT = 'day streak'
   const BEST_PREFIX = 'Best'
+  const PAUSE = 'Pause'
+  const RESUME = 'Resume'
+  const PAUSE_HINT = 'Your streak waits until you resume.'
   const DELETE = 'Delete'
   const CONFIRM_DELETE = 'Confirm delete'
   const START_WEEKS = 3
@@ -21,10 +24,11 @@
   const ERR_NAME = 'Give the habit a name'
   const ERR_GOAL = 'Goal must be a number from 0 to 1,000,000'
 
-  let { habit, today, onSave, onDelete, onMove, onClose, onSpend, onLegend }: {
+  let { habit, today, onSave, onDelete, onMove, onPause, onResume, onClose, onSpend, onLegend }: {
     habit: HabitVM; today: LocalDate
     onSave: (input: { name: string; unit: string | null; goal: number | null }) => void
     onDelete: () => void; onMove: (direction: 'up' | 'down') => void; onClose: () => void
+    onPause: () => void; onResume: () => void
     onSpend: (date: LocalDate) => void; onLegend: () => void
   } = $props()
 
@@ -69,6 +73,13 @@
         {#each [0, 1, 2] as i (i)}<Flame lit={i < habit.state.fires} />{/each}
       </span>
     </p>
+    {#if habit.pausedSince}
+      <p class="hint" role="status">Paused since {shortDate(habit.pausedSince)}</p>
+      <button type="button" class="primary" onclick={onResume}>{RESUME}</button>
+    {:else}
+      <button type="button" aria-describedby="pause-hint" onclick={onPause}>{PAUSE}</button>
+      <p class="hint" id="pause-hint">{PAUSE_HINT}</p>
+    {/if}
     <HistoryCalendar {habit} {today} {weeksShown} {onSpend} {onLegend} onEarlier={() => (weeksShown = Math.min(MAX_WEEKS, weeksShown + 1))} />
     {#if canCover}<p class="hint">{SPEND_HINT}</p>{/if}
   </section>

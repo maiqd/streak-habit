@@ -315,6 +315,7 @@ ADR-0002's blob sync with per-row last-write-wins had four gaps: deletes could b
 - **Numerics are doubles.** `Value` and `Goal` are stored as `REAL`, rounded to 2 decimal places on write, and the goal comparison uses that rounding. EF maps them as `double`, not `decimal`, so SQLite can sort and aggregate them.
 - **Export/import goes through sync.** Imported rows keep their own `UpdatedAt`, so an old backup cannot overwrite newer days and the result matches the preview (amended 2026-12-22). They merge via `POST /sync` with `baseVersion`, after a preview-and-confirm step.
 - **One live entry per day, not one row.** The unique index on (`SubjectId`, `Date`) is partial (`WHERE DeletedAt IS NULL`), because clearing a day and logging it again, or a merge that tombstones the losing row, leaves a tombstone and a live row for the same subject and day (amended in phase 1).
+- **Pauses belong to the subject.** A subject carries its list of pauses (`from`, `to`), and the list merges with the subject row, last write wins. Fires and streaks are derived from the entries and the pauses. A pushed subject without the list keeps the stored one, so older apps and widgets can't erase it (amended 2026-12-28).
 
 **Consequences**
 - Deletes and clears merge correctly with no new payload shape, at the cost of a `DeletedAt` filter on queries and a purge job. A device drops any row it has not changed that the server no longer has, so one offline for more than 90 days can only bring back a habit it edited itself (amended 2026-12-22).

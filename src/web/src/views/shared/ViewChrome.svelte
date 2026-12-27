@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte'
   import Toast from '../../lib/ui/Toast.svelte'
+  import PausedGroup from './PausedGroup.svelte'
   import type { ViewProps } from '../sun-list/SunListView.svelte'
 
   // Header (date, settings, add), the toast, and the empty state, shared by the alternative layouts.
@@ -20,7 +21,9 @@
       <button class="icon add" aria-label="Add a habit" onclick={actions.add}>+</button>
     </span>
   </header>
-  {#if vm.habits.length === 0}
+  {#if vm.habits.length === 0 && vm.paused.length > 0}
+    <h1 class="rest">{vm.headline}</h1>
+  {:else if vm.habits.length === 0}
     <div class="empty">
       <h1>{vm.headline}</h1>
       <p>Pick one small thing. Tap it once a day. Watch the fire grow.</p>
@@ -29,6 +32,7 @@
   {:else}
     {@render children()}
   {/if}
+  <PausedGroup habits={vm.paused} onOpen={actions.edit} />
 </main>
 
 {#if shown}
@@ -46,6 +50,7 @@
   .icon svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
   .empty { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; margin-top: 24px; }
   h1 { font-family: var(--font-display); font-size: 46px; line-height: 1; font-weight: 400; margin: 0; }
+  .rest { margin: 24px 4px 0; }
   .empty p { margin: 0; color: var(--text-muted); font-size: 17px; }
   .cta { min-height: 52px; padding: 0 32px; border-radius: 999px; border: 0; background: var(--accent); color: var(--accent-text); font: inherit; font-size: 18px; font-weight: 700; cursor: pointer; }
   :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }

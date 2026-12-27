@@ -500,5 +500,448 @@
    "best": 1,
    "fires": 0
   }
+ },
+ {
+  "name": "pause-mid-streak",
+  "subject": {
+   "type": "check",
+   "goalHistory": [],
+   "pauses": [
+    {
+     "from": "2026-12-06",
+     "to": "2026-12-09"
+    }
+   ],
+   "createdAt": "2026-12-01T12:00:00"
+  },
+  "entries": [
+   {
+    "date": "2026-12-01",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-02",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-03",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-04",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-05",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-09",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-10",
+    "value": 1,
+    "isFireFilled": false
+   }
+  ],
+  "today": "2026-12-10",
+  "expect": {
+   "statuses": {
+    "2026-12-05": "done",
+    "2026-12-06": "paused",
+    "2026-12-08": "paused",
+    "2026-12-09": "done"
+   },
+   "streak": 7,
+   "best": 7,
+   "fires": 1
+  }
+ },
+ {
+  "name": "pause-running",
+  "subject": {
+   "type": "check",
+   "goalHistory": [],
+   "pauses": [
+    {
+     "from": "2026-12-04",
+     "to": null
+    }
+   ],
+   "createdAt": "2026-12-01T12:00:00"
+  },
+  "entries": [
+   {
+    "date": "2026-12-01",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-02",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-03",
+    "value": 1,
+    "isFireFilled": false
+   }
+  ],
+  "today": "2026-12-20",
+  "expect": {
+   "statuses": {
+    "2026-12-03": "done",
+    "2026-12-04": "paused",
+    "2026-12-20": "paused",
+    "2026-12-21": "future"
+   },
+   "streak": 3,
+   "best": 3,
+   "fires": 0
+  }
+ },
+ {
+  "name": "done-then-paused",
+  "subject": {
+   "type": "check",
+   "goalHistory": [],
+   "pauses": [
+    {
+     "from": "2026-12-04",
+     "to": null
+    }
+   ],
+   "createdAt": "2026-12-01T12:00:00"
+  },
+  "entries": [
+   {
+    "date": "2026-12-01",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-02",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-03",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-04",
+    "value": 1,
+    "isFireFilled": false
+   }
+  ],
+  "today": "2026-12-06",
+  "expect": {
+   "statuses": {
+    "2026-12-04": "done",
+    "2026-12-05": "paused",
+    "2026-12-06": "paused"
+   },
+   "streak": 4,
+   "best": 4,
+   "fires": 0
+  }
+ },
+ {
+  "name": "resume-then-miss",
+  "subject": {
+   "type": "check",
+   "goalHistory": [],
+   "pauses": [
+    {
+     "from": "2026-12-04",
+     "to": "2026-12-06"
+    }
+   ],
+   "createdAt": "2026-12-01T12:00:00"
+  },
+  "entries": [
+   {
+    "date": "2026-12-01",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-02",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-03",
+    "value": 1,
+    "isFireFilled": false
+   }
+  ],
+  "today": "2026-12-07",
+  "expect": {
+   "statuses": {
+    "2026-12-05": "paused",
+    "2026-12-06": "missed",
+    "2026-12-07": "today-open"
+   },
+   "streak": 0,
+   "best": 3,
+   "fires": 0
+  }
+ },
+ {
+  "name": "miss-before-pause",
+  "subject": {
+   "type": "check",
+   "goalHistory": [],
+   "pauses": [
+    {
+     "from": "2026-12-05",
+     "to": null
+    }
+   ],
+   "createdAt": "2026-12-01T12:00:00"
+  },
+  "entries": [
+   {
+    "date": "2026-12-01",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-02",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-03",
+    "value": 1,
+    "isFireFilled": false
+   }
+  ],
+  "today": "2026-12-07",
+  "expect": {
+   "statuses": {
+    "2026-12-04": "missed",
+    "2026-12-05": "paused"
+   },
+   "streak": 0,
+   "best": 3,
+   "fires": 0
+  }
+ },
+ {
+  "name": "fire-before-pause",
+  "subject": {
+   "type": "check",
+   "goalHistory": [],
+   "pauses": [
+    {
+     "from": "2026-12-07",
+     "to": null
+    }
+   ],
+   "createdAt": "2026-12-01T12:00:00"
+  },
+  "entries": [
+   {
+    "date": "2026-12-01",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-02",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-03",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-04",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-05",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-06",
+    "value": null,
+    "isFireFilled": true
+   }
+  ],
+  "today": "2026-12-09",
+  "expect": {
+   "statuses": {
+    "2026-12-06": "fire",
+    "2026-12-07": "paused",
+    "2026-12-09": "paused"
+   },
+   "streak": 6,
+   "best": 6,
+   "fires": 0
+  }
+ },
+ {
+  "name": "fire-across-pause",
+  "subject": {
+   "type": "check",
+   "goalHistory": [],
+   "pauses": [
+    {
+     "from": "2026-12-04",
+     "to": "2026-12-07"
+    }
+   ],
+   "createdAt": "2026-12-01T12:00:00"
+  },
+  "entries": [
+   {
+    "date": "2026-12-01",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-02",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-03",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-07",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-08",
+    "value": 1,
+    "isFireFilled": false
+   }
+  ],
+  "today": "2026-12-08",
+  "expect": {
+   "statuses": {
+    "2026-12-04": "paused",
+    "2026-12-07": "done"
+   },
+   "streak": 5,
+   "best": 5,
+   "fires": 1
+  }
+ },
+ {
+  "name": "two-pauses",
+  "subject": {
+   "type": "check",
+   "goalHistory": [],
+   "pauses": [
+    {
+     "from": "2026-12-03",
+     "to": "2026-12-05"
+    },
+    {
+     "from": "2026-12-06",
+     "to": "2026-12-08"
+    }
+   ],
+   "createdAt": "2026-12-01T12:00:00"
+  },
+  "entries": [
+   {
+    "date": "2026-12-01",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-02",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-05",
+    "value": 1,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-08",
+    "value": 1,
+    "isFireFilled": false
+   }
+  ],
+  "today": "2026-12-08",
+  "expect": {
+   "statuses": {
+    "2026-12-03": "paused",
+    "2026-12-05": "done",
+    "2026-12-07": "paused",
+    "2026-12-08": "done"
+   },
+   "streak": 4,
+   "best": 4,
+   "fires": 0
+  }
+ },
+ {
+  "name": "goal-not-met-while-paused",
+  "subject": {
+   "type": "quantity",
+   "goalHistory": [
+    {
+     "from": "2026-12-01",
+     "goal": 5
+    }
+   ],
+   "pauses": [
+    {
+     "from": "2026-12-03",
+     "to": null
+    }
+   ],
+   "createdAt": "2026-12-01T12:00:00"
+  },
+  "entries": [
+   {
+    "date": "2026-12-01",
+    "value": 5,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-02",
+    "value": 5,
+    "isFireFilled": false
+   },
+   {
+    "date": "2026-12-03",
+    "value": 2,
+    "isFireFilled": false
+   }
+  ],
+  "today": "2026-12-04",
+  "expect": {
+   "statuses": {
+    "2026-12-02": "done",
+    "2026-12-03": "paused",
+    "2026-12-04": "paused"
+   },
+   "streak": 2,
+   "best": 2,
+   "fires": 0
+  }
  }
 ]

@@ -21,9 +21,12 @@ const isDay = (v: unknown) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.tes
 const isCreated = (v: unknown) => isTs(v) && toLocalDate(new Date(v as string)) >= MIN_DAY
 const isObj = (v: unknown): v is Row => typeof v === 'object' && v !== null && !Array.isArray(v)
 
+const isPause = (p: unknown) => isObj(p) && isDay(p.from) && (p.to === null || isDay(p.to))
+
 function validSubject(s: unknown): s is Subject {
   return isObj(s) && isStr(s.id) && isStr(s.name) && (s.type === 'check' || s.type === 'quantity') &&
-    Array.isArray(s.goalHistory) && s.goalHistory.every((g) => isObj(g) && isDay(g.from) && (g.goal === null || typeof g.goal === 'number')) && typeof s.sortOrder === 'number' && isCreated(s.createdAt) && isTs(s.updatedAt) && isTsOrNull(s.deletedAt)
+    Array.isArray(s.goalHistory) && s.goalHistory.every((g) => isObj(g) && isDay(g.from) && (g.goal === null || typeof g.goal === 'number')) && typeof s.sortOrder === 'number' &&
+    (s.pauses === undefined || (Array.isArray(s.pauses) && s.pauses.every(isPause))) && isCreated(s.createdAt) && isTs(s.updatedAt) && isTsOrNull(s.deletedAt)
 }
 
 function validEntry(e: unknown): e is Entry {
