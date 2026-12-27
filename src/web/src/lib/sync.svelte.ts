@@ -15,6 +15,8 @@ type Result = { ok: true } | { ok: false; error: string }
 const DEBOUNCE = 2500
 const RETRY = [5_000, 30_000, 120_000, 300_000]
 const MAX_PUSHES = 3
+const POLL = 60_000 // while the app is on screen
+const FOCUS_GAP = 3000 // focus often arrives together with visibilitychange
 // Browsers cap keepalive bodies at 64 KiB in total; anything larger would fail outright.
 const KEEPALIVE_BYTES = 60_000
 
@@ -37,6 +39,7 @@ export function createSync({ store, auth, storage }: { store: ReturnType<typeof 
   let wantPull = false
   let blocked = false // the server refused our rows; wait for a change or the next app open
   let failures = 0
+  let lastPull = 0
   let session = 0 // bumped when the signed-in person may have changed
   let ownAuthChange = false
   let disposed = false
@@ -93,7 +96,8 @@ export function createSync({ store, auth, storage }: { store: ReturnType<typeof 
     if (!store.doc.sync && auth.status === 'unknown') return settle('off')
     if (blocked) return
     if (!doPull && !(store.doc.sync && hasPending())) return
-    settle('syncing')
+    // Checking for changes while up to date is not worth announcing.
+    if (status !== 'idle' || hasPending()) settle('syncing')
     if (doPull && !(await pull())) return
     if (store.doc.sync && !(await push())) return
     failures = 0
@@ -103,6 +107,7 @@ export function createSync({ store, auth, storage }: { store: ReturnType<typeof 
   // True when the doc now matches the server or is waiting for an answer.
   async function pull(): Promise<boolean> {
     const askedFor = owner(), askedIn = session, sync = store.doc.sync
+    lastPull = Date.now()
     const query = sync ? `?accountId=${encodeURIComponent(sync.accountId)}&since=${sync.baseVersion}` : ''
     let state: ServerState | null
     try {
@@ -200,6 +205,14 @@ export function createSync({ store, auth, storage }: { store: ReturnType<typeof 
     if (auth.status === 'unknown' && !store.doc.sync) void auth.refresh()
     else void run(true)
   }
+  // A desktop window beside others stays visible, so visibilitychange never fires for it.
+  function onFocus() {
+    if (Math.abs(Date.now() - lastPull) >= FOCUS_GAP) onOpen()
+  }
+  function poll() {
+    // After a failure the retry timer decides when to ask again.
+    if (document.visibilityState === 'visible' && store.doc.sync && failures === 0) void run(true)
+  }
   function flush() {
     if (!store.doc.sync || !hasPending()) return
     clearTimeout(debounce)
@@ -230,11 +243,14 @@ export function createSync({ store, auth, storage }: { store: ReturnType<typeof 
         cleanup.push(() => target.removeEventListener(type, cb))
       }
       on(document, 'visibilitychange', () => (document.visibilityState === 'hidden' ? flush() : onOpen()))
+      on(window, 'focus', onFocus)
       on(window, 'pagehide', flush)
       on(window, 'online', onOpen)
       // Another tab answered the question. The store's listener, added first, has already loaded its doc.
       on(window, 'storage', () => { if (store.doc.sync) held = null })
+      const polling = setInterval(poll, POLL)
       cleanup.push(
+        () => clearInterval(polling),
         auth.onChange(() => {
           if (ownAuthChange) return
           session++

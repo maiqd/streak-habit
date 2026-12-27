@@ -1,15 +1,31 @@
 <script lang="ts">
+  import { onDestroy } from 'svelte'
   import { registerSW } from 'virtual:pwa-register'
 
+  const CHECK_EVERY = 60 * 60_000
+
   let needRefresh = $state(false)
-  const updateSW = registerSW({ onNeedRefresh: () => (needRefresh = true) })
+  let timer: ReturnType<typeof setInterval> | undefined
+  const updateSW = registerSW({
+    onNeedRefresh: () => (needRefresh = true),
+    // Browsers look for a new version when the page loads, which an installed app left open never does again.
+    onRegisteredSW: (_url, r) => {
+      if (r) timer = setInterval(() => void r.update().catch(() => { /* offline: next hour */ }), CHECK_EVERY)
+    },
+  })
+  function reload() {
+    void updateSW(true)
+    // A page still open from its very first visit has no worker in control, so no handover will reload it.
+    if (navigator.serviceWorker && !navigator.serviceWorker.controller) location.reload()
+  }
+  onDestroy(() => clearInterval(timer))
 </script>
 
 {#if needRefresh}
   <div class="update" role="status">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.5-5.8M20 4v5h-5" /></svg>
     <span>New version available</span>
-    <button onclick={() => updateSW(true)}>Reload</button>
+    <button onclick={reload}>Reload</button>
   </div>
 {/if}
 
