@@ -62,8 +62,28 @@ public sealed class EfSyncStoreTests : IClassFixture<StreakApiFactory>
         Assert.Equal((user, 1L), (state.AccountId, state.SyncVersion));
         var stored = Assert.Single(state.Subjects);
         Assert.Equal(goals, stored.GoalHistory);
-        Assert.Equal(subject with { GoalHistory = stored.GoalHistory }, stored);
+        Assert.Empty(stored.Pauses!);
+        Assert.Equal(subject with { GoalHistory = stored.GoalHistory, Pauses = stored.Pauses }, stored);
         Assert.Equal(entries, state.Entries.OrderBy(e => e.Id));
+    }
+
+    [Fact]
+    public async Task Pauses_are_stored_ended_kept_and_cleared()
+    {
+        var user = await AddUserAsync();
+        async Task<IReadOnlyList<SyncPause>> PausesAfterAsync(long version, int hour, SyncPause[]? pauses)
+        {
+            Assert.NotNull(await PushAsync(user, version, [Subject(updated: At(hour)) with { Pauses = pauses, GoalHistory = [new(Day, 1), new(Day.AddDays(1), 2)] }]));
+            var stored = Assert.Single((await StateAsync(user)).Subjects);
+            Assert.Equal(2, stored.GoalHistory.Count);
+            return stored.Pauses!;
+        }
+        SyncPause old = new(Day.AddDays(-9), Day.AddDays(-7)), running = new(Day, null), ended = new(Day, Day.AddDays(3));
+
+        Assert.Equal([old, running], await PausesAfterAsync(0, 5, [running, old]));
+        Assert.Equal([old, ended], await PausesAfterAsync(1, 6, [old, ended]));
+        Assert.Equal([old, ended], await PausesAfterAsync(2, 7, null));
+        Assert.Empty(await PausesAfterAsync(3, 8, []));
     }
 
     [Fact]

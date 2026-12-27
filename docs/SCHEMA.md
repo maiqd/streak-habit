@@ -53,6 +53,8 @@ Unmodified Identity defaults, reused directly:
 
 Goal changes apply going forward only, so each subject keeps a goal history in `SubjectGoals`: (`UserId`, `SubjectId`, `EffectiveFrom`) as the key, plus a nullable `Goal` (`double`). The history travels with its subject as `goalHistory` and is replaced as a set. A day only counts toward the streak once `Value` reaches the goal in effect that day, if there is one.
 
+Pauses work the same way, in `SubjectPauses`: (`UserId`, `SubjectId`, `StartsOn`) as the key, plus a nullable `EndsOn`. `EndsOn` is the day of resuming and is not paused; null means the pause is running. They travel as `pauses` (`{ from, to }`). A pushed habit without `pauses` comes from an app that does not know about them, so the stored ones are kept; an empty list clears them.
+
 Fires, milestones and best streak are not stored: they are derived from `Entries` (ADR-0012).
 
 **Indexes:** `IX_Subjects_UserId_SortOrder` (composite, supports ordered list retrieval).

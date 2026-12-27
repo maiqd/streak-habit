@@ -420,6 +420,25 @@ namespace Streak.Modules.Persistence.Migrations
                     b.ToTable("SubjectGoals");
                 });
 
+            modelBuilder.Entity("Streak.Modules.Persistence.SubjectPause", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SubjectId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly>("StartsOn")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly?>("EndsOn")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("UserId", "SubjectId", "StartsOn");
+
+                    b.ToTable("SubjectPauses");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
@@ -516,9 +535,20 @@ namespace Streak.Modules.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Streak.Modules.Persistence.SubjectPause", b =>
+                {
+                    b.HasOne("Streak.Modules.Persistence.Subject", null)
+                        .WithMany("Pauses")
+                        .HasForeignKey("UserId", "SubjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Streak.Modules.Persistence.Subject", b =>
                 {
                     b.Navigation("Goals");
+
+                    b.Navigation("Pauses");
                 });
 #pragma warning restore 612, 618
         }

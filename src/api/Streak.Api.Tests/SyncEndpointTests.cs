@@ -65,6 +65,28 @@ public sealed class SyncEndpointTests(StreakApiFactory factory) : IClassFixture<
     }
 
     [Fact]
+    public async Task Pauses_use_the_documented_json()
+    {
+        var (client, account) = await SignUpAsync();
+        const string row = "\"name\":\"Read\",\"type\":\"check\",\"unit\":null,\"goalHistory\":[],\"sortOrder\":0," +
+            "\"createdAt\":\"2026-12-01T01:02:03.456Z\",\"updatedAt\":\"2026-12-01T01:02:03.456Z\",\"deletedAt\":null";
+        var body = $$"""
+            {"schemaVersion":1,"accountId":"{{account}}","baseVersion":0,"entries":[],"subjects":[
+            {"id":"a",{{row}}},
+            {"id":"b",{{row}},"pauses":[{"from":"2026-12-20","to":"2026-12-22"},{"from":"2026-12-28","to":null}]}]}
+            """;
+        var request = Write("/sync", new { });
+        request.Content = new StringContent(body, System.Text.Encoding.UTF8, "application/json");
+
+        Assert.Equal(HttpStatusCode.OK, (await client.SendAsync(request)).StatusCode);
+
+        var subjects = (await client.GetFromJsonAsync<JsonElement>("/sync")).GetProperty("subjects").EnumerateArray()
+            .ToDictionary(s => s.GetProperty("id").GetString()!, s => s.GetProperty("pauses").GetRawText());
+        Assert.Equal("[]", subjects["a"]);
+        Assert.Equal("[{\"from\":\"2026-12-20\",\"to\":\"2026-12-22\"},{\"from\":\"2026-12-28\",\"to\":null}]", subjects["b"]);
+    }
+
+    [Fact]
     public async Task Push_then_get_uses_the_documented_json()
     {
         var (client, account) = await SignUpAsync();

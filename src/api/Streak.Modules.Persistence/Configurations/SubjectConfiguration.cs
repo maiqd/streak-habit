@@ -22,5 +22,7 @@ public sealed class SubjectConfiguration : IEntityTypeConfiguration<Subject>
         builder.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
         builder.HasMany(x => x.Goals).WithOne()
             .HasForeignKey(x => new { x.UserId, x.SubjectId }).OnDelete(DeleteBehavior.Cascade);
+        builder.HasMany(x => x.Pauses).WithOne()
+            .HasForeignKey(x => new { x.UserId, x.SubjectId }).OnDelete(DeleteBehavior.Cascade);
     }
 }

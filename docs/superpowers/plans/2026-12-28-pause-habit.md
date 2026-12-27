@@ -52,13 +52,13 @@
 - `SyncSubject` gets a last parameter `IReadOnlyList<SyncPause>? Pauses = null`
 - Entity `SubjectPause { UserId, SubjectId, StartsOn, EndsOn }`, key (`UserId`, `SubjectId`, `StartsOn`), cascades from its subject; `Subject.Pauses`
 
-- [ ] Tests, validator: a running pause, a finished pause, `[]` and null pass. `to` equal to or before `from`, `from` before 2000-01-01, and two equal `from` fail with `SyncConstants.InvalidPause`.
-- [ ] Tests, merge: `Missing_pauses_keep_the_stored_ones` (a newer row with null pauses changes the name, keeps the pause, and is returned to the sender); `An_empty_list_clears_pauses`; `A_change_of_pauses_alone_is_a_change`; `A_new_row_without_pauses_is_not_echoed`.
-- [ ] Tests, store: pauses round-trip; ending a pause updates the same row; an empty list deletes the rows.
-- [ ] Test, endpoint: `GET /sync` returns `"pauses":[]` for a habit without any; a body without `pauses` is accepted.
-- [ ] Run `dotnet test --filter "Sync|PushRequest"`: they fail. Implement. Load both lists with `AsSplitQuery()`. Update pauses in place, as goals are.
-- [ ] `dotnet ef migrations add SubjectPauses --project Streak.Modules.Persistence --startup-project Streak.Modules.Persistence`. It must only create `SubjectPauses`.
-- [ ] Run again: they pass. Commit.
+- [x] Tests, validator: a running pause, a finished pause, `[]` and null pass. `to` equal to or before `from`, `from` before 2000-01-01, and two equal `from` fail with `SyncConstants.InvalidPause`.
+- [x] Tests, merge: `Missing_pauses_keep_the_stored_ones` (a newer row with null pauses changes the name, keeps the pause, and is returned to the sender); `An_empty_list_clears_pauses`; `A_change_of_pauses_alone_is_a_change`; `A_new_row_without_pauses_is_not_echoed`.
+- [x] Tests, store: pauses round-trip; ending a pause updates the same row; an empty list deletes the rows.
+- [x] Test, endpoint: `GET /sync` returns `"pauses":[]` for a habit without any; a body without `pauses` is accepted.
+- [x] Run `dotnet test --filter "Sync|PushRequest"`: they fail. Implement. Load both lists with `AsSplitQuery()`. Update pauses in place, as goals are.
+- [x] `dotnet ef migrations add SubjectPauses --project Streak.Modules.Persistence --startup-project Streak.Modules.Persistence`. It must only create `SubjectPauses`.
+- [x] Run again: they pass. Commit.
 
 ### Task 2: Leave paused habits out of the reminder
 
@@ -66,9 +66,9 @@
 
 **Interfaces, produces:** `ReminderRules.IsPaused(SyncSubject, DateOnly) -> bool`. `IsFinished` does not change.
 
-- [ ] Tests: `Paused_on_and_after_the_first_day_until_the_day_of_resuming`; `Paused_habits_are_left_out` (rules and store, also when all are paused).
-- [ ] The shared-vector test reads an optional `pauses` on the subject. For a day expected `paused` it asserts paused and not finished; for `missed` or `today-open` it asserts not paused. So Task 3 needs no change under `src/api`.
-- [ ] Implement, include `Pauses` in the store's query, run `dotnet test`: all pass. Update SCHEMA §2.3 and the sync and reminder lines in CLAUDE.md. Commit. **End of the first pull request.**
+- [x] Tests: `Paused_on_and_after_the_first_day_until_the_day_of_resuming`; `Paused_habits_are_left_out` (rules and store, also when all are paused).
+- [x] The shared-vector test reads an optional `pauses` on the subject. For a day expected `paused` it asserts paused and not finished; for `missed` or `today-open` it asserts not paused. So Task 3 needs no change under `src/api`.
+- [x] Implement, include `Pauses` in the store's query, run `dotnet test`: all pass. Update SCHEMA §2.3 and the sync and reminder lines in CLAUDE.md. Commit. **End of the first pull request.**
 
 ### Task 3: The streak rule, in the app and the widget
 

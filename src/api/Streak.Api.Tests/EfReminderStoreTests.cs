@@ -216,6 +216,17 @@ public sealed class EfReminderStoreTests : IClassFixture<StreakApiFactory>
     }
 
     [Fact]
+    public async Task Paused_habits_are_left_out_until_the_day_of_resuming()
+    {
+        var user = await AddUserAsync();
+        await InScopeAsync(s => s.GetRequiredService<ISyncStore>().PushAsync(user, Push(user, 0,
+            [Subject() with { Pauses = [new(Day, Day.AddDays(2))] }]), Now, None));
+
+        Assert.Empty(await StoreAsync(s => s.GetUnfinishedAsync(user, Day.AddDays(1), None)));
+        Assert.Equal(["Read"], await StoreAsync(s => s.GetUnfinishedAsync(user, Day.AddDays(2), None)));
+    }
+
+    [Fact]
     public async Task Deleting_the_user_deletes_settings_and_devices()
     {
         var user = await AddUserAsync();

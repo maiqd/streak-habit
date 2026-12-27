@@ -14,4 +14,5 @@ public sealed class Subject
     public DateTime UpdatedAt { get; set; }
     public DateTime? DeletedAt { get; set; }
     public List<SubjectGoal> Goals { get; set; } = [];
+    public List<SubjectPause> Pauses { get; set; } = [];
 }

@@ -45,9 +45,14 @@ public static class SyncMerge
         // A device with a fast clock must not win forever.
         var incoming = sent with { UpdatedAt = Cap(sent.UpdatedAt, now), DeletedAt = Cap(sent.DeletedAt, now) };
         if (!subjects.TryGetValue(sent.Id, out var stored))
-            subjects[sent.Id] = incoming;
+            subjects[sent.Id] = incoming with { Pauses = incoming.Pauses ?? [] };
         else if (stored.DeletedAt is null && incoming.UpdatedAt > stored.UpdatedAt)
-            subjects[sent.Id] = incoming with { Type = stored.Type, CreatedAt = stored.CreatedAt };
+            subjects[sent.Id] = incoming with
+            {
+                Type = stored.Type,
+                CreatedAt = stored.CreatedAt,
+                Pauses = incoming.Pauses ?? stored.Pauses ?? [],
+            };
     }
 
     static void MergeEntry(
@@ -100,7 +105,8 @@ public static class SyncMerge
     }
 
     static bool Same(SyncSubject a, SyncSubject b) =>
-        a with { GoalHistory = b.GoalHistory } == b &&
+        a with { GoalHistory = b.GoalHistory, Pauses = b.Pauses } == b &&
+        (a.Pauses ?? []).OrderBy(p => p.From).SequenceEqual((b.Pauses ?? []).OrderBy(p => p.From)) &&
         a.GoalHistory.OrderBy(g => g.From).SequenceEqual(b.GoalHistory.OrderBy(g => g.From));
 
     static SyncEntry Tombstone(SyncEntry entry, DateTimeOffset now) => entry with { DeletedAt = now, UpdatedAt = now };

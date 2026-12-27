@@ -85,7 +85,7 @@ public sealed class EfReminderStore(AppDbContext db) : IReminderStore
 
     public async Task<IReadOnlyList<string>> GetUnfinishedAsync(string userId, DateOnly date, CancellationToken cancellationToken)
     {
-        var subjects = await db.Subjects.AsNoTracking().Include(s => s.Goals)
+        var subjects = await db.Subjects.AsNoTracking().Include(s => s.Goals).Include(s => s.Pauses).AsSplitQuery()
             .Where(s => s.UserId == userId && s.DeletedAt == null).ToListAsync(cancellationToken);
         var entries = await db.Entries.AsNoTracking()
             .Where(e => e.UserId == userId && e.Date == date && e.DeletedAt == null).ToListAsync(cancellationToken);
