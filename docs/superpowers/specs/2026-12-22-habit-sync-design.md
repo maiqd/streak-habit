@@ -9,7 +9,7 @@
 
 A signed-in person sees the same habits on every device. Logging stays instant and works offline. Nothing already on a device is lost or mixed into the wrong account without the person choosing it. Guest mode keeps working exactly as today.
 
-**Not goals:** live updates while two devices are both open, server-side streaks, per-user quotas, syncing themes or layout.
+**Not goals:** instant updates while two devices are both open (an open app checks once a minute), server-side streaks, per-user quotas, syncing themes or layout.
 
 ## Decisions
 
@@ -147,9 +147,12 @@ In one transaction:
 
 | Trigger | Action |
 |---|---|
-| App open, app visible again, back online, sign-in | Pull, then push if anything is dirty |
+| App open, app visible again, window brought to the front (`focus`), back online, sign-in | Pull, then push if anything is dirty |
+| Every minute while the app is on screen and signed in | The same, unless a retry is already waiting |
 | Local change | Push 2.5 s after the last change |
 | App hidden or closed (`visibilitychange`, `pagehide`) | Push now |
+
+A desktop window next to others stays visible, so `visibilitychange` alone never fires for it. That is why `focus` and the one-minute check exist. An unchanged account answers `204`.
 
 One request runs at a time. A change made during a push stays dirty, because its `updatedAt` no longer matches what was sent, and goes in the next one.
 

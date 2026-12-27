@@ -41,6 +41,8 @@ export function createStore(storage: Storage, clock: () => Date) {
   paint()
   mq?.addEventListener('change', paint)
   document.addEventListener('visibilitychange', onVisible)
+  // A desktop window can stay visible for days, so coming to the front fires only this.
+  window.addEventListener('focus', onVisible)
   // Another tab saved. Every change here is already saved, so taking its doc loses nothing and stops us overwriting it later.
   const onStorage = (e: StorageEvent) => {
     if (e.key !== STORAGE_KEY || e.newValue == null || loadError) return
@@ -108,6 +110,7 @@ export function createStore(storage: Storage, clock: () => Date) {
       clearTimeout(timer)
       mq?.removeEventListener('change', paint)
       document.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener('focus', onVisible)
       window.removeEventListener('storage', onStorage)
     },
   }

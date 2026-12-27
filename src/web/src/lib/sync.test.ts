@@ -138,6 +138,41 @@ describe('timing', () => {
     window.dispatchEvent(new Event('online')); await flushAsync()
     expect(server.pulls).toHaveLength(2)
   })
+  it('bringing a window that never left the screen to the front pulls', async () => {
+    const d = await signedIn()
+    await wait(5000)
+    server.calls = []
+    server.accounts.get('A')!.subjects.set('z', sub('z')); server.accounts.get('A')!.version = 5
+    window.dispatchEvent(new Event('focus')); await flushAsync()
+    expect(names(d.store.doc)).toEqual(['z'])
+  })
+  it('becoming visible and focused together pulls once', async () => {
+    await signedIn()
+    await wait(5000)
+    server.calls = []
+    visibility('visible'); window.dispatchEvent(new Event('focus')); await flushAsync()
+    expect(server.pulls).toHaveLength(1)
+  })
+  it('an open window picks up changes from elsewhere within a minute', async () => {
+    const d = await signedIn()
+    server.accounts.get('A')!.subjects.set('z', sub('z')); server.accounts.get('A')!.version = 5
+    await wait(60_000)
+    expect(names(d.store.doc)).toEqual(['z'])
+  })
+  it('checking while up to date does not show as syncing', async () => {
+    const d = await signedIn()
+    let open!: () => void
+    server.gate = new Promise((r) => { open = r })
+    await wait(60_000)
+    expect(server.pulls).toHaveLength(1)
+    expect(d.sync.status).toBe('idle')
+    server.gate = null; open(); await flushAsync()
+  })
+  it('a hidden window does not check every minute', async () => {
+    await signedIn()
+    visibility('hidden'); await wait(300_000)
+    expect(server.pulls).toHaveLength(0)
+  })
   it('an edit during a push goes out afterwards, never at the same time', async () => {
     const d = await signedIn()
     let open!: () => void

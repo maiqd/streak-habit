@@ -244,6 +244,12 @@ describe('midnight rollover (fake timers)', () => {
     document.dispatchEvent(new Event('visibilitychange'))
     expect(s.vm.today).toBe('2026-12-10')
   })
+  it('bringing the window to the front ticks without the timer', () => {
+    const s = setup()
+    vi.setSystemTime(new Date(2026, 11, 10, 8))
+    window.dispatchEvent(new Event('focus'))
+    expect(s.vm.today).toBe('2026-12-10')
+  })
   it('dispose stops the timer', () => {
     const s = setup()
     s.dispose()
