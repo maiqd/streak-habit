@@ -77,6 +77,16 @@ describe('import', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Your data changed since you picked the file. Pick it again.')
     expect(store.doc).toBe(changed)
   })
+  it('refuses a file over 20 MB without reading it', async () => {
+    const store = setup()
+    const big = file(JSON.stringify(withSubject()))
+    Object.defineProperty(big, 'size', { value: 20_000_001 })
+    const read = vi.spyOn(big, 'text')
+    await fireEvent.change(screen.getByLabelText('Import from file'), { target: { files: [big] } })
+    expect(await screen.findByRole('alert')).toHaveTextContent('File is larger than 20 MB.')
+    expect(read).not.toHaveBeenCalled()
+    expect(store.doc.subjects).toHaveLength(0)
+  })
   it('is blocked while loadError is set, and says why', async () => {
     const store = createStore(mem({ [STORAGE_KEY]: 'nope' }), () => NOW)
     render(Settings, { store, reminders: fakeReminders(), sync: createSync({ store, auth, storage }), storage })
@@ -86,6 +96,13 @@ describe('import', () => {
 })
 
 describe('export', () => {
+  it('says so and records nothing when the browser cannot make the file', async () => {
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: () => { throw new Error('no') } }))
+    const store = setup()
+    await fireEvent.click(screen.getByRole('button', { name: 'Export data' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not save the file.')
+    expect(store.doc.lastExportedAt).toBeNull()
+  })
   it('downloads under exportFilename(now) and records the export', async () => {
     const create = vi.fn(() => 'blob:x'), revoke = vi.fn()
     vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: create, revokeObjectURL: revoke }))
@@ -110,6 +127,14 @@ describe('export', () => {
 })
 
 describe('themes', () => {
+  it('cannot be added while loadError is set, and says why', async () => {
+    const store = createStore(mem({ [STORAGE_KEY]: 'nope' }), () => NOW)
+    render(Settings, { store, reminders: fakeReminders(), sync: createSync({ store, auth, storage }), storage })
+    await openAdd()
+    expect(screen.getByLabelText('Install from file')).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Install from URL' })).toBeDisabled()
+    expect(screen.getByText(/Themes can't be added/)).toBeInTheDocument()
+  })
   it('a low-contrast pack shows the failing pair and the list is unchanged', async () => {
     setup()
     const list = () => within(screen.getAllByRole('list')[0]).getAllByRole('listitem')

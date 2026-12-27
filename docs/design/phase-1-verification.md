@@ -45,12 +45,12 @@ Served with `npm run preview -- --port 4173 --strictPort` in tmux session `strea
 - `src/web/src/views/sun-list/HabitRow.svelte`: `overflow-wrap: anywhere` on `.name` (found by the long-name measurement).
 - After the change: `npm run check` 0 errors 0 warnings (208 files), `npm test` 268 passed, `npm run build` ok. CSS only, so no new test.
 
-## 5. Deferred code notes (record only; each verified against the file)
+## 5. Deferred code notes (all fixed 2026-12-27)
 
-- HistoryGrid's scroll effect (`src/web/src/views/sun-list/HistoryGrid.svelte`) reads only `scroller`, so it does not re-run when `today` changes at midnight.
-- `createObjectURL` in `src/web/src/lib/exportDownload.ts` is not guarded, so a throw is uncaught.
-- The import file read (`f.text()` in `src/web/src/routes/Settings.svelte`) is not size-capped. It is a local file and `parseImport` rejects bad input.
-- ThemeList's file input (`src/web/src/lib/ui/ThemeList.svelte`) is not disabled while `loadError` is set. The Settings import input is disabled.
+- HistoryGrid scrolls to the newest week again when `today` changes at midnight.
+- `downloadExport` returns `false` when the browser can't make the file. The app says so and does not record an export.
+- The import in Settings refuses files over 20 MB without reading them.
+- Adding a theme, from a file or a URL, is disabled while `loadError` is set, and the sheet says why.
 
 ## 6. Step 4: owner device checklist (Owner, after the first Pages deploy)
 

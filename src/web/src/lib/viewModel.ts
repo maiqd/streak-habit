@@ -1,4 +1,5 @@
 import { canSpendFire, deriveHabit, goalOn, type HabitState } from './domain/streak'
+import { round2 } from './domain/actions'
 import { completionOf, headline, sunProgress } from './domain/progress'
 import { toLocalDate } from './domain/dates'
 import type { LocalDate, StreakDoc, Subject } from './domain/types'
@@ -7,6 +8,9 @@ export interface HabitVM { subject: Subject; state: HabitState; completion: numb
 // From this local hour, a habit that is not done yet and has a running streak counts as "at risk".
 export const EVENING_HOUR = 18
 export interface ViewModel { today: LocalDate; habits: HabitVM[]; progress: number; headline: string; atRisk: string[]; evening: boolean; minutesLeft: number }
+
+// One decimal, or two when one would round: 2.95 of 3 must not read as 3.0 of 3. Amounts are stored with two.
+const amountText = (x: number) => (Number(x.toFixed(1)) === x ? x.toFixed(1) : String(round2(x)))
 
 export function buildViewModel(doc: StreakDoc, now: Date): ViewModel {
   const today = toLocalDate(now)
@@ -21,7 +25,7 @@ export function buildViewModel(doc: StreakDoc, now: Date): ViewModel {
       const goal = goalOn(subject, today)
       const unit = subject.unit ? ` ${subject.unit}` : ''
       const raw = e && !e.isFireFilled ? (e.value ?? 0) : 0
-      const value = raw.toFixed(1)
+      const value = amountText(raw)
       return {
         subject, state,
         completion: completionOf(subject, entries, today), value: raw,

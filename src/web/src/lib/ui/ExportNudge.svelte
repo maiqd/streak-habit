@@ -1,5 +1,5 @@
 <script lang="ts">
-  let { onExport, onDismiss }: { onExport: () => void; onDismiss: () => void } = $props()
+  let { error = '', onExport, onDismiss }: { error?: string; onExport: () => void; onDismiss: () => void } = $props()
   const standalone = (typeof matchMedia === 'function' && matchMedia('(display-mode: standalone)').matches) ||
     (navigator as Navigator & { standalone?: boolean }).standalone === true
 </script>
@@ -13,6 +13,7 @@
     <button class="primary" onclick={onExport}>Export now</button>
     <button onclick={onDismiss}>Dismiss</button>
   </div>
+  {#if error}<p role="alert">{error}</p>{/if}
 </section>
 
 <style>

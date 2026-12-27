@@ -1,7 +1,7 @@
 <script lang="ts">
   import { mergeDocs, parseImport, previewMerge, type MergePreview } from '../lib/domain/transfer'
   import type { StreakDoc } from '../lib/domain/types'
-  import { downloadExport } from '../lib/exportDownload'
+  import { downloadExport, EXPORT_FAILED } from '../lib/exportDownload'
   import { router } from '../lib/router.svelte'
   import type { createReminders } from '../lib/reminders.svelte'
   import type { createStore } from '../lib/store.svelte'
@@ -16,6 +16,7 @@
   import { auth } from '../lib/auth.svelte'
 
   let { store, sync, reminders, storage = localStorage }: { store: ReturnType<typeof createStore>; sync: ReturnType<typeof createSync>; reminders: ReturnType<typeof createReminders>; storage?: Storage } = $props()
+  const MAX_IMPORT = 20_000_000 // years of daily entries for many habits stay well below this
   let error = $state('')
   let pending = $state<{ doc: StreakDoc; preview: MergePreview; now: Date } | null>(null)
   let legend = $state(false)
@@ -52,6 +53,7 @@
     pending = null
     error = ''
     if (!f) return
+    if (f.size > MAX_IMPORT) { error = 'File is larger than 20 MB.'; return }
     const r = parseImport(await f.text())
     if (!r.ok) { error = r.error; return }
     const now = store.now
@@ -82,7 +84,7 @@
     <LookStrip {storage} {rev} />
     <DailyMix {storage} onchange={() => rev++} />
     <h3>Theme</h3>
-    <ThemeList {storage} onchange={() => rev++} />
+    <ThemeList {storage} locked={!!store.loadError} onchange={() => rev++} />
     <h3>Layout</h3>
     <LayoutPicker {storage} onchange={() => rev++} />
   </section>
@@ -91,7 +93,7 @@
     <h2>Your data</h2>
     <p class="muted">{store.doc.sync ? 'Your habits are in your account and on this device. You can still save a copy.' : 'Everything lives on this device. Back it up whenever you like.'}</p>
     <div class="two">
-      <button class="big primary" aria-label="Export data" disabled={!!store.loadError} onclick={() => downloadExport(store)}>
+      <button class="big primary" aria-label="Export data" disabled={!!store.loadError} onclick={() => (error = downloadExport(store) ? '' : EXPORT_FAILED)}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 20h14" /></svg>Export data<small>Save a file</small>
       </button>
       <label class="big" class:off={!!store.loadError}>
