@@ -1,7 +1,8 @@
 # Design: Pause a habit
 
-**Status:** Proposed (2026-12-28), waiting for Dat's approval  
-**Scope:** Pausing and resuming one habit in the app. Covers the streak rules, sync, the daily reminder and the iPhone widget. No product code until this is approved; the build plan follows the approval.  
+**Status:** Approved (2026-12-28)  
+**Scope:** Pausing and resuming one habit in the app. Covers the streak rules, sync, the daily reminder and the iPhone widget.
+**Plan:** `docs/superpowers/plans/2026-12-28-pause-habit.md`  
 **Related:** PRD §7.3, §7.4 and the open question in §11; ADR-0012, ADR-0015; `docs/SCHEMA.md` §2.3; sync spec `2026-12-22-habit-sync-design.md`; reminder spec `2026-12-25-daily-reminder-design.md`
 
 ## Goal
@@ -22,6 +23,8 @@ Someone who travels, is ill or takes a planned break keeps their streak without 
 | 4 | Is there a limit? | **No.** Paused days look different in the history, so a break stays visible. | A maximum length or number of pauses. Stops someone pausing just to avoid a miss, but it also punishes a long illness. |
 | 5 | Where do paused habits appear? | **In a "Paused" group below the others**, in every layout. | Greyed out in their usual place. Keeps the order, but mixes habits that need a tap with ones that don't. |
 | 6 | One habit, or all at once? | **One at a time.** | Also "Pause all" in Settings. Handy for travel, and easy to add later. |
+
+Dat approved all six recommendations on 2026-12-28.
 
 Decision 4 has a known weak spot: pausing at 23:00 and resuming the next morning avoids a miss without a fire. The app is private and has no leaderboard, so this only affects the person doing it.
 
@@ -97,7 +100,7 @@ Each habit gets `pauses`, a list that travels with it like `goalHistory`. On the
 - `schemaVersion` stays 1. Raising it would stop every widget already pasted from syncing.
 - The server always sends `pauses`. Older apps and widgets ignore it.
 
-The server accepts pauses whose start is 2000-01-01 or later, whose end is empty or after the start, and whose starts are unique within the habit. The app tidies its list before sending, because one rejected row would block all syncing.
+The server accepts pauses whose start is 2000-01-01 or later, whose end is empty or after the start, and whose starts are unique within the habit. The app leaves `pauses` out for a habit it never received any for, so an app that was just updated can't erase them either. Otherwise it tidies the list before sending, because one rejected row would block all syncing.
 
 Two devices that change the same habit while offline follow today's rule: the newest change to that habit wins as a whole. So renaming a habit on one device can undo a pause made earlier on another, offline device. Goals already work this way.
 
