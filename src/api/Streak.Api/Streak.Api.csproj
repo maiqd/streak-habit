@@ -7,10 +7,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.1" />
-  </ItemGroup>
-
-  <ItemGroup>
     <ProjectReference Include="..\Streak.Modules.Platform\Streak.Modules.Platform.csproj" />
     <ProjectReference Include="..\Streak.Modules.Persistence\Streak.Modules.Persistence.csproj" />
     <ProjectReference Include="..\Streak.Modules.Identity\Streak.Modules.Identity.csproj" />

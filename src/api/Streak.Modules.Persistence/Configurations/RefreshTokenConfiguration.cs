@@ -10,6 +10,7 @@ public sealed class RefreshTokenConfiguration : IEntityTypeConfiguration<Refresh
         builder.HasKey(x => x.Id);
         builder.HasIndex(x => x.TokenHash).IsUnique();
         builder.HasIndex(x => x.UserId);
+        builder.HasIndex(x => x.ParentId);
         builder.Property(x => x.UserId).HasMaxLength(450).IsRequired();
         builder.Property(x => x.TokenHash).HasMaxLength(64).IsRequired();
         builder.Property(x => x.ExpiresAt).IsRequired();

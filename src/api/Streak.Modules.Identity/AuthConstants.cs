@@ -16,6 +16,7 @@ public static class AuthConstants
     public const string ProductionCorsOrigin = "https://habit.datmai.net";
     public const string DevelopmentCorsOrigin = "http://localhost:5173";
     public const int RefreshTokenLifetimeDays = 90;
+    public const int RefreshTokenGraceHours = 24;
 
     public const string MissingHeader = "Missing request header.";
     public const string InvalidCredentials = "Email or password is incorrect.";

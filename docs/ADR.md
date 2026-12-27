@@ -397,7 +397,7 @@ ADR-0011 accepted that a PWA can't offer an iPhone widget and planned Shortcuts 
 - Nothing new to host or deploy. Merging changes neither the web app nor the API.
 - Each person installs Scriptable, pastes the script, signs in once, and pastes again to update. There are no automatic updates.
 - iOS decides when widgets refresh, so a tick made elsewhere can take a while to show.
-- Refresh tokens work once. If the answer to a refresh is lost, the widget has to sign in again; unsent ticks are kept. A short grace period on the server would fix this and is not built.
+- If the answer to a refresh is lost, the old refresh token keeps working for 24 hours, until the new one is used, so the widget stays signed in (amended 2026-12-27; it used to end the sign-in).
 - A change to the API contract must keep already pasted scripts working, because they can't be updated remotely.
 - A new or changed built-in theme needs a rebuild of the script. A test fails until that is done. Installed theme packs are not available in the widget.
 - The widget depends on Scriptable staying available. The API and data don't.

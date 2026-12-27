@@ -183,11 +183,25 @@ await check('locked phone: nothing is overwritten and the last habits stay', asy
   for (const [k, v] of saved) p.keys.set(k, v)
 })
 
-await check('the answer to a refresh is lost: sign in again, and the unsent tick is kept', async () => {
+await check('the answer to a refresh is lost: still signed in, and the tick is sent next time', async () => {
   await p.run()
+  const before = await onServer('read')
   const tap = tapOn(await p.run(), 'read')
   editTokens({ until: 0 })
   p.loseAnswerTo = 'refresh'
+  await p.run({ tap })
+  assert.equal(unsent(), 1)
+  await p.run()
+  assert.equal(unsent(), 0)
+  assert.notDeepEqual(await onServer('read'), before)
+  await p.run({ tap: tapOn(await p.run(), 'read') })
+  assert.deepEqual(await onServer('read'), before)
+})
+
+await check('the sign-in has ended: sign in again, and the unsent tick is kept', async () => {
+  await p.run()
+  const tap = tapOn(await p.run(), 'read')
+  editTokens({ until: 0, refresh: 'ended' })
   await p.run({ tap })
   assert(shows(await p.run(), 'Your 1 unsent change will be kept'))
   p.answers = [{ fields: [email, password] }, -1]

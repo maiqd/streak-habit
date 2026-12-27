@@ -74,23 +74,113 @@ public sealed class TokenAuthTests : IClassFixture<StreakApiFactory>
         Assert.Equal(HttpStatusCode.Unauthorized, me.StatusCode);
     }
 
-    [Fact]
-    public async Task Refresh_returns_new_pair_and_old_token_is_rejected()
+    Task<HttpResponseMessage> RefreshAsync(string refreshToken) =>
+        _client.PostAsJsonAsync("/auth/token/refresh", new { refreshToken });
+
+    async Task<TokenBody> RefreshOkAsync(string refreshToken)
     {
-        var tokens = await RegisterAsync("tok3@example.com");
+        var response = await RefreshAsync(refreshToken);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<TokenBody>();
+        Assert.NotNull(body);
+        return body;
+    }
 
-        var refreshed = await _client.PostAsJsonAsync("/auth/token/refresh",
-            new { refreshToken = tokens.RefreshToken });
-        Assert.Equal(HttpStatusCode.OK, refreshed.StatusCode);
-        var next = await refreshed.Content.ReadFromJsonAsync<TokenBody>();
-        Assert.NotNull(next);
-        Assert.NotEqual(tokens.RefreshToken, next.RefreshToken);
-        Assert.Equal(900, next.ExpiresIn);
-        Assert.Equal("tok3@example.com", next.Email);
+    async Task AssertRejectedAsync(string refreshToken) =>
+        Assert.Equal(HttpStatusCode.Unauthorized, (await RefreshAsync(refreshToken)).StatusCode);
 
-        var replay = await _client.PostAsJsonAsync("/auth/token/refresh",
-            new { refreshToken = tokens.RefreshToken });
-        Assert.Equal(HttpStatusCode.Unauthorized, replay.StatusCode);
+    Task LogoutAsync(string refreshToken) =>
+        _client.PostAsJsonAsync("/auth/token/logout", new { refreshToken });
+
+    [Fact]
+    public async Task Refresh_returns_new_pair_and_old_token_is_rejected_once_the_new_one_is_used()
+    {
+        var first = await RegisterAsync("tok3@example.com");
+
+        var second = await RefreshOkAsync(first.RefreshToken);
+        Assert.NotEqual(first.RefreshToken, second.RefreshToken);
+        Assert.Equal(900, second.ExpiresIn);
+        Assert.Equal("tok3@example.com", second.Email);
+
+        await RefreshOkAsync(second.RefreshToken);
+        await AssertRejectedAsync(first.RefreshToken);
+    }
+
+    [Fact]
+    public async Task Refresh_works_again_when_the_answer_was_lost()
+    {
+        var first = await RegisterAsync("grace1@example.com");
+        await RefreshOkAsync(first.RefreshToken);
+        await RefreshOkAsync(first.RefreshToken);
+
+        var received = await RefreshOkAsync(first.RefreshToken);
+
+        await RefreshOkAsync(received.RefreshToken);
+        await AssertRejectedAsync(first.RefreshToken);
+    }
+
+    [Fact]
+    public async Task Refresh_with_a_replaced_token_is_rejected_after_the_grace_period()
+    {
+        var first = await RegisterAsync("grace2@example.com");
+        await RefreshOkAsync(first.RefreshToken);
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var row = await db.RefreshTokens.SingleAsync(t => t.TokenHash == Sha256Hex(first.RefreshToken));
+            row.RevokedAt = DateTimeOffset.UtcNow.AddHours(-24).AddMinutes(-1);
+            await db.SaveChangesAsync();
+        }
+
+        await AssertRejectedAsync(first.RefreshToken);
+    }
+
+    [Fact]
+    public async Task Logout_also_ends_the_token_that_was_replaced()
+    {
+        var first = await RegisterAsync("grace3@example.com");
+        var second = await RefreshOkAsync(first.RefreshToken);
+
+        await LogoutAsync(second.RefreshToken);
+
+        await AssertRejectedAsync(second.RefreshToken);
+        await AssertRejectedAsync(first.RefreshToken);
+    }
+
+    [Fact]
+    public async Task Logout_with_a_replaced_token_ends_its_replacements()
+    {
+        var first = await RegisterAsync("grace4@example.com");
+        var second = await RefreshOkAsync(first.RefreshToken);
+        var third = await RefreshOkAsync(first.RefreshToken);
+
+        await LogoutAsync(first.RefreshToken);
+
+        await AssertRejectedAsync(first.RefreshToken);
+        await AssertRejectedAsync(second.RefreshToken);
+        await AssertRejectedAsync(third.RefreshToken);
+    }
+
+    [Fact]
+    public async Task Logout_ends_other_tokens_issued_for_the_same_lost_answer()
+    {
+        var first = await RegisterAsync("grace5@example.com");
+        var lost = await RefreshOkAsync(first.RefreshToken);
+        var received = await RefreshOkAsync(first.RefreshToken);
+
+        await LogoutAsync(received.RefreshToken);
+
+        await AssertRejectedAsync(lost.RefreshToken);
+    }
+
+    [Fact]
+    public async Task Refreshing_twice_at_once_works_for_both()
+    {
+        var first = await RegisterAsync("grace6@example.com");
+
+        var answers = await Task.WhenAll(RefreshAsync(first.RefreshToken), RefreshAsync(first.RefreshToken));
+
+        Assert.All(answers, a => Assert.Equal(HttpStatusCode.OK, a.StatusCode));
     }
 
     [Fact]
