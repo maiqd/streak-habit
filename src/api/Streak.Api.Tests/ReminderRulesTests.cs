@@ -95,6 +95,11 @@ public sealed class ReminderRulesTests
         {
             Type = source.GetProperty("type").GetString() == "check" ? SubjectType.Check : SubjectType.Quantity,
             GoalHistory = goals,
+            Pauses = source.TryGetProperty("pauses", out var pauses)
+                ? pauses.EnumerateArray().Select(p => new SyncPause(
+                    DateOnly.Parse(p.GetProperty("from").GetString()!),
+                    p.GetProperty("to").GetString() is { } to ? DateOnly.Parse(to) : null)).ToList()
+                : null,
         };
         var entries = vector.GetProperty("entries").EnumerateArray().ToDictionary(
             e => DateOnly.Parse(e.GetProperty("date").GetString()!),
@@ -107,10 +112,32 @@ public sealed class ReminderRulesTests
             var date = DateOnly.Parse(status.Name);
             Assert.Equal(status.Value.GetString() is "done" or "fire",
                 ReminderRules.IsFinished(subject, entries.GetValueOrDefault(date), date));
+            // A done day stays done while paused, so only unfinished days tell the two apart.
+            if (status.Value.GetString() is not ("done" or "fire"))
+                Assert.Equal(status.Value.GetString() is "paused", ReminderRules.IsPaused(subject, date));
         }
     }
 
     static double? NullableDouble(JsonElement value) => value.ValueKind == JsonValueKind.Null ? null : value.GetDouble();
+
+    [Fact]
+    public void Paused_on_and_after_the_first_day_until_the_day_of_resuming()
+    {
+        var subject = Subject() with { Pauses = [new(Day, Day.AddDays(2)), new(Day.AddDays(5), null)] };
+
+        Assert.Equal([false, true, true, false, false, false, true, true],
+            Enumerable.Range(-1, 8).Select(n => ReminderRules.IsPaused(subject, Day.AddDays(n))));
+        Assert.False(ReminderRules.IsPaused(Subject(), Day));
+    }
+
+    [Fact]
+    public void Paused_habits_are_left_out()
+    {
+        var paused = Subject("s1") with { Pauses = [new(Day.AddDays(-3), null)] };
+
+        Assert.Equal(["Walk"], ReminderRules.UnfinishedNames([paused, Subject("s2") with { Name = "Walk" }], [], Day));
+        Assert.Empty(ReminderRules.UnfinishedNames([paused], [], Day));
+    }
 
     [Fact]
     public void Quantity_without_a_goal_needs_more_than_zero()

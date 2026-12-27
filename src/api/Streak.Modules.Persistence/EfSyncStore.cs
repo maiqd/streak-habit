@@ -14,7 +14,7 @@ public sealed class EfSyncStore(AppDbContext db) : ISyncStore
         if (await GetVersionAsync(userId, cancellationToken) is not { } version)
             return null;
 
-        var subjects = await db.Subjects.AsNoTracking().Include(s => s.Goals)
+        var subjects = await db.Subjects.AsNoTracking().Include(s => s.Goals).Include(s => s.Pauses).AsSplitQuery()
             .Where(s => s.UserId == userId).ToListAsync(cancellationToken);
         var entries = await db.Entries.AsNoTracking()
             .Where(e => e.UserId == userId).ToListAsync(cancellationToken);
@@ -45,7 +45,7 @@ public sealed class EfSyncStore(AppDbContext db) : ISyncStore
     async Task<MergeResult> MergeAsync(
         string userId, PushRequest request, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        var subjects = await db.Subjects.Include(s => s.Goals)
+        var subjects = await db.Subjects.Include(s => s.Goals).Include(s => s.Pauses).AsSplitQuery()
             .Where(s => s.UserId == userId).ToDictionaryAsync(s => s.Id, StringComparer.Ordinal, cancellationToken);
         var sentIds = request.Entries.Select(e => e.Id).ToList();
         var subjectIds = request.Subjects.Select(s => s.Id).Concat(request.Entries.Select(e => e.SubjectId)).Distinct().ToList();

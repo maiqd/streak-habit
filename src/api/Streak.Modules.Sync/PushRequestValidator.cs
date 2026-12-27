@@ -34,12 +34,18 @@ public sealed class SyncSubjectValidator : AbstractValidator<SyncSubject>
         RuleFor(x => x.CreatedAt).Must(RowRules.IsTimestamp).WithMessage(SyncConstants.InvalidDate);
         RuleFor(x => x.UpdatedAt).Must(RowRules.IsTimestamp).WithMessage(SyncConstants.InvalidDate);
         RuleFor(x => x.GoalHistory).Must(AreGoals).WithMessage(SyncConstants.InvalidGoal);
+        RuleFor(x => x.Pauses).Must(ArePauses).WithMessage(SyncConstants.InvalidPause);
     }
 
     static bool AreGoals(IReadOnlyList<SyncGoal>? goals) =>
         goals is not null &&
         goals.All(g => g is not null && g.From >= SyncConstants.MinDate && (g.Goal is null or > 0)) &&
         goals.Select(g => g.From).Distinct().Count() == goals.Count;
+
+    static bool ArePauses(IReadOnlyList<SyncPause>? pauses) =>
+        pauses is null ||
+        pauses.All(p => p is not null && p.From >= SyncConstants.MinDate && (p.To is null || p.To > p.From)) &&
+        pauses.Select(p => p.From).Distinct().Count() == pauses.Count;
 }
 
 public sealed class SyncEntryValidator : AbstractValidator<SyncEntry>

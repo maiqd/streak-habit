@@ -13,6 +13,7 @@ public sealed class AppDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<Subject> Subjects => Set<Subject>();
     public DbSet<SubjectGoal> SubjectGoals => Set<SubjectGoal>();
+    public DbSet<SubjectPause> SubjectPauses => Set<SubjectPause>();
     public DbSet<Entry> Entries => Set<Entry>();
     public DbSet<ReminderSettings> ReminderSettings => Set<ReminderSettings>();
     public DbSet<PushSubscription> PushSubscriptions => Set<PushSubscription>();

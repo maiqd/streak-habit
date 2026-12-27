@@ -46,6 +46,48 @@ public sealed class SyncMergeTests
     }
 
     [Fact]
+    public void Missing_pauses_keep_the_stored_ones()
+    {
+        // An app opened before pauses existed renames a paused habit.
+        var r = Apply([Subject() with { Pauses = [new(Day, null)] }], [], [Subject(updated: At(9)) with { Name = "New" }], []);
+
+        var stored = Assert.Single(r.ChangedSubjects);
+        Assert.Equal("New", stored.Name);
+        Assert.Equal(new SyncPause(Day, null), Assert.Single(stored.Pauses!));
+        Assert.Same(stored, Assert.Single(r.ReplySubjects));
+    }
+
+    [Fact]
+    public void An_empty_list_clears_pauses()
+    {
+        var r = Apply([Subject() with { Pauses = [new(Day, null)] }], [], [Subject(updated: At(9)) with { Pauses = [] }], []);
+
+        Assert.Empty(Assert.Single(r.ChangedSubjects).Pauses!);
+        Assert.Empty(r.ReplySubjects);
+    }
+
+    [Fact]
+    public void Pauses_follow_the_newer_row()
+    {
+        var newer = Apply([Subject() with { Pauses = [new(Day, null)] }], [],
+            [Subject(updated: At(9)) with { Pauses = [new(Day, Day.AddDays(2))] }], []);
+        var older = Apply([Subject() with { Pauses = [new(Day, null)] }], [], [Subject(updated: At(7)) with { Pauses = [] }], []);
+
+        Assert.Equal(Day.AddDays(2), Assert.Single(Assert.Single(newer.ChangedSubjects).Pauses!).To);
+        Assert.Empty(older.ChangedSubjects);
+        Assert.Null(Assert.Single(Assert.Single(older.ReplySubjects).Pauses!).To);
+    }
+
+    [Fact]
+    public void A_new_row_without_pauses_is_not_echoed()
+    {
+        var r = Apply([], [], [Subject()], []);
+
+        Assert.Empty(Assert.Single(r.ChangedSubjects).Pauses!);
+        Assert.Empty(r.ReplySubjects);
+    }
+
+    [Fact]
     public void Deleted_subject_stays_deleted()
     {
         var r = Apply([Subject(updated: At(9), deleted: At(9))], [], [Subject(updated: At(9, 30))], []);

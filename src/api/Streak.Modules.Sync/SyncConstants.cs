@@ -21,6 +21,7 @@ public static class SyncConstants
     public const string InvalidType = "A habit has an invalid type.";
     public const string InvalidDate = "A date is out of range.";
     public const string InvalidGoal = "A goal is invalid.";
+    public const string InvalidPause = "A pause is invalid.";
     public const string InvalidValue = "An entry value must be from 0 to 1000000.";
     public const string DuplicateIds = "Row ids must be unique.";
 }
