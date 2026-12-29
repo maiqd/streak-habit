@@ -1,3 +1,4 @@
+import { contrastRatio } from './contrast'
 import type { ThemePack } from './types'
 
 export function themeVars(pack: ThemePack, scheme: 'light' | 'dark'): Record<string, string> {
@@ -5,6 +6,8 @@ export function themeVars(pack: ThemePack, scheme: 'light' | 'dark'): Record<str
   const v: Record<string, string> = {}
   c.bg.forEach((b, i) => { v[`--bg-${i}`] = b })
   Object.assign(v, {
+    // Dark or light as the theme looks, not as the phone is set: iOS draws the status bar and native controls from it.
+    '--scheme': contrastRatio(c.bg[0], '#ffffff') > contrastRatio(c.bg[0], '#000000') ? 'dark' : 'light',
     '--panel': c.panel, '--text': c.text, '--text-muted': c.textMuted, '--accent': c.accent,
     '--accent-text': c.accentText, '--ring': c.ring, '--track': c.track,
     '--flame-2': c.flame2 ?? `color-mix(in srgb, ${c.accent} 60%, white)`, '--risk': c.risk ?? c.accent,

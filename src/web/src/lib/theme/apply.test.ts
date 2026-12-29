@@ -21,6 +21,13 @@ describe('themeVars', () => {
     expect(v['--flame-2']).toBe('#fde68a')
     expect(v['--risk']).toBe('#7fb3ff')
   })
+
+  it('says whether the theme is dark or light from its top colour, whichever scheme the phone is in', () => {
+    const neon = builtInThemes.find((t) => t.id === 'neon')!
+    const ink = builtInThemes.find((t) => t.id === 'ink')!
+    expect(themeVars(neon, 'light')['--scheme']).toBe('dark')
+    expect(themeVars(ink, 'dark')['--scheme']).toBe('light')
+  })
 })
 
 describe('applyTheme', () => {
