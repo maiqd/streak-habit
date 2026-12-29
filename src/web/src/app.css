@@ -1,5 +1,5 @@
 :root {
-  color-scheme: light dark;
+  color-scheme: var(--scheme, light dark);
   font: 16px/1.45 var(--font-body, system-ui, sans-serif);
   color: var(--text, #1b2142);
 }
@@ -8,6 +8,8 @@ body {
   min-height: 100svh;
   background: linear-gradient(180deg, var(--bg-0, #fff) 0%, var(--bg-1, var(--bg-0, #fff)) 34%, var(--bg-2, var(--bg-1, var(--bg-0, #fff))) 78%);
   background-attachment: fixed;
+  /* The gradient alone leaves background-color transparent, and iOS fills the status bar area from it (white without). */
+  background-color: var(--bg-0, Canvas);
 }
 button, input { font-family: inherit; }
 @media (prefers-reduced-motion: reduce) {
